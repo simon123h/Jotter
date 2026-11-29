@@ -30,6 +30,70 @@ const emit = defineEmits<{
 const { t, tBucket } = useI18n();
 const tagMenuRef = ref<InstanceType<typeof BulkTagMenu> | null>(null);
 
+const PRIORITY_KEYS: Record<string, string> = {
+  '1': 'urgent',
+  '2': 'high',
+  '3': 'medium',
+  '4': 'low',
+  '0': 'none',
+};
+
+const PRIORITY_KEY_HINT: Record<string, string> = {
+  urgent: '1',
+  high: '2',
+  medium: '3',
+  low: '4',
+  none: '0',
+};
+
+useEventListener(
+  window,
+  'keydown',
+  (event: KeyboardEvent) => {
+    if (event.key === 'Escape' || event.key === 'Esc') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      emit('close');
+    }
+  },
+  { capture: true }
+);
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const target = event.target as HTMLElement | null;
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+
+  if (props.menu === 'priority') {
+    const priority = PRIORITY_KEYS[event.key];
+    if (priority !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      emit('set-priority', priority === 'none' ? '' : priority);
+      emit('close');
+    }
+    return;
+  }
+
+  if (props.menu === 'color') {
+    if (event.key === '0') {
+      event.preventDefault();
+      event.stopPropagation();
+      emit('set-color', null);
+      emit('close');
+      return;
+    }
+    const num = parseInt(event.key, 10);
+    if (num >= 1 && num <= colors.length) {
+      event.preventDefault();
+      event.stopPropagation();
+      emit('set-color', colors[num - 1].id);
+      emit('close');
+    }
+  }
+});
+
 const colors = [
   { id: 'red', name: 'Red', bg: 'bg-rose-500' },
   { id: 'orange', name: 'Orange', bg: 'bg-amber-600' },
@@ -54,6 +118,20 @@ const plannedPresets = computed<DatePreset[]>(() => [
 
 // The number keys 1-9 pick the entry in that position, so a menu opened by its hotkey works without the mouse.
 const rootRef = ref<HTMLElement | null>(null);
+useEventListener(
+  window,
+  'keydown',
+  (event: KeyboardEvent) => {
+    if (event.key === 'Escape' || event.key === 'Esc') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      emit('close');
+    }
+  },
+  { capture: true }
+);
+
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   if (props.menu === 'tag' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   if (!/^[1-9]$/.test(event.key)) return;
@@ -128,7 +206,8 @@ defineExpose({
             'text-theme-text-muted': p === 'none',
           }"
         />
-        {{ p === 'none' ? t('priorityOptions.none') : t('priorityOptions.' + p) }}
+        <span class="flex-1">{{ p === 'none' ? t('priorityOptions.none') : t('priorityOptions.' + p) }}</span>
+        <kbd class="ml-3 text-[10px] font-mono text-theme-text-muted opacity-70">{{ PRIORITY_KEY_HINT[p] }}</kbd>
       </button>
     </div>
 
@@ -184,22 +263,28 @@ defineExpose({
             emit('set-color', null);
             emit('close');
           "
-          class="w-6 h-6 rounded-full border border-theme-border bg-theme-card flex items-center justify-center text-theme-text-muted hover:text-theme-text-main cursor-pointer"
+          class="relative w-6 h-6 rounded-full border border-theme-border bg-theme-card flex items-center justify-center text-theme-text-muted hover:text-theme-text-main cursor-pointer"
           :title="t('colors.default') || 'Default'"
         >
           <Slash class="w-3 h-3" />
+          <span class="sr-only">0</span>
         </button>
         <button
           data-entry
-          v-for="c in colors"
+          v-for="(c, idx) in colors"
           :key="c.id"
           @click="
             emit('set-color', c.id);
             emit('close');
           "
-          :class="[c.bg, 'w-6 h-6 rounded-full hover:scale-110 transition-transform cursor-pointer shadow-xs']"
+          :class="[
+            c.bg,
+            'w-6 h-6 rounded-full hover:scale-110 transition-transform cursor-pointer shadow-xs flex items-center justify-center text-[10px] font-bold text-white/90',
+          ]"
           :title="c.name"
-        ></button>
+        >
+          {{ idx + 1 }}
+        </button>
       </div>
     </div>
   </div>

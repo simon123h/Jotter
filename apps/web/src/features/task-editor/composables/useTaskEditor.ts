@@ -116,7 +116,11 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
     keywordDate.reset();
     lastMatchedPriority.value = null;
     lastExtractedTags.value = [];
+    initialFormSnapshot.value = JSON.stringify(form);
   };
+
+  const initialFormSnapshot = ref('');
+  const hasChanges = computed(() => JSON.stringify(form) !== initialFormSnapshot.value);
 
   // Watch for date keywords, hashtags, and bucket routing in the title in real-time while editing
   watch(
@@ -320,6 +324,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
     handleTitleKeyDown,
     initEditState,
     cancelEdit,
+    hasChanges,
     handleSave,
     pickRepeat,
     addReminder,

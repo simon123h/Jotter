@@ -28,25 +28,21 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
 
   const navigateBoard = (direction: 'up' | 'down' | 'left' | 'right') => {
     if (modalStore.activeModal || route.params.taskId) return;
-    if (selectionStore.selectionCount > 1) return;
 
     const buckets = visibleBuckets.value;
     if (buckets.length === 0) return;
 
-    const currentSelection = Array.from(selectionStore.selectedIds);
+    const currentId = selectionStore.activeTaskId ?? Array.from(selectionStore.selectedIds)[0] ?? null;
 
-    if (currentSelection.length === 0) {
+    if (!currentId) {
       const firstBucketWithTasks = buckets.find((b) => (tasksByBucket.value[b.name] || []).length > 0);
       if (firstBucketWithTasks) {
         const firstTask = tasksByBucket.value[firstBucketWithTasks.name][0];
-        selectionStore.clearSelection();
-        selectionStore.toggleSelection(firstTask.id);
+        selectionStore.setActiveTask(firstTask.id);
         scrollTaskIntoView(firstTask.id);
       }
       return;
     }
-
-    const currentId = currentSelection[0];
     let currentBucketName = '';
     let currentTaskIndex = -1;
 
@@ -61,50 +57,110 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
     }
 
     if (!currentBucketName || currentTaskIndex === -1) {
-      selectionStore.clearSelection();
+      selectionStore.setActiveTask(null);
       return;
     }
 
+    const getBucketCols = (bucket?: Bucket) => {
+      if (bucket?.layout === 'grid-2') return 2;
+      if (bucket?.layout === 'grid-3') return 3;
+      return 1;
+    };
+
+    const currentBucket = buckets.find((b) => b.name === currentBucketName);
+    const cols = getBucketCols(currentBucket);
     const currentBucketTasks = tasksByBucket.value[currentBucketName] || [];
+    const rowsPerCol = cols > 1 ? Math.ceil(currentBucketTasks.length / cols) : currentBucketTasks.length;
+
+    const moveToBucket = (targetBucketIdx: number, row: number, fromDirection: 'left' | 'right') => {
+      if (targetBucketIdx < 0 || targetBucketIdx >= buckets.length) return;
+      const targetBucket = buckets[targetBucketIdx];
+      const targetBucketTasks = tasksByBucket.value[targetBucket.name] || [];
+      if (targetBucketTasks.length === 0) return;
+
+      const targetCols = getBucketCols(targetBucket);
+      const targetRowsPerCol = targetCols > 1 ? Math.ceil(targetBucketTasks.length / targetCols) : targetBucketTasks.length;
+      const targetIndex =
+        targetCols > 1
+          ? Math.min((fromDirection === 'left' ? targetCols - 1 : 0) * targetRowsPerCol + row, targetBucketTasks.length - 1)
+          : Math.min(row, targetBucketTasks.length - 1);
+
+      const targetTask = targetBucketTasks[targetIndex];
+      selectionStore.setActiveTask(targetTask.id);
+      scrollTaskIntoView(targetTask.id);
+    };
+
+    const findAdjacentInGrid = (dir: 'left' | 'right'): Task | null => {
+      const currentEl = document.querySelector(`[data-task-id="${currentId}"]`);
+      if (!currentEl) return null;
+      const cur = currentEl.getBoundingClientRect();
+      const curCy = cur.top + cur.height / 2;
+
+      let best: { task: Task; dy: number; dx: number } | null = null;
+      for (const t of currentBucketTasks) {
+        if (t.id === currentId) continue;
+        const el = document.querySelector(`[data-task-id="${t.id}"]`);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        if (dir === 'left' && cx >= cur.left) continue;
+        if (dir === 'right' && cx <= cur.right) continue;
+        const dx = Math.abs(cx - (cur.left + cur.width / 2));
+        const dy = Math.abs(r.top + r.height / 2 - curCy);
+        if (!best || dy < best.dy || (dy === best.dy && dx < best.dx)) {
+          best = { task: t, dy, dx };
+        }
+      }
+      return best?.task ?? null;
+    };
 
     if (direction === 'up') {
       if (currentTaskIndex > 0) {
         const targetTask = currentBucketTasks[currentTaskIndex - 1];
-        selectionStore.clearSelection();
-        selectionStore.toggleSelection(targetTask.id);
+        selectionStore.setActiveTask(targetTask.id);
         scrollTaskIntoView(targetTask.id);
       }
     } else if (direction === 'down') {
       if (currentTaskIndex < currentBucketTasks.length - 1) {
         const targetTask = currentBucketTasks[currentTaskIndex + 1];
-        selectionStore.clearSelection();
-        selectionStore.toggleSelection(targetTask.id);
+        selectionStore.setActiveTask(targetTask.id);
         scrollTaskIntoView(targetTask.id);
       }
-    } else if (direction === 'left' || direction === 'right') {
-      const currentBucketIdx = buckets.findIndex((b) => b.name === currentBucketName);
-      const targetBucketIdx = direction === 'left' ? currentBucketIdx - 1 : currentBucketIdx + 1;
-
-      if (targetBucketIdx >= 0 && targetBucketIdx < buckets.length) {
-        const targetBucket = buckets[targetBucketIdx];
-        const targetBucketTasks = tasksByBucket.value[targetBucket.name] || [];
-        if (targetBucketTasks.length > 0) {
-          const targetIndex = Math.min(currentTaskIndex, targetBucketTasks.length - 1);
-          const targetTask = targetBucketTasks[targetIndex];
-          selectionStore.clearSelection();
-          selectionStore.toggleSelection(targetTask.id);
-          scrollTaskIntoView(targetTask.id);
-        }
+    } else if (direction === 'left') {
+      const gridTarget = cols > 1 ? findAdjacentInGrid('left') : null;
+      if (gridTarget) {
+        selectionStore.setActiveTask(gridTarget.id);
+        scrollTaskIntoView(gridTarget.id);
+      } else {
+        const currentBucketIdx = buckets.findIndex((b) => b.name === currentBucketName);
+        moveToBucket(currentBucketIdx - 1, currentTaskIndex % rowsPerCol, 'left');
+      }
+    } else if (direction === 'right') {
+      const gridTarget = cols > 1 ? findAdjacentInGrid('right') : null;
+      if (gridTarget) {
+        selectionStore.setActiveTask(gridTarget.id);
+        scrollTaskIntoView(gridTarget.id);
+      } else {
+        const currentBucketIdx = buckets.findIndex((b) => b.name === currentBucketName);
+        moveToBucket(currentBucketIdx + 1, currentTaskIndex % rowsPerCol, 'right');
       }
     }
   };
 
-  const handleEnterOnSelected = () => {
+  const toggleActiveSelection = (e?: KeyboardEvent) => {
     if (modalStore.activeModal || route.params.taskId) return;
-    if (selectionStore.selectionCount !== 1) return;
+    if (!selectionStore.activeTaskId) return;
+    e?.preventDefault();
+    selectionStore.toggleSelection(selectionStore.activeTaskId);
+  };
 
-    const currentId = Array.from(selectionStore.selectedIds)[0];
-    const selectedTask = tasks.value.find((t) => t.id === currentId);
+  const openTask = (edit = false) => {
+    if (modalStore.activeModal || route.params.taskId) return;
+    const targetId =
+      selectionStore.activeTaskId ?? (selectionStore.selectionCount === 1 ? Array.from(selectionStore.selectedIds)[0] : null);
+    if (!targetId) return;
+
+    const selectedTask = tasks.value.find((t) => t.id === targetId);
 
     if (selectedTask) {
       router.push({
@@ -113,7 +169,7 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
           projectId: route.params.projectId === 'all' ? 'all' : selectedTask.project_id,
           taskId: String(selectedTask.id),
         },
-        query: route.query || {},
+        query: edit ? { ...route.query, edit: '1' } : route.query || {},
       });
     }
   };
@@ -123,7 +179,9 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
     { key: 'ArrowDown', callback: () => navigateBoard('down') },
     { key: 'ArrowLeft', callback: () => navigateBoard('left') },
     { key: 'ArrowRight', callback: () => navigateBoard('right') },
-    { key: 'Enter', callback: handleEnterOnSelected },
+    { key: ' ', callback: toggleActiveSelection },
+    { key: 'Enter', callback: () => openTask(false) },
+    { key: 'e', callback: () => openTask(true) },
     {
       key: 'Escape',
       callback: () => {

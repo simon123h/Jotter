@@ -80,6 +80,7 @@ const {
   form: editForm,
   initEditState,
   cancelEdit,
+  hasChanges,
   handleSave: editorHandleSave,
   addChecklistItem: editorAddChecklistItem,
   hasChecklist,
@@ -94,17 +95,42 @@ const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' || event.key === 'Esc') {
       event.preventDefault();
       event.stopPropagation();
+      event.stopImmediatePropagation();
       previewImageUrl.value = null;
       return;
     }
   }
 
   if (event.key === 'Escape' || event.key === 'Esc') {
-    closeModal();
+    if (isEditing.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      if (hasChanges.value) {
+        handleSave();
+      } else {
+        cancelEdit();
+      }
+    } else {
+      closeModal();
+    }
   } else if (event.ctrlKey && event.key === 'Enter') {
     if (isEditing.value) {
       event.preventDefault();
       handleSave();
+    }
+  } else if (event.key.toLowerCase() === 'e' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    const target = event.target as HTMLElement | null;
+    const isInput =
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable ||
+        Boolean(target.closest?.('input, textarea, select, [contenteditable="true"]')));
+    if (!isInput && !isEditing.value && !previewImageUrl.value && task.value) {
+      event.preventDefault();
+      isEditing.value = true;
     }
   }
 };
@@ -132,11 +158,14 @@ const handleTagClick = (tag: string) => {
 };
 
 onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keydown', handleKeyDown, true);
+  if (route.query.edit === '1') {
+    isEditing.value = true;
+  }
 });
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('keydown', handleKeyDown, true);
 });
 
 const fetchTaskDetail = async (id: string) => {

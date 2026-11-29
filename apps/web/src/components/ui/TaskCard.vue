@@ -59,6 +59,7 @@ const projectTitle = computed(() => {
 });
 
 const isSelected = computed(() => selectionStore.isSelected(props.task.id));
+const isActive = computed(() => selectionStore.activeTaskId === props.task.id);
 const selectionCount = computed(() => selectionStore.selectionCount);
 
 // Long-press toggles selection on touch devices
@@ -148,6 +149,7 @@ const handleTagClick = (tag: string) => {
     :class="[
       { 'colored-card': task.color },
       { 'ring-2 ring-theme-accent border-theme-accent bg-theme-accent/5 shadow-theme-ring is-selected': isSelected },
+      { 'outline-2 outline-offset-2 outline-theme-primary is-active': isActive },
       compact ? 'p-2 gap-1' : 'p-3 gap-2',
     ]"
     :style="cardStyle"
