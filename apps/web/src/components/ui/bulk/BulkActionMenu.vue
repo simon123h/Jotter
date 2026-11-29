@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { Flag, FolderOpen, Slash } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
@@ -29,6 +29,14 @@ const emit = defineEmits<{
 
 const { t, tBucket } = useI18n();
 const tagMenuRef = ref<InstanceType<typeof BulkTagMenu> | null>(null);
+const focusedIndex = ref(0);
+
+watch(
+  () => props.menu,
+  () => {
+    focusedIndex.value = 0;
+  }
+);
 
 const PRIORITY_KEYS: Record<string, string> = {
   '1': 'urgent',
@@ -64,6 +72,30 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const target = event.target as HTMLElement | null;
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+
+  if (props.menu === 'bucket' || props.menu === 'project') {
+    const entries = rootRef.value?.querySelectorAll('[data-entry]');
+    if (entries && entries.length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        event.stopPropagation();
+        focusedIndex.value = (focusedIndex.value + 1) % entries.length;
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        event.stopPropagation();
+        focusedIndex.value = (focusedIndex.value - 1 + entries.length) % entries.length;
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        (entries[focusedIndex.value] as HTMLElement | undefined)?.click();
+        return;
+      }
+    }
+  }
 
   if (props.menu === 'priority') {
     const priority = PRIORITY_KEYS[event.key];
@@ -163,16 +195,18 @@ defineExpose({
     <div v-if="menu === 'bucket'" class="flex flex-col">
       <button
         data-entry
-        v-for="b in buckets"
+        v-for="(b, idx) in buckets"
         :key="b.name"
         @click="
           emit('move-bucket', b.name);
           emit('close');
         "
         class="flex items-center gap-2 px-3 py-2 hover:bg-theme-column rounded text-sm text-theme-text-main transition-colors text-left cursor-pointer"
+        :class="{ 'bg-theme-column': idx === focusedIndex }"
       >
         <div v-if="b.color" class="w-2 h-2 rounded-full" :style="{ backgroundColor: b.color }"></div>
-        {{ tBucket(b.name, b.title) }}
+        <span class="flex-1">{{ tBucket(b.name, b.title) }}</span>
+        <kbd v-if="idx < 9" class="ml-auto pl-3 text-[10px] font-mono text-theme-text-muted opacity-70">{{ idx + 1 }}</kbd>
       </button>
     </div>
 
@@ -241,16 +275,18 @@ defineExpose({
     <div v-if="menu === 'project'" class="flex flex-col">
       <button
         data-entry
-        v-for="p in projects"
+        v-for="(p, idx) in projects"
         :key="p.id"
         @click="
           emit('move-project', p.id);
           emit('close');
         "
         class="flex items-center gap-2 px-3 py-2 hover:bg-theme-column rounded text-sm text-theme-text-main transition-colors text-left cursor-pointer"
+        :class="{ 'bg-theme-column': idx === focusedIndex }"
       >
         <FolderOpen class="w-3.5 h-3.5 text-theme-text-muted" />
-        {{ p.title }}
+        <span class="flex-1">{{ p.title }}</span>
+        <kbd v-if="idx < 9" class="ml-auto pl-3 text-[10px] font-mono text-theme-text-muted opacity-70">{{ idx + 1 }}</kbd>
       </button>
     </div>
 
