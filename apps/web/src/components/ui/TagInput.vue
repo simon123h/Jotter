@@ -22,6 +22,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
   (e: 'enter'): void;
+  (e: 'select', tag: string): void;
   (e: 'blur'): void;
 }>();
 
@@ -70,6 +71,7 @@ const selectTagSuggestion = (suggestion: string) => {
   const newVal =
     props.modelValue.slice(0, props.modelValue.length - typed.length).trim() + (typed === props.modelValue ? '' : ' ') + suggestion + ', ';
   emit('update:modelValue', newVal);
+  emit('select', suggestion);
   isDropdownOpen.value = true;
   nextTick(() => {
     inputRef.value?.focus();
