@@ -159,7 +159,7 @@ const handleTagClick = (tag: string) => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown, true);
-  if (route.query.edit === '1') {
+  if (route.query?.edit === '1') {
     isEditing.value = true;
   }
 });

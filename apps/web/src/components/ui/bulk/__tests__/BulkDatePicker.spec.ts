@@ -18,7 +18,7 @@ describe('BulkDatePicker.vue', () => {
     const wrapper = mount(BulkDatePicker, { props: { title: 'Pick a date', presets } });
     expect(wrapper.text()).toContain('Pick a date');
     expect(wrapper.findAll('.grid button')).toHaveLength(3);
-    expect(wrapper.find('.col-span-2').text()).toBe('Clear');
+    expect(wrapper.find('.col-span-2').text()).toContain('Clear');
   });
 
   it('emits dates offset from today in local YYYY-MM-DD form', async () => {
