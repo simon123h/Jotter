@@ -127,8 +127,7 @@ describe('useBoardNavigation composable', () => {
     const event = new KeyboardEvent('keydown', { key: 'ArrowDown' });
     window.dispatchEvent(event);
 
-    expect(selectionStore.selectedIds.has('task-1')).toBe(true);
-    expect(selectionStore.selectionCount).toBe(1);
+    expect(selectionStore.activeTaskId).toBe('task-1');
 
     wrapper.unmount();
   });
@@ -147,8 +146,7 @@ describe('useBoardNavigation composable', () => {
     const event = new KeyboardEvent('keydown', { key: 'ArrowDown' });
     window.dispatchEvent(event);
 
-    expect(selectionStore.selectedIds.has('task-2')).toBe(true);
-    expect(selectionStore.selectedIds.has('task-1')).toBe(false);
+    expect(selectionStore.activeTaskId).toBe('task-2');
 
     wrapper.unmount();
   });
@@ -167,8 +165,7 @@ describe('useBoardNavigation composable', () => {
     const event = new KeyboardEvent('keydown', { key: 'ArrowUp' });
     window.dispatchEvent(event);
 
-    expect(selectionStore.selectedIds.has('task-1')).toBe(true);
-    expect(selectionStore.selectedIds.has('task-2')).toBe(false);
+    expect(selectionStore.activeTaskId).toBe('task-1');
 
     wrapper.unmount();
   });
@@ -188,8 +185,7 @@ describe('useBoardNavigation composable', () => {
     window.dispatchEvent(event);
 
     // Adjacent column is 'progress', target task is task-3 (since current index is 0)
-    expect(selectionStore.selectedIds.has('task-3')).toBe(true);
-    expect(selectionStore.selectedIds.has('task-1')).toBe(false);
+    expect(selectionStore.activeTaskId).toBe('task-3');
 
     wrapper.unmount();
   });
@@ -209,8 +205,7 @@ describe('useBoardNavigation composable', () => {
     window.dispatchEvent(event);
 
     // Adjacent column is 'todo', target index min(0, todo.length-1) -> task-1
-    expect(selectionStore.selectedIds.has('task-1')).toBe(true);
-    expect(selectionStore.selectedIds.has('task-3')).toBe(false);
+    expect(selectionStore.activeTaskId).toBe('task-1');
 
     wrapper.unmount();
   });
