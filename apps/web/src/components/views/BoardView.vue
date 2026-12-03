@@ -31,10 +31,10 @@ const activeProjectId = computed(() => (route.params.projectId as string) || '')
 const { hideDoneColumn, hideArchiveColumn, planningHorizon } = storeToRefs(settingsStore);
 const horizonApplies = useHorizonApplies();
 
-const isCollapsed = (bucketName: string) => {
+const isCollapsed = (bucketName: string, isDocked = false) => {
   return (
     uiStore.isColumnCollapsed(activeProjectId.value, bucketName) ||
-    (uiStore.collapseEmptyColumns && (tasksByBucket.value[bucketName] || []).length === 0)
+    (!isDocked && uiStore.collapseEmptyColumns && (tasksByBucket.value[bucketName] || []).length === 0)
   );
 };
 
@@ -302,7 +302,7 @@ useBoardNavigation({
             :bucket="b"
             :tasks="tasksByBucket[b.name] || []"
             :project-id="activeProjectId"
-            :is-collapsed="isCollapsed(b.name)"
+            :is-collapsed="isCollapsed(b.name, true)"
             :is-docked="false"
             @add-task-click="(name) => emit('add-task-click', name)"
             @card-dropped="onCardDropped"
@@ -451,7 +451,7 @@ useBoardNavigation({
             :bucket="b"
             :tasks="tasksByBucket[b.name] || []"
             :project-id="activeProjectId"
-            :is-collapsed="isCollapsed(b.name)"
+            :is-collapsed="isCollapsed(b.name, true)"
             :is-docked="true"
             @add-task-click="(name) => emit('add-task-click', name)"
             @card-dropped="onCardDropped"
