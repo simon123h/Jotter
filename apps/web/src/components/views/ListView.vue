@@ -265,7 +265,7 @@ const getBucketTitle = (name: string) => {
                 </span>
                 <router-link
                   :to="getTaskRoute(task)"
-                  class="text-theme-text-card font-medium hover:text-theme-accent transition-colors truncate max-w-lg block no-underline"
+                  class="text-theme-text-card font-normal hover:text-theme-accent transition-colors truncate max-w-lg block no-underline"
                   @click.stop
                 >
                   {{ task.title }}
