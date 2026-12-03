@@ -12,6 +12,7 @@ import { useTasksWithinHorizon } from '@/composables/useTasksWithinHorizon';
 import { useBoardNavigation } from '@/composables/useBoardNavigation';
 import { routeSort } from '@/utils/filterRoute';
 import { plannedLabel } from '@/utils/planned';
+import { getTagStyle } from '@/utils/tagStyles';
 
 const { t, locale, tBucket } = useI18n();
 const route = useRoute();
@@ -273,7 +274,8 @@ const getBucketTitle = (name: string) => {
                   <span
                     v-for="tag in task.tags"
                     :key="tag"
-                    class="text-[10px] px-1 py-0 bg-theme-column/40 text-theme-text-muted rounded border border-theme-border/30 uppercase font-bold tracking-tighter cursor-pointer transition-transform"
+                    :class="getTagStyle(tag)"
+                    class="text-[10px] px-1.5 py-0 rounded border uppercase font-bold tracking-tighter cursor-pointer transition-transform hover:scale-105"
                     @click.stop.prevent="handleTagClick(tag)"
                   >
                     {{ tag }}
