@@ -19,12 +19,21 @@ These shortcuts are active on the main kanban board view when you are not active
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | **Search Tasks** | Opens the global task search overlay menu (to search and navigate tasks). |
 | <kbd>Ctrl</kbd> + <kbd>A</kbd> | **Select All** | Selects all tasks currently visible on the board. |
 | <kbd>Escape</kbd> | **Clear Selection** | Deselects all currently selected tasks. |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | **Navigate Board** | Moves focus between tasks and columns (including multi-column grids). |
+| <kbd>Space</kbd> | **Toggle Selection** | Selects or deselects the currently focused task for multi-selection. |
+| <kbd>Enter</kbd> | **Open Task** | Opens the currently focused task. |
+| <kbd>e</kbd> | **Edit Task** | Opens the currently focused task directly in edit mode. |
+| <kbd>Shift</kbd> + <kbd>V</kbd> | **Mark Done** | Marks the selected task(s) (or focused task) as done. |
 
 ---
 
 ## With Tasks Selected
 
-With one or more tasks selected, a key opens the matching menu of the bulk action bar. Inside an open menu, the number keys <kbd>1</kbd> to <kbd>9</kbd> pick the entry in that position (not in the tag menu, where you type).
+With one or more tasks selected, a key opens the matching menu of the bulk action bar. Inside an open menu:
+- <kbd>1</kbd> to <kbd>9</kbd> pick the entry in that position (<kbd>0</kbd> clears Priority, Color, or Date; not in the tag menu, where you type).
+- <kbd>↑</kbd> / <kbd>↓</kbd> and <kbd>Enter</kbd> navigate and select in **Move to column**, **Move to project**, **Due date**, and **Planned date**.
+- <kbd>t</kbd> (Today), <kbd>o</kbd> (Tomorrow), <kbd>w</kbd> (This Week), and <kbd>u</kbd> (Clear) work in **Due date** and **Planned date**.
+- <kbd>Escape</kbd> closes the open submenu without clearing your task selection.
 
 | Shortcut | Menu |
 | :--- | :--- |
@@ -35,6 +44,7 @@ With one or more tasks selected, a key opens the matching menu of the bulk actio
 | <kbd>d</kbd> | **Due date** |
 | <kbd>s</kbd> | **Planned date** |
 | <kbd>c</kbd> | **Color** |
+| <kbd>Shift</kbd> + <kbd>V</kbd> | **Mark done** (immediate action) |
 
 ---
 
@@ -44,6 +54,7 @@ These shortcuts apply when a modal (such as Task Detail, Task Create, or Setting
 
 | Shortcut | Action | Description |
 | :--- | :--- | :--- |
-| <kbd>Escape</kbd> | **Close Modal** | Closes the active dialog or modal and returns you to the board. |
+| <kbd>e</kbd> | **Edit Mode** | Switches the Task Detail modal from view mode to edit mode. |
+| <kbd>Escape</kbd> | **Exit Edit / Close Modal** | In Task Detail edit mode, saves any changes (or cancels if unchanged) and returns to view mode. Otherwise closes the active dialog or modal. |
 | <kbd>Ctrl</kbd> + <kbd>Enter</kbd> | **Save Changes** | Saves your edits inside the Task Detail editor view. |
 | <kbd>Alt</kbd> + <kbd>D</kbd> | **Toggle Dictation** | Starts or stops voice dictation while focused in task title inputs. |
