@@ -298,6 +298,7 @@ onBeforeUnmount(() => {
           @create-project="handleCreateProject"
           @edit-project="modalStore.openProjectEdit"
           @enable-git="handleEnableGit"
+          @save-view="saveSearchAsView"
           @move-tasks-to-project="handleMoveTasksToProject"
           @close="settingsStore.isSidebarOpen = false"
         />

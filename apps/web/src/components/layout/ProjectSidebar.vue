@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, nextTick, computed, watch, onMounted, onUnmounted } from 'vue';
-import { useEventListener } from '@vueuse/core';
+import { useEventListener, useStorage } from '@vueuse/core';
 import {
   Folder,
   Hash,
@@ -12,7 +12,11 @@ import {
   BookOpen,
   History,
   Layers,
-  ListFilter,
+  Bookmark,
+  List,
+  Columns3,
+  Calendar,
+  Tag,
   Database,
   Settings2,
   ChevronDown,
@@ -29,7 +33,7 @@ import type { Project } from '@/types';
 import { useI18n } from '@/composables/useI18n';
 import { isServerOnline, checkServerStatus } from '@/api';
 import { useSelectionStore } from '@/stores/selection';
-import { compareTitles, normalizedQuery, parseQuery, stringifyQuery } from '@jotter/task-filter';
+import { compareTitles, groupTermToLayout, normalizedQuery, parseQuery, stringifyQuery, type ViewLayout } from '@jotter/task-filter';
 import { useRoute } from 'vue-router';
 import { filtersToRouteQuery, routeQueryToFilters, viewRouteName } from '@/utils/filterRoute';
 
@@ -47,6 +51,7 @@ const emit = defineEmits<{
   (e: 'create-project', title: string): void;
   (e: 'edit-project', project: Project): void;
   (e: 'enable-git'): void;
+  (e: 'save-view'): void;
   (e: 'move-tasks-to-project', payload: { taskIds: string[]; projectId: string }): void;
   (e: 'close'): void;
 }>();
@@ -95,10 +100,6 @@ const togglePin = (projectId: string) => {
   } else {
     settingsStore.pinProject(projectId);
   }
-};
-
-const toggleSortOrder = () => {
-  settingsStore.setSortBy(sortBy.value === 'alpha' ? 'manual' : 'alpha');
 };
 
 // Server Status Checking & Automatic Revalidation
@@ -210,6 +211,7 @@ const newProjectTitle = ref('');
 const addProjectInput = ref<HTMLInputElement | null>(null);
 
 const triggerAddProject = () => {
+  projectsExpanded.value = true;
   showAddProjectInput.value = true;
   nextTick(() => {
     addProjectInput.value?.focus();
@@ -232,6 +234,16 @@ const modalStore = useModalStore();
 // The saved views of the vault, and the one whose search is in the address. Until the vault has a list of its own, the
 // example views are offered once its settings are read.
 const savedViews = computed(() => settingsStore.views ?? []);
+const viewsExpanded = useStorage('jotter:sidebar:viewsExpanded', true);
+const projectsExpanded = useStorage('jotter:sidebar:projectsExpanded', true);
+
+const VIEW_LAYOUT_ICONS: Record<ViewLayout, typeof List> = {
+  list: List,
+  board: Columns3,
+  planning: Calendar,
+  tag: Tag,
+};
+const viewIcon = (query: string) => VIEW_LAYOUT_ICONS[groupTermToLayout(query)];
 watch(
   () => settingsStore.loaded,
   (loaded) => {
@@ -310,51 +322,32 @@ const onVaultSelected = async (event: Event) => {
       </button>
     </div>
 
-    <!-- Saved views: searches kept under a name -->
-    <div v-if="savedViews.length" class="px-2 pt-2 pb-1 space-y-0.5 border-b border-theme-border shrink-0" data-testid="saved-views">
-      <div class="px-2 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-theme-text-muted/70">{{ t('savedViews.title') }}</div>
-      <router-link
-        v-for="view in savedViews"
-        :key="view.id"
-        :to="viewLocation(view.query)"
-        class="group relative flex items-center justify-between px-3 py-1.5 rounded text-sm transition-all duration-200 font-medium border"
-        :class="
-          isViewActive(view.query)
-            ? 'bg-theme-primary/10 text-theme-accent border-theme-primary/15'
-            : 'text-theme-text-muted hover:bg-theme-column/30 hover:text-theme-text-main border-transparent'
-        "
-        data-testid="saved-view"
-      >
-        <div class="flex items-center gap-2 overflow-hidden flex-grow mr-2">
-          <ListFilter class="w-3.5 h-3.5 shrink-0" :class="isViewActive(view.query) ? 'text-theme-accent' : 'text-theme-text-muted'" />
-          <span class="truncate font-sans font-semibold">{{ view.name }}</span>
-        </div>
-        <button
-          type="button"
-          class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-theme-text-muted hover:text-theme-text-main transition-opacity cursor-pointer"
-          :title="t('savedViews.edit')"
-          data-testid="saved-view-edit"
-          @click.stop.prevent="modalStore.openViewEdit(view)"
-        >
-          <MoreHorizontal class="w-3.5 h-3.5" />
-        </button>
-      </router-link>
-    </div>
-
     <!-- Sidebar Header -->
-    <div class="p-4 border-b border-theme-border flex items-center justify-between shrink-0">
-      <h2 class="text-sm font-bold uppercase tracking-wider text-theme-text-main flex items-center gap-1.5">
-        <Folder class="w-4 h-4 text-theme-accent shrink-0" /> {{ t('projects.sidebarTitle') }}
-      </h2>
+    <div class="px-4 py-1.5 border-b border-theme-border flex items-center justify-between shrink-0">
+      <button
+        type="button"
+        class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-theme-text-main hover:text-theme-accent transition-colors cursor-pointer"
+        :aria-expanded="projectsExpanded"
+        data-testid="projects-toggle"
+        @click="projectsExpanded = !projectsExpanded"
+      >
+        <Folder class="w-4 h-4 text-theme-accent shrink-0" />
+        <span>{{ t('projects.sidebarTitle') }}</span>
+        <ChevronDown
+          class="w-3.5 h-3.5 text-theme-text-muted transition-transform duration-200"
+          :class="{ '-rotate-90': !projectsExpanded }"
+        />
+      </button>
 
       <div class="flex items-center gap-1.5">
-        <!-- Sort Order Toggle Badge Button -->
+        <!-- New Project Button -->
         <button
-          @click="toggleSortOrder"
-          class="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-theme-border/50 bg-theme-column/30 hover:bg-theme-column text-theme-text-muted hover:text-theme-text-main transition-colors cursor-pointer"
-          :title="sortBy === 'alpha' ? t('projects.sortTooltipAlpha') : t('projects.sortTooltipManual')"
+          type="button"
+          @click="triggerAddProject"
+          class="p-1 rounded text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 transition-colors cursor-pointer"
+          :title="t('projects.newProject')"
         >
-          {{ sortBy === 'alpha' ? 'A-Z' : t('projects.sortManualAbbr') }}
+          <Plus class="w-4 h-4" />
         </button>
 
         <!-- Close Button (Mobile Only) -->
@@ -368,8 +361,21 @@ const onVaultSelected = async (event: Event) => {
       </div>
     </div>
 
+    <!-- Inline New Project Input -->
+    <div v-if="showAddProjectInput" v-show="projectsExpanded" class="px-2 pt-2 shrink-0">
+      <input
+        v-model="newProjectTitle"
+        ref="addProjectInput"
+        type="text"
+        :placeholder="t('projects.newProjectPlaceholder')"
+        class="w-full bg-theme-base border border-theme-border rounded px-2.5 py-1 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary"
+        @keydown.enter="handleCreateProject"
+        @blur="handleCreateProject"
+      />
+    </div>
+
     <!-- Projects List -->
-    <div ref="projectsListEl" class="flex-grow overflow-y-auto p-2 space-y-1 scroller-thin">
+    <div v-show="projectsExpanded" ref="projectsListEl" class="flex-grow overflow-y-auto p-2 space-y-1 scroller-thin">
       <div v-if="switching" class="flex items-center justify-center gap-2 py-6 text-xs text-theme-text-muted" data-testid="vault-switching">
         <span class="w-3.5 h-3.5 border-2 border-theme-accent border-t-transparent rounded-full animate-spin"></span>
         {{ t('vaults.loading') }}
@@ -507,29 +513,69 @@ const onVaultSelected = async (event: Event) => {
     </div>
 
     <!-- Add Project Action at Bottom of Sidebar -->
-    <div class="p-3 shrink-0">
-      <div v-if="showAddProjectInput" class="flex flex-col gap-2">
-        <input
-          v-model="newProjectTitle"
-          ref="addProjectInput"
-          type="text"
-          :placeholder="t('projects.newProjectPlaceholder')"
-          class="w-full bg-theme-base border border-theme-border rounded px-2.5 py-1 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary"
-          @keydown.enter="handleCreateProject"
-          @blur="handleCreateProject"
-        />
+    <!-- Saved views: searches kept under a name -->
+    <div v-if="savedViews.length" class="shrink-0 border-t border-theme-border" data-testid="saved-views">
+      <div class="px-4 py-1.5 border-b border-theme-border flex items-center justify-between shrink-0">
+        <button
+          type="button"
+          class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-theme-text-main hover:text-theme-accent transition-colors cursor-pointer"
+          :aria-expanded="viewsExpanded"
+          data-testid="saved-views-toggle"
+          @click="viewsExpanded = !viewsExpanded"
+        >
+          <Bookmark class="w-4 h-4 text-theme-accent shrink-0" />
+          <span>{{ t('savedViews.title') }}</span>
+          <ChevronDown
+            class="w-3.5 h-3.5 text-theme-text-muted transition-transform duration-200"
+            :class="{ '-rotate-90': !viewsExpanded }"
+          />
+        </button>
+        <button
+          type="button"
+          class="p-1 rounded text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 transition-colors cursor-pointer"
+          :title="t('savedViews.saveTitle')"
+          data-testid="saved-views-add"
+          @click="emit('save-view')"
+        >
+          <Plus class="w-4 h-4" />
+        </button>
       </div>
-      <button
-        v-else
-        @click="triggerAddProject"
-        class="w-full flex items-center justify-center gap-1.5 py-1.5 text-sm font-semibold border border-dashed border-theme-border text-theme-text-muted hover:text-theme-text-main hover:border-theme-primary hover:bg-theme-column/30 rounded transition-all cursor-pointer"
-      >
-        <Plus class="w-3.5 h-3.5 shrink-0" /> {{ t('projects.newProject') }}
-      </button>
+      <div v-show="viewsExpanded" class="px-2 py-1.5 space-y-0.5">
+        <router-link
+          v-for="view in savedViews"
+          :key="view.id"
+          :to="viewLocation(view.query)"
+          class="group relative flex items-center justify-between px-3 py-1.5 rounded text-sm transition-all duration-200 font-medium border"
+          :class="
+            isViewActive(view.query)
+              ? 'bg-theme-primary/10 text-theme-accent border-theme-primary/15'
+              : 'text-theme-text-muted hover:bg-theme-column/30 hover:text-theme-text-main border-transparent'
+          "
+          data-testid="saved-view"
+        >
+          <div class="flex items-center gap-2 overflow-hidden flex-grow mr-2">
+            <component
+              :is="viewIcon(view.query)"
+              class="w-3.5 h-3.5 shrink-0"
+              :class="isViewActive(view.query) ? 'text-theme-accent' : 'text-theme-text-muted'"
+            />
+            <span class="truncate font-sans font-semibold">{{ view.name }}</span>
+          </div>
+          <button
+            type="button"
+            class="opacity-0 group-hover:opacity-100 p-0.5 rounded text-theme-text-muted hover:text-theme-text-main transition-opacity cursor-pointer"
+            :title="t('savedViews.edit')"
+            data-testid="saved-view-edit"
+            @click.stop.prevent="modalStore.openViewEdit(view)"
+          >
+            <MoreHorizontal class="w-3.5 h-3.5" />
+          </button>
+        </router-link>
+      </div>
     </div>
 
     <!-- Sidebar Footer Actions -->
-    <div class="p-3 border-t border-theme-border flex flex-col gap-1.5 shrink-0 bg-transparent">
+    <div class="mt-auto p-3 border-t border-theme-border flex flex-col gap-0.5 shrink-0 bg-transparent">
       <!-- Time Machine (Git vaults only); tints while a restore runs / succeeds -->
       <button
         v-if="activeVault?.is_git"
