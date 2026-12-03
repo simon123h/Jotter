@@ -246,7 +246,7 @@ const getBucketTitle = (name: string) => {
             @dragstart="onDragStart($event, task)"
             @dragend="onDragEnd"
           >
-            <td class="px-4 py-2.5" @click.stop>
+            <td class="px-3 py-1.5" @click.stop>
               <input
                 type="checkbox"
                 :checked="isSelected(task.id)"
@@ -254,7 +254,7 @@ const getBucketTitle = (name: string) => {
                 class="accent-theme-primary cursor-pointer"
               />
             </td>
-            <td class="px-4 py-2.5">
+            <td class="px-3 py-1.5">
               <div class="flex flex-col gap-0.5">
                 <span
                   v-if="activeProjectId === 'all'"
@@ -281,29 +281,29 @@ const getBucketTitle = (name: string) => {
                 </div>
               </div>
             </td>
-            <td class="px-4 py-2.5">
+            <td class="px-3 py-1.5">
               <span
                 class="text-xs px-2 py-0.5 rounded-full bg-theme-card border border-theme-border text-theme-text-muted whitespace-nowrap"
               >
                 {{ getBucketTitle(task.bucket) }}
               </span>
             </td>
-            <td class="px-4 py-2.5 text-center">
+            <td class="px-3 py-1.5 text-center">
               <span v-if="task.priority" class="text-xs uppercase tracking-widest" :class="getPriorityClasses(task.priority)">
                 {{ task.priority }}
               </span>
               <span v-else class="text-theme-text-muted opacity-50">-</span>
             </td>
-            <td class="px-4 py-2.5 text-center text-xs text-theme-text-card">
+            <td class="px-3 py-1.5 text-center text-xs text-theme-text-card">
               {{ formatDate(task.due_date) }}
             </td>
-            <td class="px-4 py-2.5 text-center text-xs font-semibold">
+            <td class="px-3 py-1.5 text-center text-xs font-semibold">
               <span v-if="task.planned_date" class="text-theme-accent/80">
                 {{ plannedLabel(task.planned_date, t, locale) }}
               </span>
               <span v-else class="text-theme-text-muted opacity-50">-</span>
             </td>
-            <td class="px-4 py-2.5 text-right text-xs text-theme-text-muted whitespace-nowrap">
+            <td class="px-3 py-1.5 text-right text-xs text-theme-text-muted whitespace-nowrap">
               {{
                 new Date(task.updated_at).toLocaleDateString(locale, {
                   month: 'short',
