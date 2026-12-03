@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { Folder, Plus, ArrowRight, Pin, Kanban } from '@lucide/vue';
+import { Folder, Plus, ArrowRight, Kanban } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
 import { useProjectStore } from '@/stores/project';
 import { useSettingsStore } from '@/stores/settings';
@@ -13,18 +13,8 @@ const { t } = useI18n();
 const router = useRouter();
 
 const projectStore = useProjectStore();
-const settingsStore = useSettingsStore();
 
 const { projects, projectsLoaded } = storeToRefs(projectStore);
-const { pinnedProjectIds } = storeToRefs(settingsStore);
-
-const togglePin = (projectId: string) => {
-  if (pinnedProjectIds.value.includes(projectId)) {
-    settingsStore.unpinProject(projectId);
-  } else {
-    settingsStore.pinProject(projectId);
-  }
-};
 
 const selectProject = (projectId: string) => {
   router.push({
@@ -53,15 +43,7 @@ const handleCreateProject = async () => {
 };
 
 const sortedProjects = computed(() => {
-  return projects.value
-    .filter((p) => !p.archived)
-    .sort((a, b) => {
-      const aPinned = pinnedProjectIds.value.includes(a.id);
-      const bPinned = pinnedProjectIds.value.includes(b.id);
-      if (aPinned && !bPinned) return -1;
-      if (!aPinned && bPinned) return 1;
-      return compareTitles(a.title, b.title);
-    });
+  return projects.value.filter((p) => !p.archived).sort((a, b) => compareTitles(a.title, b.title));
 });
 
 const welcomeParts = computed(() => {
@@ -143,31 +125,7 @@ const welcomeParts = computed(() => {
                         {{ project.title }}
                       </h3>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0 ml-1.5 sm:ml-0">
-                      <button
-                        @click.stop.prevent="togglePin(project.id)"
-                        class="p-1 -m-1 rounded transition-colors cursor-pointer"
-                        :class="
-                          pinnedProjectIds.includes(project.id)
-                            ? 'text-theme-accent opacity-100'
-                            : 'text-theme-text-muted hover:text-theme-text-main opacity-70 md:opacity-0 md:group-hover:opacity-100'
-                        "
-                        :title="pinnedProjectIds.includes(project.id) ? t('projects.unpinProject') : t('projects.pinProject')"
-                      >
-                        <Pin
-                          class="w-3.5 h-3.5 shrink-0"
-                          :class="{ 'fill-theme-accent text-theme-accent': pinnedProjectIds.includes(project.id) }"
-                        />
-                      </button>
-                    </div>
                   </div>
-                </div>
-
-                <div
-                  class="hidden sm:flex items-center justify-between text-xs font-bold text-theme-text-muted group-hover:text-theme-accent transition-colors mt-4"
-                >
-                  <span>{{ t('home.openProject') }}</span>
-                  <ArrowRight class="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </div>
 
                 <!-- Mobile-only quick arrow indicator -->

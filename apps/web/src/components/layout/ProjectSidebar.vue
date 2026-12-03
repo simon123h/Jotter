@@ -6,7 +6,6 @@ import {
   Hash,
   MoreHorizontal,
   Plus,
-  Pin,
   GitBranch,
   Settings,
   BookOpen,
@@ -92,15 +91,7 @@ const onDrop = (projectId: string) => {
 };
 
 const settingsStore = useSettingsStore();
-const { pinnedProjectIds, sortBy } = storeToRefs(settingsStore);
-
-const togglePin = (projectId: string) => {
-  if (pinnedProjectIds.value.includes(projectId)) {
-    settingsStore.unpinProject(projectId);
-  } else {
-    settingsStore.pinProject(projectId);
-  }
-};
+const { sortBy } = storeToRefs(settingsStore);
 
 // Server Status Checking & Automatic Revalidation
 let pingInterval: any = null;
@@ -174,14 +165,6 @@ const sortedProjects = computed(() => {
   return props.projects
     .filter((p) => !p.archived)
     .sort((a, b) => {
-      const aPinned = pinnedProjectIds.value.includes(a.id);
-      const bPinned = pinnedProjectIds.value.includes(b.id);
-
-      // 1. Pinned projects are always displayed first at the top
-      if (aPinned && !bPinned) return -1;
-      if (!aPinned && bPinned) return 1;
-
-      // 2. Sort by the user's selected sorting order
       if (sortBy.value === 'manual') {
         const aIndex = settingsStore.projectOrder.indexOf(a.id);
         const bIndex = settingsStore.projectOrder.indexOf(b.id);
@@ -446,20 +429,6 @@ const onVaultSelected = async (event: Event) => {
             +{{ selectionStore.draggingTaskIds.length }}
           </span>
           <template v-else>
-            <!-- Pin Toggle Button -->
-            <button
-              @click.stop.prevent="togglePin(project.id)"
-              class="p-0.5 rounded transition-all cursor-pointer"
-              :class="
-                pinnedProjectIds.includes(project.id)
-                  ? 'text-theme-accent opacity-100'
-                  : 'text-theme-text-muted hover:text-theme-text-main opacity-70 md:opacity-0 md:group-hover:opacity-100'
-              "
-              :title="pinnedProjectIds.includes(project.id) ? t('projects.unpinProject') : t('projects.pinProject')"
-            >
-              <Pin class="w-3 h-3" :class="{ 'fill-theme-accent': pinnedProjectIds.includes(project.id) }" />
-            </button>
-
             <!-- Edit Icon -->
             <div class="flex items-center gap-1 shrink-0 transition-opacity">
               <!-- Edit Project Button -->
