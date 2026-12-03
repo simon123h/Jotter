@@ -5,7 +5,6 @@ import { storeToRefs } from 'pinia';
 import { Folder, Plus, ArrowRight, Kanban } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
 import { useProjectStore } from '@/stores/project';
-import { useSettingsStore } from '@/stores/settings';
 import { useProjects } from '@/composables/useProjects';
 import { compareTitles } from '@jotter/task-filter';
 

@@ -91,7 +91,6 @@ const onDrop = (projectId: string) => {
 };
 
 const settingsStore = useSettingsStore();
-const { sortBy } = storeToRefs(settingsStore);
 
 // Server Status Checking & Automatic Revalidation
 let pingInterval: any = null;
@@ -122,7 +121,6 @@ const initSortable = () => {
   sortableInstance = Sortable.create(projectsListEl.value, {
     animation: 150,
     draggable: '[data-project-id]',
-    disabled: sortBy.value !== 'manual',
     filter: 'button, input, select, textarea',
     onEnd: (evt) => {
       const { oldDraggableIndex: oldIndex, newDraggableIndex: newIndex } = evt;
@@ -135,12 +133,6 @@ const initSortable = () => {
     },
   });
 };
-
-watch(sortBy, (newSortBy) => {
-  if (sortableInstance) {
-    sortableInstance.option('disabled', newSortBy !== 'manual');
-  }
-});
 
 useEventListener(window, 'focus', revalidateAndCheckStatus);
 useEventListener(document, 'visibilitychange', handleFocusOrVisible);
@@ -165,18 +157,16 @@ const sortedProjects = computed(() => {
   return props.projects
     .filter((p) => !p.archived)
     .sort((a, b) => {
-      if (sortBy.value === 'manual') {
-        const aIndex = settingsStore.projectOrder.indexOf(a.id);
-        const bIndex = settingsStore.projectOrder.indexOf(b.id);
-        const aHasOrder = aIndex !== -1;
-        const bHasOrder = bIndex !== -1;
-        if (aHasOrder && bHasOrder) {
-          if (aIndex !== bIndex) return aIndex - bIndex;
-        } else if (aHasOrder) {
-          return -1;
-        } else if (bHasOrder) {
-          return 1;
-        }
+      const aIndex = settingsStore.projectOrder.indexOf(a.id);
+      const bIndex = settingsStore.projectOrder.indexOf(b.id);
+      const aHasOrder = aIndex !== -1;
+      const bHasOrder = bIndex !== -1;
+      if (aHasOrder && bHasOrder) {
+        if (aIndex !== bIndex) return aIndex - bIndex;
+      } else if (aHasOrder) {
+        return -1;
+      } else if (bHasOrder) {
+        return 1;
       }
 
       // Fallback/Default: Alphabetical sorting
@@ -401,7 +391,7 @@ const onVaultSelected = async (event: Event) => {
           project.id === activeProjectId
             ? 'bg-theme-primary/10 text-theme-accent border border-theme-primary/15'
             : 'text-theme-text-muted hover:bg-theme-column/30 hover:text-theme-text-main border border-transparent',
-          sortBy === 'manual' ? 'cursor-grab' : 'cursor-pointer',
+          'cursor-grab',
           project.id === draggingOverProjectId
             ? '!border-theme-primary !bg-theme-primary/15 scale-[1.03] shadow-lg shadow-theme-primary/10 ring-2 ring-theme-primary/30 z-10 text-theme-accent'
             : '',
