@@ -125,7 +125,7 @@ const welcomeParts = computed(() => {
                 v-for="project in sortedProjects"
                 :key="project.id"
                 @click="selectProject(project.id)"
-                class="group relative bg-theme-card hover:bg-theme-column/20 border border-theme-border/60 hover:border-theme-primary/40 rounded-lg sm:rounded-xl p-2.5 sm:p-4.5 cursor-pointer shadow-sm transition-all duration-300 hover:shadow-md flex flex-col justify-between h-14 sm:h-36 overflow-hidden active:scale-[0.99]"
+                class="group relative bg-theme-card hover:bg-theme-column/20 border border-theme-border/60 hover:border-theme-primary/40 rounded-lg sm:rounded-xl p-2.5 sm:p-3 cursor-pointer shadow-sm transition-all duration-300 hover:shadow-md flex flex-col justify-between h-12 sm:h-24 overflow-hidden active:scale-[0.99]"
               >
                 <!-- Highlight background on hover -->
                 <div
