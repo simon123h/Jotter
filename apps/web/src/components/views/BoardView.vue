@@ -304,7 +304,7 @@ useBoardNavigation({
             :bucket="b"
             :tasks="tasksByBucket[b.name] || []"
             :project-id="activeProjectId"
-            :is-collapsed="isCollapsed(b.name, true)"
+            :is-collapsed="isCollapsed(b.name, false)"
             :is-docked="false"
             @add-task-click="(name) => emit('add-task-click', name)"
             @card-dropped="onCardDropped"
