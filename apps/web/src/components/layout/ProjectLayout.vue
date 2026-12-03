@@ -225,6 +225,19 @@ useKeyboardShortcuts([
     },
   })),
   {
+    key: 'v',
+    shiftKey: true,
+    callback: () => {
+      if (modalStore.activeModal || route.params.taskId) return;
+      if (hasSelection.value) {
+        handleBulkMarkDone();
+      } else if (selectionStore.activeTaskId) {
+        selectionStore.toggleSelection(selectionStore.activeTaskId);
+        handleBulkMarkDone();
+      }
+    },
+  },
+  {
     key: 'a',
     ctrlKey: true,
     callback: (e: KeyboardEvent) => {

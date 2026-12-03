@@ -168,10 +168,11 @@ defineExpose({
         <div class="hidden md:flex items-center gap-1">
           <button
             @click="emit('mark-done')"
-            class="p-2 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-full transition-all cursor-pointer"
-            :title="t('bulkActions.markDone')"
+            class="flex items-center gap-1 p-2 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-full transition-all cursor-pointer"
+            :title="`${t('bulkActions.markDone')} (Shift+V)`"
           >
             <Check class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-75 leading-none">⇧V</kbd>
           </button>
 
           <button
@@ -194,58 +195,100 @@ defineExpose({
 
           <button
             @click="toggleMenu('bucket')"
-            class="p-2 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 rounded-full transition-all cursor-pointer"
-            :title="t('bulkActions.moveToColumn')"
+            class="flex items-center gap-1 p-2 rounded-full transition-all cursor-pointer"
+            :class="
+              activeMenu === 'bucket'
+                ? 'bg-theme-primary/15 text-theme-primary'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :title="`${t('bulkActions.moveToColumn')} (M)`"
           >
             <SquareKanban class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-70 leading-none">M</kbd>
           </button>
 
           <button
             @click="toggleMenu('tag')"
-            class="p-2 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 rounded-full transition-all cursor-pointer"
-            :title="t('bulkActions.addTag')"
+            class="flex items-center gap-1 p-2 rounded-full transition-all cursor-pointer"
+            :class="
+              activeMenu === 'tag'
+                ? 'bg-theme-primary/15 text-theme-primary'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :title="`${t('bulkActions.addTag')} (T)`"
           >
             <Tag class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-70 leading-none">T</kbd>
           </button>
 
           <button
             @click="toggleMenu('priority')"
-            class="p-2 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 rounded-full transition-all cursor-pointer"
-            :title="t('bulkActions.setPriority')"
+            class="flex items-center gap-1 p-2 rounded-full transition-all cursor-pointer"
+            :class="
+              activeMenu === 'priority'
+                ? 'bg-theme-primary/15 text-theme-primary'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :title="`${t('bulkActions.setPriority')} (P)`"
           >
             <Flag class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-70 leading-none">P</kbd>
           </button>
 
           <button
             @click="toggleMenu('color')"
-            class="p-2 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 rounded-full transition-all cursor-pointer"
-            :title="t('columnEdit.colorLabel') || 'Change Color'"
+            class="flex items-center gap-1 p-2 rounded-full transition-all cursor-pointer"
+            :class="
+              activeMenu === 'color'
+                ? 'bg-theme-primary/15 text-theme-primary'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :title="`${t('columnEdit.colorLabel') || 'Change Color'} (C)`"
           >
             <Palette class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-70 leading-none">C</kbd>
           </button>
 
           <button
             @click="toggleMenu('planned')"
-            class="p-2 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 rounded-full transition-all cursor-pointer"
-            :title="t('bulkActions.planFor')"
+            class="flex items-center gap-1 p-2 rounded-full transition-all cursor-pointer"
+            :class="
+              activeMenu === 'planned'
+                ? 'bg-theme-primary/15 text-theme-primary'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :title="`${t('bulkActions.planFor')} (S)`"
           >
             <Clock class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-70 leading-none">S</kbd>
           </button>
 
           <button
             @click="toggleMenu('dueDate')"
-            class="p-2 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 rounded-full transition-all cursor-pointer"
-            :title="t('bulkActions.setDueDate')"
+            class="flex items-center gap-1 p-2 rounded-full transition-all cursor-pointer"
+            :class="
+              activeMenu === 'dueDate'
+                ? 'bg-theme-primary/15 text-theme-primary'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :title="`${t('bulkActions.setDueDate')} (D)`"
           >
             <Calendar class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-70 leading-none">D</kbd>
           </button>
 
           <button
             @click="toggleMenu('project')"
-            class="p-2 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40 rounded-full transition-all cursor-pointer"
-            :title="t('bulkActions.moveToProject')"
+            class="flex items-center gap-1 p-2 rounded-full transition-all cursor-pointer"
+            :class="
+              activeMenu === 'project'
+                ? 'bg-theme-primary/15 text-theme-primary'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :title="`${t('bulkActions.moveToProject')} (Shift+M)`"
           >
             <FolderOpen class="w-4.5 h-4.5" />
+            <kbd class="text-[11px] font-mono font-semibold opacity-70 leading-none">⇧M</kbd>
           </button>
 
           <div class="w-px h-6 bg-theme-border/50 mx-1"></div>
