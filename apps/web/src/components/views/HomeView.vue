@@ -5,6 +5,7 @@ import { storeToRefs } from 'pinia';
 import { Folder, Plus, ArrowRight, Kanban } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
 import { useProjectStore } from '@/stores/project';
+import { useSettingsStore } from '@/stores/settings';
 import { useProjects } from '@/composables/useProjects';
 import { compareTitles } from '@jotter/task-filter';
 
@@ -12,6 +13,7 @@ const { t } = useI18n();
 const router = useRouter();
 
 const projectStore = useProjectStore();
+const settingsStore = useSettingsStore();
 
 const { projects, projectsLoaded } = storeToRefs(projectStore);
 
@@ -42,7 +44,16 @@ const handleCreateProject = async () => {
 };
 
 const sortedProjects = computed(() => {
-  return projects.value.filter((p) => !p.archived).sort((a, b) => compareTitles(a.title, b.title));
+  return projects.value
+    .filter((p) => !p.archived)
+    .sort((a, b) => {
+      const aIndex = settingsStore.projectOrder.indexOf(a.id);
+      const bIndex = settingsStore.projectOrder.indexOf(b.id);
+      if (aIndex !== -1 && bIndex !== -1 && aIndex !== bIndex) return aIndex - bIndex;
+      if (aIndex !== -1 && bIndex === -1) return -1;
+      if (bIndex !== -1 && aIndex === -1) return 1;
+      return compareTitles(a.title, b.title);
+    });
 });
 
 const welcomeParts = computed(() => {
