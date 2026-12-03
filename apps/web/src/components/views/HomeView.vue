@@ -63,9 +63,9 @@ const welcomeParts = computed(() => {
 
 <template>
   <div
-    class="h-full w-full flex items-start md:items-center justify-center p-3.5 sm:p-6 overflow-y-auto scroller-thin bg-theme-base/20 select-none"
+    class="h-full w-full flex items-start md:pt-10 justify-center p-3.5 sm:p-6 overflow-y-auto scroller-thin bg-theme-base/20 select-none"
   >
-    <div class="max-w-4xl w-full flex flex-col items-center text-center space-y-4 sm:space-y-8 py-4 sm:py-8 animate-fade-in">
+    <div class="max-w-4xl w-full flex flex-col items-center text-center space-y-4 sm:space-y-6 py-2 sm:py-4 animate-fade-in">
       <!-- Welcome Hero Header -->
       <div class="space-y-2 sm:space-y-3.5 relative">
         <div
