@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 
 // Helper to set up a clean project for each isolated test case
 async function createProject(page: Page): Promise<string> {
-  const newProjectBtn = page.locator('button:has-text("New Project")');
+  const newProjectBtn = page.locator('button[title="New Project"]');
   await expect(newProjectBtn).toBeVisible();
   await newProjectBtn.click();
 
