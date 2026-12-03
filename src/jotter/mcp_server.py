@@ -114,7 +114,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
     server = MCPServer("jotter")
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     def list_projects(include_archived: bool = False) -> list[dict[str, Any]]:
         """List the projects in Jotter. Archived (put away) projects are left out unless `include_archived=True`."""
@@ -122,7 +124,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return [p.model_dump() for p in projects]
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     def get_project(project_id: str) -> dict[str, Any]:
         """Retrieve metadata of a specific project by its ID."""
@@ -131,7 +135,7 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
 
     @server.tool(
         annotations=ToolAnnotations(
-            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
         )
     )
     @commits_changes
@@ -152,7 +156,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return project.model_dump()
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     def list_buckets(project_id: str = "default") -> list[dict[str, Any]]:
         """List all Kanban columns/buckets for a given project (e.g. backlog, todo, in-progress, done, archive)."""
@@ -161,7 +167,7 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
 
     @server.tool(
         annotations=ToolAnnotations(
-            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
         )
     )
     @commits_changes
@@ -185,7 +191,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return bucket.model_dump()
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     def list_tasks(
         project_id: str | None = None,
@@ -251,7 +259,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return [t.model_dump() for t in tasks]
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     def get_task(task_id: str, project_id: str = "default") -> dict[str, Any]:
         """Retrieve full details of a specific task, including its markdown body content and metadata."""
@@ -260,7 +270,7 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
 
     @server.tool(
         annotations=ToolAnnotations(
-            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
         )
     )
     @commits_changes
@@ -289,7 +299,7 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
 
     @server.tool(
         annotations=ToolAnnotations(
-            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+            read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
         )
     )
     @commits_changes
@@ -315,7 +325,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return created_tasks
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     @commits_changes
     def update_task(
@@ -341,7 +353,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return updated.model_dump()
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     @commits_changes
     def move_task(
@@ -362,7 +376,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return moved.model_dump()
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False
+        )
     )
     @commits_changes
     def delete_task(task_id: str, project_id: str = "default") -> dict[str, str]:
@@ -371,7 +387,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         return {"status": "success", "message": f"Task '{task_id}' deleted"}
 
     @server.tool(
-        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+        annotations=ToolAnnotations(
+            read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        )
     )
     def sync_database() -> dict[str, Any]:
         """Reconcile and sync disk Markdown files into the SQLite database index."""
