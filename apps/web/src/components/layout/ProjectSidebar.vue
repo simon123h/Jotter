@@ -391,7 +391,7 @@ const onVaultSelected = async (event: Event) => {
           project.id === activeProjectId
             ? 'bg-theme-primary/10 text-theme-accent border border-theme-primary/15'
             : 'text-theme-text-muted hover:bg-theme-column/30 hover:text-theme-text-main border border-transparent',
-          'cursor-grab',
+          'cursor-pointer',
           project.id === draggingOverProjectId
             ? '!border-theme-primary !bg-theme-primary/15 scale-[1.03] shadow-lg shadow-theme-primary/10 ring-2 ring-theme-primary/30 z-10 text-theme-accent'
             : '',
