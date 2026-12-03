@@ -8,7 +8,8 @@ import { useSettingsStore } from '@/stores/settings';
 import { useProjectStore } from '@/stores/project';
 import { useUiStore } from '@/stores/ui';
 import { AlertCircle, ArrowRight, UserCheck, Trash, MoreHorizontal, List, LayoutGrid, Grid } from '@lucide/vue';
-import type { Task } from '@/types';
+import type { Bucket, Task } from '@/types';
+import { useBoardNavigation } from '@/composables/useBoardNavigation';
 import GenericColumn from '@/components/ui/GenericColumn.vue';
 import { useI18n } from '@/composables/useI18n';
 import { updateTask } from '@/api';
@@ -94,6 +95,15 @@ const quadrants = computed(() => {
   });
 
   return { q1, q2, q3, q4 };
+});
+
+const matrixBuckets = computed<Bucket[]>(() =>
+  Object.keys(quadrants.value).map((name, i) => ({ name, title: name, subtitle: '', position: i }))
+);
+useBoardNavigation({
+  visibleBuckets: matrixBuckets,
+  tasksByBucket: quadrants,
+  tasks: computed(() => shownTasks.value),
 });
 
 const activeMenuColId = ref<string | null>(null);

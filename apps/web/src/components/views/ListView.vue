@@ -9,6 +9,7 @@ import { useProjectStore } from '@/stores/project';
 import { useSelectionStore } from '@/stores/selection';
 import { storeToRefs } from 'pinia';
 import { useTasksWithinHorizon } from '@/composables/useTasksWithinHorizon';
+import { useBoardNavigation } from '@/composables/useBoardNavigation';
 import { routeSort } from '@/utils/filterRoute';
 import { plannedLabel } from '@/utils/planned';
 
@@ -126,6 +127,14 @@ const sortedTasks = computed(() => {
   });
 });
 
+const listBuckets = computed<Bucket[]>(() => [{ name: 'list', title: 'List', subtitle: '', position: 0 }]);
+const listTasksByBucket = computed<Record<string, Task[]>>(() => ({ list: sortedTasks.value }));
+useBoardNavigation({
+  visibleBuckets: listBuckets,
+  tasksByBucket: listTasksByBucket,
+  tasks: sortedTasks,
+});
+
 const toggleSort = (key: SortKey) => {
   clickedHeader.value = true;
   if (sortKey.value === key) {
@@ -225,9 +234,14 @@ const getBucketTitle = (name: string) => {
           <tr
             v-for="task in sortedTasks"
             :key="task.id"
+            :data-task-id="task.id"
             @click="openTask(task)"
             class="hover:bg-theme-column/15 transition-colors cursor-pointer group"
-            :class="[isSelected(task.id) ? 'bg-theme-accent/5' : '', selectionStore.draggingTaskIds.includes(task.id) ? 'opacity-40' : '']"
+            :class="[
+              isSelected(task.id) ? 'bg-theme-accent/5' : '',
+              selectionStore.activeTaskId === task.id ? 'bg-theme-primary/10 ring-1 ring-inset ring-theme-primary/50' : '',
+              selectionStore.draggingTaskIds.includes(task.id) ? 'opacity-40' : '',
+            ]"
             draggable="true"
             @dragstart="onDragStart($event, task)"
             @dragend="onDragEnd"

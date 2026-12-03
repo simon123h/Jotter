@@ -2,7 +2,8 @@
 import { computed, ref, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import type { Task } from '@/types';
+import type { Bucket, Task } from '@/types';
+import { useBoardNavigation } from '@/composables/useBoardNavigation';
 import GenericColumn from '@/components/ui/GenericColumn.vue';
 import SnapScroller from '@/components/ui/SnapScroller.vue';
 import { useI18n } from '@/composables/useI18n';
@@ -32,6 +33,13 @@ const emit = defineEmits<{
 }>();
 
 const shownTasks = useTasksWithinHorizon(() => props.tasks);
+const tagBuckets = computed<Bucket[]>(() => tagColumns.value.map((c, i) => ({ name: c.id, title: c.title, subtitle: '', position: i })));
+const tasksByTag = computed<Record<string, Task[]>>(() => Object.fromEntries(tagColumns.value.map((c) => [c.id, c.tasks])));
+useBoardNavigation({
+  visibleBuckets: tagBuckets,
+  tasksByBucket: tasksByTag,
+  tasks: computed(() => shownTasks.value),
+});
 
 const fetchViewTasks = async () => {
   if (!activeProjectId.value) return;
