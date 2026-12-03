@@ -20,6 +20,7 @@ import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useToast } from '@/composables/useToast';
 import { useI18n } from '@/composables/useI18n';
 import { crossTabBus } from '@/utils/broadcast';
+import { groupTermToLayout, scopedQuery, setQueryLayout, type ViewLayout } from '@jotter/task-filter';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -145,6 +146,23 @@ const openFilterModal = () => {
   });
 };
 
+// A search saved from inside a project asks for that project, or the view would show the tasks of all of them
+const routeNameToLayout = (name: string | symbol | null | undefined): ViewLayout => {
+  if (name === 'BoardView') return 'board';
+  if (name === 'PlanningView') return 'planning';
+  if (name === 'TagsView') return 'tag';
+  return 'list';
+};
+
+const saveSearchAsView = () => {
+  let query = scopedQuery(searchQuery.value, activeProjectId.value);
+  if (groupTermToLayout(query) === 'list') {
+    const layout = routeNameToLayout(route.name);
+    if (layout !== 'list') query = setQueryLayout(query, layout);
+  }
+  modalStore.openViewEdit(undefined, query);
+};
+
 const openCreateModal = (bucketName?: string) => {
   modalStore.openTaskCreate(bucketName || 'todo');
 };
@@ -256,6 +274,7 @@ onBeforeUnmount(() => {
       @toggle-sidebar="toggleSidebar"
       @toggle-timeblock-sidebar="toggleTimeblockSidebar"
       @open-filter="openFilterModal"
+      @save-view="saveSearchAsView"
       @create-task="openCreateModal"
     />
 
@@ -279,6 +298,7 @@ onBeforeUnmount(() => {
           @create-project="handleCreateProject"
           @edit-project="modalStore.openProjectEdit"
           @enable-git="handleEnableGit"
+          @save-view="saveSearchAsView"
           @move-tasks-to-project="handleMoveTasksToProject"
           @close="settingsStore.isSidebarOpen = false"
         />
