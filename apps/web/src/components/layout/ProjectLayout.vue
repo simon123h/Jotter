@@ -2,7 +2,7 @@
 import { isBeyond, plannedFor, today } from '@jotter/task-filter';
 import { HorizonAppliesKey } from '@/composables/horizonContext';
 import { useTasksWithinHorizon } from '@/composables/useTasksWithinHorizon';
-import { ref, onMounted, computed, watch, watchEffect, provide } from 'vue';
+import { ref, onMounted, computed, watch, watchEffect, provide, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useSettingsStore } from '@/stores/settings';
@@ -221,8 +221,12 @@ useKeyboardShortcuts([
     key,
     shiftKey,
     callback: () => {
-      if (!modalStore.activeModal && !route.params.taskId && hasSelection.value) {
-        bulkActionBarRef.value?.openMenu(menu);
+      if (modalStore.activeModal || route.params.taskId) return;
+      if (!hasSelection.value && selectionStore.activeTaskId) {
+        selectionStore.toggleSelection(selectionStore.activeTaskId);
+      }
+      if (hasSelection.value) {
+        nextTick(() => bulkActionBarRef.value?.openMenu(menu));
       }
     },
   })),
