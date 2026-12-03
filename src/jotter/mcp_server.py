@@ -11,6 +11,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
+from mcp.types import ToolAnnotations
+
 from jotter.config import UserConfig, load_config
 from jotter.features.buckets.schemas import BucketCreate
 from jotter.features.buckets.service import BucketApplicationService
@@ -111,19 +113,27 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
 
     server = MCPServer("jotter")
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     def list_projects(include_archived: bool = False) -> list[dict[str, Any]]:
         """List the projects in Jotter. Archived (put away) projects are left out unless `include_archived=True`."""
         projects = project_svc.get_all_projects(include_archived=include_archived)
         return [p.model_dump() for p in projects]
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     def get_project(project_id: str) -> dict[str, Any]:
         """Retrieve metadata of a specific project by its ID."""
         project = project_svc.get_project(project_id)
         return project.model_dump()
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+        )
+    )
     @commits_changes
     def create_project(
         title: str,
@@ -141,13 +151,19 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         project = project_svc.create_project(req)
         return project.model_dump()
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     def list_buckets(project_id: str = "default") -> list[dict[str, Any]]:
         """List all Kanban columns/buckets for a given project (e.g. backlog, todo, in-progress, done, archive)."""
         buckets = bucket_svc.get_all_buckets(project_id)
         return [b.model_dump() for b in buckets]
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+        )
+    )
     @commits_changes
     def create_bucket(
         title: str,
@@ -168,7 +184,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         bucket = bucket_svc.create_bucket(project_id, req)
         return bucket.model_dump()
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     def list_tasks(
         project_id: str | None = None,
         bucket: str | None = None,
@@ -232,13 +250,19 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
 
         return [t.model_dump() for t in tasks]
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     def get_task(task_id: str, project_id: str = "default") -> dict[str, Any]:
         """Retrieve full details of a specific task, including its markdown body content and metadata."""
         task = task_query_svc.get_task(project_id, task_id)
         return task.model_dump()
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+        )
+    )
     @commits_changes
     def create_task(
         title: str,
@@ -263,7 +287,11 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         created = task_cmd_svc.create_task(project_id, req)
         return created.model_dump()
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+        )
+    )
     @commits_changes
     def batch_create_tasks(
         tasks: list[dict[str, Any]],
@@ -286,7 +314,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
             created_tasks.append(created.model_dump())
         return created_tasks
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     @commits_changes
     def update_task(
         task_id: str,
@@ -310,7 +340,9 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
         updated = task_cmd_svc.update_task(project_id, task_id, req)
         return updated.model_dump()
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     @commits_changes
     def move_task(
         task_id: str,
@@ -329,14 +361,18 @@ def _create_server(config: UserConfig | None, vault: str | None) -> tuple[MCPSer
             moved = task_cmd_svc.move_task(project_id, task_id, move_req)
         return moved.model_dump()
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
+    )
     @commits_changes
     def delete_task(task_id: str, project_id: str = "default") -> dict[str, str]:
         """Delete a task from Jotter."""
         task_cmd_svc.delete_task(project_id, task_id)
         return {"status": "success", "message": f"Task '{task_id}' deleted"}
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+    )
     def sync_database() -> dict[str, Any]:
         """Reconcile and sync disk Markdown files into the SQLite database index."""
         synced_count = sync_svc.sync_db_only(force=True)
