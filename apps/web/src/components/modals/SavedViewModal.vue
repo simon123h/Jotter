@@ -61,7 +61,7 @@ const remove = () => {
 <template>
   <BaseModal
     :is-open="isOpen"
-    max-width="max-w-md"
+    max-width="max-w-xl"
     :title="view ? t('savedViews.editTitle') : t('savedViews.saveTitle')"
     @close="emit('close')"
   >
