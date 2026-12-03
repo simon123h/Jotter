@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/stores/settings';
 import { useI18n } from '@/composables/useI18n';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import type { SavedView } from '@/types';
-import { parseQuery } from '@jotter/task-filter';
+import { parseQuery, groupTermToLayout, setQueryLayout, type ViewLayout } from '@jotter/task-filter';
 import { filtersToRouteQuery, viewRouteName } from '@/utils/filterRoute';
 
 const props = defineProps<{
@@ -27,6 +27,17 @@ const settingsStore = useSettingsStore();
 const name = ref(props.view?.name ?? '');
 const query = ref(props.view?.query ?? props.initialQuery ?? '');
 const canSave = computed(() => !!name.value.trim() && !!query.value.trim());
+
+const layoutOptions: { value: ViewLayout; labelKey: string }[] = [
+  { value: 'list', labelKey: 'savedViews.layoutList' },
+  { value: 'board', labelKey: 'savedViews.layoutBoard' },
+  { value: 'planning', labelKey: 'savedViews.layoutPlanning' },
+  { value: 'tag', labelKey: 'savedViews.layoutTag' },
+];
+const selectedLayout = computed(() => groupTermToLayout(query.value));
+const setLayout = (layout: ViewLayout) => {
+  query.value = setQueryLayout(query.value, layout);
+};
 
 const save = () => {
   if (!canSave.value) return;
@@ -66,6 +77,31 @@ const remove = () => {
           data-testid="view-name"
         />
       </label>
+      <div class="space-y-1">
+        <span class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted">{{ t('savedViews.layout') }}</span>
+        <div
+          class="grid grid-cols-4 gap-1 p-1 bg-theme-card border border-theme-border rounded"
+          role="group"
+          :aria-label="t('savedViews.layout')"
+        >
+          <button
+            v-for="opt in layoutOptions"
+            :key="opt.value"
+            type="button"
+            class="px-2 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer"
+            :class="
+              selectedLayout === opt.value
+                ? 'bg-theme-primary text-white'
+                : 'text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column/40'
+            "
+            :data-testid="`view-layout-${opt.value}`"
+            @click="setLayout(opt.value)"
+          >
+            {{ t(opt.labelKey) }}
+          </button>
+        </div>
+      </div>
+
       <label class="block space-y-1">
         <span class="text-xs font-bold uppercase tracking-wider text-theme-text-muted">{{ t('savedViews.query') }}</span>
         <input

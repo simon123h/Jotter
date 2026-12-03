@@ -471,6 +471,11 @@ export const en = {
     namePlaceholder: 'e.g. Upcoming',
     query: 'Search',
     queryHelp: 'Written like in the search field, e.g. tag:ui sort:-created.',
+    layout: 'Layout',
+    layoutList: 'List',
+    layoutBoard: 'Board',
+    layoutPlanning: 'Planning',
+    layoutTag: 'Tags',
     delete: 'Delete view',
   },
   sidebar: {

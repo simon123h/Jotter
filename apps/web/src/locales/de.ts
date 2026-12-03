@@ -474,6 +474,11 @@ export const de = {
     namePlaceholder: 'z. B. Demnächst',
     query: 'Suche',
     queryHelp: 'Geschrieben wie im Suchfeld, z. B. tag:ui sort:-created.',
+    layout: 'Layout',
+    layoutList: 'Liste',
+    layoutBoard: 'Board',
+    layoutPlanning: 'Planung',
+    layoutTag: 'Tags',
     delete: 'Ansicht löschen',
   },
   sidebar: {

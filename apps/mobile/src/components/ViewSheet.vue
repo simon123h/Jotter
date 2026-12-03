@@ -5,6 +5,7 @@ import BottomSheet from './BottomSheet.vue';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
+import { groupTermToLayout, setQueryLayout, type ViewLayout } from '@jotter/task-filter';
 
 const props = defineProps<{ id?: string; query?: string }>();
 
@@ -15,6 +16,20 @@ const existing = computed(() => app.views.find((v) => v.id === props.id));
 const name = ref(existing.value?.name ?? '');
 const search = ref(existing.value?.query ?? props.query ?? '');
 const canSave = computed(() => !!name.value.trim() && !!search.value.trim());
+
+const layoutOptions: {
+  value: ViewLayout;
+  labelKey: 'views.layoutList' | 'views.layoutBoard' | 'views.layoutPlanning' | 'views.layoutTag';
+}[] = [
+  { value: 'list', labelKey: 'views.layoutList' },
+  { value: 'board', labelKey: 'views.layoutBoard' },
+  { value: 'planning', labelKey: 'views.layoutPlanning' },
+  { value: 'tag', labelKey: 'views.layoutTag' },
+];
+const selectedLayout = computed(() => groupTermToLayout(search.value));
+function setLayout(layout: ViewLayout) {
+  search.value = setQueryLayout(search.value, layout);
+}
 
 async function save() {
   if (!canSave.value) return;
@@ -47,6 +62,22 @@ async function remove() {
           autofocus
         />
       </label>
+      <div class="space-y-1">
+        <span class="block text-sm font-medium text-muted">{{ t('views.layout') }}</span>
+        <div class="grid grid-cols-4 gap-1 rounded-lg border border-line bg-surface p-1" role="group" :aria-label="t('views.layout')">
+          <button
+            v-for="opt in layoutOptions"
+            :key="opt.value"
+            type="button"
+            class="rounded-md px-2 py-2 text-xs font-medium transition-colors"
+            :class="selectedLayout === opt.value ? 'bg-accent text-accent-ink' : 'text-muted'"
+            :data-testid="`view-layout-${opt.value}`"
+            @click="setLayout(opt.value)"
+          >
+            {{ t(opt.labelKey) }}
+          </button>
+        </div>
+      </div>
       <label class="block space-y-1">
         <span class="text-sm font-medium text-muted">{{ t('views.query') }}</span>
         <input

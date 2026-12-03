@@ -20,7 +20,7 @@ import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useToast } from '@/composables/useToast';
 import { useI18n } from '@/composables/useI18n';
 import { crossTabBus } from '@/utils/broadcast';
-import { scopedQuery } from '@jotter/task-filter';
+import { groupTermToLayout, scopedQuery, setQueryLayout, type ViewLayout } from '@jotter/task-filter';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -147,8 +147,20 @@ const openFilterModal = () => {
 };
 
 // A search saved from inside a project asks for that project, or the view would show the tasks of all of them
+const routeNameToLayout = (name: string | symbol | null | undefined): ViewLayout => {
+  if (name === 'BoardView') return 'board';
+  if (name === 'PlanningView') return 'planning';
+  if (name === 'TagsView') return 'tag';
+  return 'list';
+};
+
 const saveSearchAsView = () => {
-  modalStore.openViewEdit(undefined, scopedQuery(searchQuery.value, activeProjectId.value));
+  let query = scopedQuery(searchQuery.value, activeProjectId.value);
+  if (groupTermToLayout(query) === 'list') {
+    const layout = routeNameToLayout(route.name);
+    if (layout !== 'list') query = setQueryLayout(query, layout);
+  }
+  modalStore.openViewEdit(undefined, query);
 };
 
 const openCreateModal = (bucketName?: string) => {
