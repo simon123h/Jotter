@@ -63,6 +63,7 @@ describe('ProjectSidebar.vue', () => {
     selectionStore.clearSelection();
     selectionStore.draggingTaskIds = [];
     settingsStore.pinnedProjectIds = [];
+    settingsStore.projectOrder = [];
     settingsStore.sortBy = 'alpha';
   });
 
