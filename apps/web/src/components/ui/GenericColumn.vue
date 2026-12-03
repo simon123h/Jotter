@@ -375,6 +375,11 @@ watch(
         >
           {{ title }}
         </div>
+
+        <!-- Vertical actions (e.g. add task, column settings) -->
+        <div v-if="$slots['collapsed-actions']" class="relative z-30 flex flex-col items-center gap-1 mt-auto">
+          <slot name="collapsed-actions" />
+        </div>
       </div>
 
       <!-- Empty Drop Zone wrapper for Sortable in collapsed mode -->

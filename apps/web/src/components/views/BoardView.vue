@@ -31,11 +31,13 @@ const activeProjectId = computed(() => (route.params.projectId as string) || '')
 const { hideDoneColumn, hideArchiveColumn, planningHorizon } = storeToRefs(settingsStore);
 const horizonApplies = useHorizonApplies();
 
+const isAutoCollapsed = (bucketName: string, isDocked = false) => {
+  return !isDocked && uiStore.collapseEmptyColumns && (tasksByBucket.value[bucketName] || []).length === 0;
+};
+
 const isCollapsed = (bucketName: string, isDocked = false) => {
-  return (
-    uiStore.isColumnCollapsed(activeProjectId.value, bucketName) ||
-    (!isDocked && uiStore.collapseEmptyColumns && (tasksByBucket.value[bucketName] || []).length === 0)
-  );
+  if (uiStore.isColumnCollapsed(activeProjectId.value, bucketName)) return true;
+  return isAutoCollapsed(bucketName, isDocked) && !uiStore.isColumnExpandedOverride(activeProjectId.value, bucketName);
 };
 
 const props = defineProps<{
@@ -308,7 +310,7 @@ useBoardNavigation({
             @card-dropped="onCardDropped"
             @mark-done="onMarkDone"
             @toggle-select="(task) => emit('toggle-select', task)"
-            @toggle-collapse="uiStore.toggleColumnCollapse(activeProjectId, b.name)"
+            @toggle-collapse="uiStore.toggleColumnCollapse(activeProjectId, b.name, isAutoCollapsed(b.name))"
             @edit="openEditColumn"
           />
         </div>
@@ -457,7 +459,7 @@ useBoardNavigation({
             @card-dropped="onCardDropped"
             @mark-done="onMarkDone"
             @toggle-select="(task) => emit('toggle-select', task)"
-            @toggle-collapse="uiStore.toggleColumnCollapse(activeProjectId, b.name)"
+            @toggle-collapse="uiStore.toggleColumnCollapse(activeProjectId, b.name, isAutoCollapsed(b.name))"
             @edit="openEditColumn"
           />
         </div>

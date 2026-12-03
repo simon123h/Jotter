@@ -113,6 +113,25 @@ const exceeded = computed(() => !!props.bucket.max_tasks && props.tasks.length >
       </div>
     </template>
 
+    <template v-if="!isAll" #collapsed-actions>
+      <button
+        type="button"
+        @click.stop="emit('add-task-click', bucket.name)"
+        class="text-theme-text-muted hover:text-theme-text-main p-1 hover:bg-theme-card/50 rounded transition-colors cursor-pointer"
+        :title="t('addTask')"
+      >
+        <Plus class="w-4 h-4 shrink-0" />
+      </button>
+      <button
+        type="button"
+        @click.stop="emit('edit', bucket)"
+        class="text-theme-text-muted hover:text-theme-text-main p-1 hover:bg-theme-card/50 rounded transition-colors cursor-pointer"
+        :title="t('renameColumnTooltip')"
+      >
+        <MoreHorizontal class="w-4 h-4 shrink-0" />
+      </button>
+    </template>
+
     <!-- Custom Add Button -->
     <template #add-button>
       <button

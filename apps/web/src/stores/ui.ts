@@ -23,6 +23,7 @@ export const useUiStore = defineStore('ui', () => {
   const dockedColumns = useStorage<Record<string, string[]>>('jotter-docked-columns', {}, localStorage, { flush: 'sync' });
   const dockHeight = useStorage<number>('jotter-dock-height', DOCK_HEIGHT_DEFAULT, localStorage, { flush: 'sync' });
   const collapseEmptyColumns = useStorage<boolean>('jotter-collapse-empty-columns', false, localStorage, { flush: 'sync' });
+  const expandedEmptyColumns = ref<Record<string, string[]>>({});
   const virtualColumnLayouts = useStorage<Record<string, 'list' | 'grid-2' | 'grid-3'>>('jotter-virtual-column-layouts', {}, localStorage, {
     flush: 'sync',
   });
@@ -38,8 +39,26 @@ export const useUiStore = defineStore('ui', () => {
     return collapsedColumns.value[projectId]?.includes(bucketName) || false;
   };
 
-  const toggleColumnCollapse = (projectId: string, bucketName: string) => {
+  const isColumnExpandedOverride = (projectId: string, bucketName: string): boolean => {
+    if (!projectId) return false;
+    return expandedEmptyColumns.value[projectId]?.includes(bucketName) || false;
+  };
+
+  const toggleColumnCollapse = (projectId: string, bucketName: string, isAutoCollapsed = false) => {
     if (!projectId) return;
+    if (isAutoCollapsed) {
+      if (!expandedEmptyColumns.value[projectId]) {
+        expandedEmptyColumns.value[projectId] = [];
+      }
+      const list = expandedEmptyColumns.value[projectId];
+      const index = list.indexOf(bucketName);
+      if (index > -1) {
+        list.splice(index, 1);
+      } else {
+        list.push(bucketName);
+      }
+      return;
+    }
     if (!collapsedColumns.value[projectId]) {
       collapsedColumns.value[projectId] = [];
     }
@@ -72,6 +91,7 @@ export const useUiStore = defineStore('ui', () => {
 
   const setCollapseEmptyColumns = (val: boolean) => {
     collapseEmptyColumns.value = val;
+    expandedEmptyColumns.value = {};
   };
 
   const getVirtualColumnLayout = (
@@ -97,6 +117,7 @@ export const useUiStore = defineStore('ui', () => {
     virtualColumnLayouts,
     setLastViewMode,
     isColumnCollapsed,
+    isColumnExpandedOverride,
     toggleColumnCollapse,
     isColumnDocked,
     toggleColumnDock,
