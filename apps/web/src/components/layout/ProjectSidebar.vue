@@ -393,7 +393,7 @@ const onVaultSelected = async (event: Event) => {
             : 'text-theme-text-muted hover:bg-theme-column/30 hover:text-theme-text-main border border-transparent',
           'cursor-pointer',
           project.id === draggingOverProjectId
-            ? '!border-theme-primary !bg-theme-primary/15 scale-[1.03] shadow-lg shadow-theme-primary/10 ring-2 ring-theme-primary/30 z-10 text-theme-accent'
+            ? '!border-theme-primary !bg-theme-primary/15 shadow-lg shadow-theme-primary/10 ring-1 ring-inset ring-theme-primary/30 z-10 text-theme-accent'
             : '',
           selectionStore.draggingTaskIds.length > 0 ? 'dragging-active' : '',
         ]"
@@ -411,26 +411,26 @@ const onVaultSelected = async (event: Event) => {
         </div>
 
         <!-- Project Actions -->
-        <div class="flex items-center gap-1 shrink-0">
+        <div class="relative flex items-center gap-1 shrink-0">
           <span
             v-if="project.id === draggingOverProjectId && selectionStore.draggingTaskIds.length > 0"
-            class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-theme-primary text-white animate-pulse shadow-md shadow-theme-primary/50"
+            class="absolute right-0 h-5 inline-flex items-center text-[10px] leading-none font-bold px-1.5 rounded-full bg-theme-primary text-white animate-pulse shadow-md shadow-theme-primary/50"
           >
             +{{ selectionStore.draggingTaskIds.length }}
           </span>
-          <template v-else>
-            <!-- Edit Icon -->
-            <div class="flex items-center gap-1 shrink-0 transition-opacity">
-              <!-- Edit Project Button -->
-              <button
-                @click.stop.prevent="emit('edit-project', project)"
-                class="p-1.5 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column rounded transition-colors cursor-pointer"
-                :title="t('projects.editProject')"
-              >
-                <MoreHorizontal class="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </template>
+          <div
+            class="flex items-center gap-1 shrink-0 transition-opacity"
+            :class="{ 'opacity-0': project.id === draggingOverProjectId && selectionStore.draggingTaskIds.length > 0 }"
+          >
+            <!-- Edit Project Button -->
+            <button
+              @click.stop.prevent="emit('edit-project', project)"
+              class="p-1.5 text-theme-text-muted hover:text-theme-text-main hover:bg-theme-column rounded transition-colors cursor-pointer"
+              :title="t('projects.editProject')"
+            >
+              <MoreHorizontal class="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </router-link>
     </div>
