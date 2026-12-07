@@ -22,6 +22,7 @@ export function renderMarkdown(source: string): string {
     FORBID_ATTR: ['style'],
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!clean) return '';
   // Checkboxes become tappable and know their place in the text
   clean.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((box, i) => {
     box.removeAttribute('disabled');
