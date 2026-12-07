@@ -56,6 +56,10 @@ updates:
           - "@eslint/*"
           - "prettier"
           - "@types/node"
+      # Capacitor packages share strict peer dependencies across core, cli, platform, and plugins
+      npm-capacitor:
+        patterns:
+          - "@capacitor/*"
       npm-minor-patch:
         patterns:
           - "*"
