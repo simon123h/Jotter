@@ -6,13 +6,13 @@ import TimelineLayout from '@/components/layout/TimelineLayout.vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useProjectStore } from '@/stores/project';
 import { storeToRefs } from 'pinia';
-import { byUrgency } from '@jotter/task-filter';
+import { sortTasks } from '@jotter/task-filter';
 
 const props = defineProps<{
   tasks: Task[];
 }>();
 
-const sortedTasks = computed(() => [...props.tasks].sort(byUrgency));
+const sortedTasks = computed(() => sortTasks(props.tasks, 'priority'));
 
 const emit = defineEmits<{
   (e: 'toggle-select', task: Task): void;
