@@ -107,20 +107,6 @@ const handleResetDemo = async () => {
         </div>
       </label>
 
-      <label
-        class="flex items-start gap-3 p-4 bg-theme-card/60 border border-theme-border/60 rounded-xl cursor-pointer hover:bg-theme-column/30 transition-all select-none"
-      >
-        <input
-          type="checkbox"
-          v-model="hideShortcutHints"
-          class="mt-1 w-4 h-4 rounded text-theme-primary border border-theme-border/60 focus:ring-theme-ring focus:ring-2 focus:ring-offset-0 bg-theme-card/60"
-        />
-        <div class="flex flex-col">
-          <span class="text-xs font-bold text-theme-text-main">{{ t('settingsView.hideShortcutHints') }}</span>
-          <span class="text-xs text-theme-text-muted mt-0.5">{{ t('settingsView.hideShortcutHintsDesc') }}</span>
-        </div>
-      </label>
-
       <div
         class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-theme-card/60 border border-theme-border/60 rounded-xl"
       >
