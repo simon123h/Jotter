@@ -83,7 +83,7 @@ export const useAppStore = defineStore('app', () => {
       archive: hidden.value[v].archive && !named.includes('archive'),
       horizon: horizonOf(v),
     });
-    return { board: of('board'), tags: of('tags'), planning: of('planning'), review: of('review') };
+    return { board: of('board'), tags: of('tags'), planning: of('planning') };
   });
   /** The horizon of the view in sight. */
   const horizon = computed(() => horizonOf(view.value));

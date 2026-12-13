@@ -2,9 +2,9 @@ import type { Task, Bucket } from '@jotter/vault-format';
 import { t } from '@/i18n';
 import { PLAN_SLOTS, isBeyond, plannedSlot, slotValue, today, type Horizon, type PlanSlot } from '@jotter/task-filter';
 
-/** How the tabs group the tasks: by column of the board, by tag, by planned date, or by review. */
-export type View = 'board' | 'tags' | 'planning' | 'review';
-export const VIEWS: View[] = ['board', 'tags', 'planning', 'review'];
+/** How the tabs group the tasks: by column of the board, by tag, or by planned date. */
+export type View = 'board' | 'tags' | 'planning';
+export const VIEWS: View[] = ['board', 'tags', 'planning'];
 
 /**
  * Which tasks a view leaves out: the finished ones (the tag and planning views list what is still to do, the board
@@ -99,32 +99,6 @@ export function planningColumns(open: Task[], now: Date = new Date()): Column[] 
   })).filter((column) => column.key !== 'planned:slipped' || column.tasks.length);
 }
 
-const DONE_BUCKETS = new Set(['done', 'archive', 'archived', 'completed']);
-
-export function reviewColumns(tasks: Task[], now: Date = new Date()): Column[] {
-  const todayStr = today(now);
-  const weekAgo = new Date(now);
-  weekAgo.setDate(now.getDate() - 7);
-  const weekAgoStr = today(weekAgo);
-
-  const completed = tasks.filter((task) => DONE_BUCKETS.has((task.bucket || '').toLowerCase()));
-  const doneToday: Task[] = [];
-  const doneLast7Days: Task[] = [];
-  for (const task of completed) {
-    const day = (task.updated_at || '').slice(0, 10);
-    if (day === todayStr) doneToday.push(task);
-    else if (day >= weekAgoStr) doneLast7Days.push(task);
-  }
-  const byUpdatedDesc = (a: Task, b: Task) => (b.updated_at || '').localeCompare(a.updated_at || '');
-  doneToday.sort(byUpdatedDesc);
-  doneLast7Days.sort(byUpdatedDesc);
-
-  return [
-    { key: 'review:today', title: t('review.today'), bucket: null, tasks: doneToday },
-    { key: 'review:week', title: t('review.last7Days'), bucket: null, tasks: doneLast7Days },
-  ];
-}
-
 /** The columns a view shows for the given tasks (already narrowed by the search filter). */
 export function columnsFor(
   view: View,
@@ -135,7 +109,6 @@ export function columnsFor(
   keepOrder = false
 ): Column[] {
   if (view === 'board') return boardColumns(buckets, tasks, hidden.board, horizonApplies);
-  if (view === 'review') return reviewColumns(tasks);
   const open = openTasksOf(tasks, hidden[view], horizonApplies, keepOrder);
   return view === 'tags' ? tagColumns(open) : planningColumns(open);
 }
