@@ -80,11 +80,13 @@ export function useCardDrag(deps: DragDeps) {
     if (!pending) return;
     holding.value = pending.task;
     navigator.vibrate?.(15);
+    deps.onHoldRelease(pending.task);
   }
 
   /** The held row was moved: lift it. */
   function startDrag() {
     if (!pending || !holding.value) return;
+    deps.onHoldRelease(holding.value);
     const rect = pending.el.getBoundingClientRect();
     ghost.value = {
       x: pointer.x,
@@ -133,7 +135,7 @@ export function useCardDrag(deps: DragDeps) {
     cleanup();
     // The tap that ends a hold or a drag must not also open a row
     if (held || task) suppressClickUntil = Date.now() + 400;
-    if (held) return deps.onHoldRelease(held);
+    if (held) return;
     if (!task) return;
     if (!drop) return;
     const position = positionForIndex(deps.siblings(drop.bucket, task.id), drop.index);
