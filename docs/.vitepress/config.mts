@@ -21,6 +21,7 @@ export default defineConfig({
 							text: 'Getting Started',
 							items: [
 								{ text: 'Installation & Setup', link: '/installation/precompiled' },
+								{ text: 'Setup Guide for Linux Desktop', link: '/installation/linux-desktop' },
 								{ text: 'Running from Source', link: '/installation/development' }
 							]
 						},
@@ -52,6 +53,7 @@ export default defineConfig({
 							text: 'Getting Started',
 							items: [
 								{ text: 'Installation & Setup', link: '/installation/precompiled' },
+								{ text: 'Setup Guide for Linux Desktop', link: '/installation/linux-desktop' },
 								{ text: 'Running from Source', link: '/installation/development' }
 							]
 						},
