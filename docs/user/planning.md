@@ -7,6 +7,8 @@ A task has two dates that mean different things:
 
 Most tasks only need a planned date.
 
+In the schedule/planning view, tasks are sorted by urgency by default: **priority** first (`urgent` → `high` → `medium` → `low` → none), then nearest **due date**, then board **position**.
+
 ---
 
 ## What you can plan for

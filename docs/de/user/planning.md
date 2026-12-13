@@ -7,6 +7,8 @@ Eine Aufgabe hat zwei Daten, die Verschiedenes bedeuten:
 
 Die meisten Aufgaben brauchen nur ein geplantes Datum.
 
+In der Zeit-/Planungsansicht werden Aufgaben standardmäßig nach Dringlichkeit sortiert: zuerst nach **Priorität** (`urgent` → `high` → `medium` → `low` → keine), dann nach nächstem **Fälligkeitsdatum** und schließlich nach **Board-Position**.
+
 ---
 
 ## Wofür du planen kannst

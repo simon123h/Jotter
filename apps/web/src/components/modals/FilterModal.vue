@@ -2,7 +2,7 @@
 import { ref, watch, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { X, SlidersHorizontal, Calendar, Tag, Trash2, Check } from '@lucide/vue';
-import { HORIZONS, isoDay, type Horizon } from '@jotter/task-filter';
+import { HORIZONS, isoDay, type Horizon, type TaskSort } from '@jotter/task-filter';
 import { useI18n } from '@/composables/useI18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useProjectStore } from '@/stores/project';
@@ -36,6 +36,7 @@ const allTags = computed(() => {
 
 // Local state for filters
 const search = ref('');
+const sortBy = ref<TaskSort | ''>('');
 const selectedBuckets = ref<string[]>([]);
 const selectedPriorities = ref<string[]>([]);
 const selectedTags = ref<string[]>([]);
@@ -59,6 +60,7 @@ watch(
       const filters = props.currentFilters || {};
       // Initialize local state from currentFilters
       search.value = filters.search || '';
+      sortBy.value = filters.sort || '';
 
       selectedBuckets.value = filters.buckets
         ? filters.buckets
@@ -124,6 +126,7 @@ const setUpdatedPreset = (preset: 'today' | '7days' | '30days') => {
 
 const handleClear = () => {
   search.value = '';
+  sortBy.value = '';
   selectedBuckets.value = [];
   selectedPriorities.value = [];
   selectedTags.value = [];
@@ -147,6 +150,7 @@ const handleApply = () => {
 
   const filters: TaskFilterParams = {
     search: search.value.trim() || undefined,
+    sort: sortBy.value || undefined,
     buckets: selectedBuckets.value.length ? selectedBuckets.value.join(',') : undefined,
     priorities: selectedPriorities.value.length ? selectedPriorities.value.join(',') : undefined,
     tags: selectedTags.value.length ? selectedTags.value.join(',') : undefined,
@@ -170,7 +174,7 @@ const handleApply = () => {
 </script>
 
 <template>
-  <BaseModal :is-open="isOpen" max-width="max-w-3xl" content-class="md:max-h-[90vh] focus:outline-none" @close="handleClose">
+  <BaseModal :is-open="isOpen" max-width="max-w-4xl" content-class="md:max-h-[90vh] focus:outline-none" @close="handleClose">
     <template #header>
       <div class="px-4 py-3 border-b border-theme-border flex justify-between items-center bg-theme-card/50 shrink-0">
         <h3 class="text-sm font-bold text-theme-text-main uppercase tracking-wider flex items-center gap-1.5">
@@ -242,6 +246,31 @@ const handleApply = () => {
           <!-- Due Date Section -->
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1.5">
+              {{ t('filterModal.sortLabel') }}
+            </label>
+            <div class="flex bg-theme-card border border-theme-border rounded-lg p-1 gap-1 mb-4">
+              <label
+                v-for="option in [
+                  { value: '', label: t('filterModal.sortDefault') },
+                  { value: 'priority', label: t('filterModal.sortPriority') },
+                  { value: 'due', label: t('filterModal.sortDue') },
+                  { value: 'position', label: t('filterModal.sortPosition') },
+                ] as const"
+                :key="option.value"
+                class="flex-1 flex items-center justify-center whitespace-nowrap px-2 py-1 rounded text-xs font-semibold cursor-pointer transition-all select-none"
+                :class="
+                  sortBy === option.value ? 'bg-theme-primary text-white font-bold' : 'text-theme-text-muted hover:text-theme-text-main'
+                "
+              >
+                <input type="radio" :value="option.value" v-model="sortBy" class="hidden" />
+                {{ option.label }}
+              </label>
+            </div>
+          </div>
+
+          <!-- Due Date Section -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1.5">
               {{ t('filterModal.dueDateLabel') }}
             </label>
 
@@ -249,7 +278,7 @@ const handleApply = () => {
               <label
                 v-for="status in ['all', 'has', 'none'] as const"
                 :key="status"
-                class="flex-1 text-center py-1 rounded text-xs font-semibold cursor-pointer transition-all select-none"
+                class="flex-1 flex items-center justify-center whitespace-nowrap px-2 py-1 rounded text-xs font-semibold cursor-pointer transition-all select-none"
                 :class="
                   dueDateStatus === status ? 'bg-theme-primary text-white font-bold' : 'text-theme-text-muted hover:text-theme-text-main'
                 "
@@ -288,29 +317,29 @@ const handleApply = () => {
 
           <!-- Created Date Section -->
           <div>
-            <div class="flex justify-between items-center mb-1.5">
+            <div class="flex justify-between items-center gap-2 mb-1.5">
               <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted">
                 {{ t('filterModal.createdDateLabel') }}
               </label>
-              <div class="flex items-center gap-1 text-[10px]">
+              <div class="flex items-center gap-1 text-[10px] shrink-0">
                 <button
                   type="button"
                   @click="setCreatedPreset('today')"
-                  class="px-1.5 py-0.5 rounded bg-theme-card border border-theme-border/50 text-theme-text-muted hover:text-theme-text-main cursor-pointer"
+                  class="px-1.5 py-0.5 rounded bg-theme-card border border-theme-border/50 text-theme-text-muted hover:text-theme-text-main cursor-pointer whitespace-nowrap"
                 >
                   {{ t('filterModal.presetToday') }}
                 </button>
                 <button
                   type="button"
                   @click="setCreatedPreset('7days')"
-                  class="px-1.5 py-0.5 rounded bg-theme-card border border-theme-border/50 text-theme-text-muted hover:text-theme-text-main cursor-pointer"
+                  class="px-1.5 py-0.5 rounded bg-theme-card border border-theme-border/50 text-theme-text-muted hover:text-theme-text-main cursor-pointer whitespace-nowrap"
                 >
                   {{ t('filterModal.presetLast7Days') }}
                 </button>
                 <button
                   type="button"
                   @click="setCreatedPreset('30days')"
-                  class="px-1.5 py-0.5 rounded bg-theme-card border border-theme-border/50 text-theme-text-muted hover:text-theme-text-main cursor-pointer"
+                  class="px-1.5 py-0.5 rounded bg-theme-card border border-theme-border/50 text-theme-text-muted hover:text-theme-text-main cursor-pointer whitespace-nowrap"
                 >
                   {{ t('filterModal.presetLast30Days') }}
                 </button>

@@ -6,10 +6,13 @@ import TimelineLayout from '@/components/layout/TimelineLayout.vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useProjectStore } from '@/stores/project';
 import { storeToRefs } from 'pinia';
+import { byUrgency } from '@jotter/task-filter';
 
-defineProps<{
+const props = defineProps<{
   tasks: Task[];
 }>();
+
+const sortedTasks = computed(() => [...props.tasks].sort(byUrgency));
 
 const emit = defineEmits<{
   (e: 'toggle-select', task: Task): void;
@@ -39,5 +42,5 @@ watch([activeProjectId, hideDoneColumn, hideArchiveColumn], async () => {
 </script>
 
 <template>
-  <TimelineLayout :tasks="tasks" group-name="time-view" @toggle-select="emit('toggle-select', $event)" @refresh="emit('refresh')" />
+  <TimelineLayout :tasks="sortedTasks" group-name="time-view" @toggle-select="emit('toggle-select', $event)" @refresh="emit('refresh')" />
 </template>
