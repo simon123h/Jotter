@@ -355,7 +355,7 @@ watch(
       </div>
 
       <!-- Collapsed Column Content Tab (Static to flow and drive h-fit parent height) -->
-      <div class="flex flex-col items-center py-4 px-1 gap-3.5 select-none w-full h-fit relative z-10 min-h-[140px]">
+      <div class="flex flex-col items-center py-4 px-1 gap-3.5 select-none w-full h-fit relative z-30 pointer-events-none min-h-[140px]">
         <!-- Count Badge -->
         <span
           class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border transition-all duration-300 select-none z-10"
@@ -377,7 +377,7 @@ watch(
         </div>
 
         <!-- Vertical actions (e.g. add task, column settings) -->
-        <div v-if="$slots['collapsed-actions']" class="relative z-30 flex flex-col items-center gap-1 mt-auto">
+        <div v-if="$slots['collapsed-actions']" class="relative z-30 pointer-events-auto flex flex-col items-center gap-1 mt-auto">
           <slot name="collapsed-actions" />
         </div>
       </div>
