@@ -7,7 +7,7 @@ import TimelineLayout from '../TimelineLayout.vue';
 import GenericColumn from '@/components/ui/GenericColumn.vue';
 
 const setPlanned = vi.fn();
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { projectId: 'p' } }) }));
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: { projectId: 'p' } }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/composables/useBuckets', () => ({ useBuckets: () => ({ fetchBuckets: vi.fn() }) }));
 vi.mock('@/composables/useTaskMutations', () => ({
   useTaskMutations: () => ({ handleMarkTaskDone: vi.fn(), handleTimeViewPlannedDateUpdate: setPlanned }),
