@@ -84,8 +84,26 @@ watch(
 // A sideways swipe on the strip steps to the previous or next column. Rows own horizontal swipes (they act on
 // the task), so this is the place to page with a finger; the strip itself follows the selected tab.
 let swipe: { x: number; y: number } | null = null;
-const onDown = (e: PointerEvent) => (swipe = { x: e.clientX, y: e.clientY });
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+let suppressClick = false;
+const onDown = (e: PointerEvent) => {
+  swipe = { x: e.clientX, y: e.clientY };
+  clearTimeout(holdTimer);
+  if (app.project && app.view === 'board' && !app.scoped) {
+    holdTimer = setTimeout(() => {
+      swipe = null;
+      suppressClick = true;
+      navigator.vibrate?.(15);
+      ui.open({ type: 'columns' });
+    }, 400);
+  }
+};
+const onCancel = () => {
+  clearTimeout(holdTimer);
+  swipe = null;
+};
 const onUp = (e: PointerEvent) => {
+  clearTimeout(holdTimer);
   const from = swipe;
   swipe = null;
   if (!from) return;
@@ -114,7 +132,7 @@ onBeforeUnmount(() => {
       data-testid="tab-strip"
       @pointerdown="onDown"
       @pointerup="onUp"
-      @pointercancel="swipe = null"
+      @pointercancel="onCancel"
     >
       <button
         v-for="(col, i) in app.columns"
@@ -125,7 +143,7 @@ onBeforeUnmount(() => {
         class="flex h-12 min-w-[5.5rem] flex-[1_0_auto] items-center justify-center gap-1.5 whitespace-nowrap px-4 text-sm font-medium active:bg-line/60"
         :style="{ color: colour(i) }"
         data-testid="bucket-tab"
-        @click="emit('select', i)"
+        @click="suppressClick ? (suppressClick = false) : emit('select', i)"
       >
         {{ title(col.key, col.title) }}
         <span class="text-xs opacity-70">{{ col.tasks.length }}</span>
