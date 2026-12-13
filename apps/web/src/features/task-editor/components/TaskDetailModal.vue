@@ -131,6 +131,9 @@ const handleKeyDown = (event: KeyboardEvent) => {
     if (!isInput && !isEditing.value && !previewImageUrl.value && task.value) {
       event.preventDefault();
       isEditing.value = true;
+      nextTick(() => {
+        editFieldsRef.value?.focusTitle();
+      });
     }
   }
 };
@@ -302,7 +305,7 @@ onBeforeRouteLeave(async () => {
 </script>
 
 <template>
-  <BaseModal :is-open="true" max-width="max-w-3xl" content-class="md:max-h-[85vh] relative" :show-close-button="false" @close="closeModal">
+  <BaseModal :is-open="true" max-width="max-w-5xl" content-class="md:max-h-[90vh] relative" :show-close-button="false" @close="closeModal">
     <!-- Full Drag & Drop Overlay -->
     <Transition name="fade">
       <div
