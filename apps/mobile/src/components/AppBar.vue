@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import {
   Menu,
+  Columns3,
   Search,
   ArrowLeft,
   X,
@@ -73,6 +74,11 @@ function toggleLayout() {
 function toggleOption(id: 'done' | 'archive') {
   menuOpen.value = false;
   app.toggleHidden(id);
+}
+
+function openColumns() {
+  menuOpen.value = false;
+  ui.open({ type: 'columns' });
 }
 
 const iconButton = 'relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink active:bg-line';
@@ -180,6 +186,15 @@ const iconButton = 'relative flex h-12 w-12 shrink-0 items-center justify-center
                 }}{{ app.beyondCount ? ' · ' + t('horizon.hidden', { count: app.beyondCount }) : '' }}</span
               >
             </span>
+          </button>
+          <button
+            v-if="app.project && app.view === 'board' && !app.scoped"
+            :class="menuItem"
+            role="menuitem"
+            data-testid="menu-manage-columns"
+            @click="openColumns"
+          >
+            <Columns3 class="h-5 w-5 shrink-0 text-muted" />{{ t('nav.manageColumns') }}
           </button>
         </div>
       </template>
