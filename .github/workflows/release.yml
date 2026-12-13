@@ -306,6 +306,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build Android Release APK
+        env:
+          TAG: ${{ needs.tag-release.outputs.tag }}
         run: |
           cd apps/mobile/android
           chmod +x gradlew
