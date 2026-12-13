@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, nextTick, computed, watch, onMounted, onUnmounted } from 'vue';
+import type { SavedView } from '@jotter/task-filter';
 import { useEventListener, useStorage } from '@vueuse/core';
 import {
   Folder,
@@ -224,12 +225,18 @@ watch(
   },
   { immediate: true }
 );
-const viewLocation = (query: string) => {
-  const filters = parseQuery(query);
-  return { name: viewRouteName(filters), params: { projectId: 'all' }, query: filtersToRouteQuery(filters) };
+const viewLocation = (view: SavedView) => {
+  const filters = parseQuery(view.query);
+  const targetProjectId =
+    view.scope === 'project' && props.activeProjectId && props.activeProjectId !== 'all' ? props.activeProjectId : 'all';
+  return { name: viewRouteName(filters), params: { projectId: targetProjectId }, query: filtersToRouteQuery(filters) };
 };
 const currentQuery = computed(() => stringifyQuery(routeQueryToFilters(route.query as Record<string, unknown>)));
-const isViewActive = (query: string) => props.activeProjectId === 'all' && currentQuery.value === normalizedQuery(query);
+const isViewActive = (view: SavedView) => {
+  const expectedProject =
+    view.scope === 'project' && props.activeProjectId && props.activeProjectId !== 'all' ? props.activeProjectId : 'all';
+  return props.activeProjectId === expectedProject && currentQuery.value === normalizedQuery(view.query);
+};
 
 const openTimeMachineModal = () => {
   modalStore.openTimeMachine(props.activeProjectId || undefined);
@@ -503,10 +510,10 @@ const onVaultSelected = async (event: Event) => {
         <router-link
           v-for="view in savedViews"
           :key="view.id"
-          :to="viewLocation(view.query)"
+          :to="viewLocation(view)"
           class="group relative flex items-center justify-between px-3 py-1.5 rounded text-sm transition-all duration-200 font-medium border"
           :class="
-            isViewActive(view.query)
+            isViewActive(view)
               ? 'bg-theme-primary/10 text-theme-accent border-theme-primary/15'
               : 'text-theme-text-muted hover:bg-theme-column/30 hover:text-theme-text-main border-transparent'
           "
@@ -516,7 +523,7 @@ const onVaultSelected = async (event: Event) => {
             <component
               :is="viewIcon(view.query)"
               class="w-3.5 h-3.5 shrink-0"
-              :class="isViewActive(view.query) ? 'text-theme-accent' : 'text-theme-text-muted'"
+              :class="isViewActive(view) ? 'text-theme-accent' : 'text-theme-text-muted'"
             />
             <span class="truncate font-sans font-semibold">{{ view.name }}</span>
           </div>

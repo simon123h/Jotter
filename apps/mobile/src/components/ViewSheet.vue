@@ -15,6 +15,7 @@ const ui = useUiStore();
 const existing = computed(() => app.views.find((v) => v.id === props.id));
 const name = ref(existing.value?.name ?? '');
 const search = ref(existing.value?.query ?? props.query ?? '');
+const scopeProject = ref(existing.value?.scope === 'project');
 const canSave = computed(() => !!name.value.trim() && !!search.value.trim());
 
 const layoutOptions: {
@@ -33,12 +34,14 @@ function setLayout(layout: ViewLayout) {
 
 async function save() {
   if (!canSave.value) return;
+  const scope = scopeProject.value ? 'project' : 'all';
   if (existing.value) {
-    await app.updateView(existing.value.id, { name: name.value.trim(), query: search.value.trim() });
+    await app.updateView(existing.value.id, { name: name.value.trim(), query: search.value.trim(), scope });
     ui.close();
     return;
   }
   const created = app.addView(name.value, search.value);
+  if (scope === 'project') await app.updateView(created.id, { scope });
   ui.close();
   await app.openView(created.id);
 }
@@ -53,6 +56,10 @@ async function remove() {
 <template>
   <BottomSheet :title="existing ? t('views.editTitle') : t('views.saveTitle')" @close="ui.close()">
     <form class="space-y-4 pb-2" @submit.prevent="save">
+      <label class="flex items-center gap-2.5 text-sm">
+        <input v-model="scopeProject" type="checkbox" class="h-4 w-4 accent-accent" data-testid="view-scope-project" />
+        <span>{{ t('views.scopeProject') }}</span>
+      </label>
       <label class="block space-y-1">
         <span class="text-sm font-medium text-muted">{{ t('views.name') }}</span>
         <input

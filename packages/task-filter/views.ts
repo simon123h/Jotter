@@ -9,6 +9,7 @@ export interface SavedView {
   id: string;
   name: string;
   query: string;
+  scope?: 'all' | 'project';
 }
 
 /** The views a vault starts with, until the user has a list of their own. The names come from the app, in its language. */

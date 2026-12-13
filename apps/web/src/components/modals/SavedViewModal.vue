@@ -26,6 +26,7 @@ const settingsStore = useSettingsStore();
 
 const name = ref(props.view?.name ?? '');
 const query = ref(props.view?.query ?? props.initialQuery ?? '');
+const scopeProject = ref(props.view?.scope === 'project');
 const canSave = computed(() => !!name.value.trim() && !!query.value.trim());
 
 const layoutOptions: { value: ViewLayout; labelKey: string }[] = [
@@ -41,10 +42,12 @@ const setLayout = (layout: ViewLayout) => {
 
 const save = () => {
   if (!canSave.value) return;
+  const scope = scopeProject.value ? 'project' : 'all';
   if (props.view) {
-    settingsStore.updateView(props.view.id, { name: name.value.trim(), query: query.value.trim() });
+    settingsStore.updateView(props.view.id, { name: name.value.trim(), query: query.value.trim(), scope });
   } else {
     const created = settingsStore.addView(name.value, query.value);
+    if (scope === 'project') settingsStore.updateView(created.id, { scope });
     // The new view is the one in view: the address says so, and the sidebar marks it
     const filters = parseQuery(created.query);
     router.push({ name: viewRouteName(filters), params: { projectId: 'all' }, query: filtersToRouteQuery(filters) });
@@ -110,7 +113,11 @@ const remove = () => {
           class="w-full bg-theme-card border border-theme-border rounded px-3 py-2 text-sm font-mono text-theme-text-input focus:outline-none focus:border-theme-primary"
           data-testid="view-query"
         />
-        <span class="block text-xs text-theme-text-muted">{{ t('savedViews.queryHelp') }}</span>
+        <span class="text-xs font-bold uppercase tracking-wider text-theme-text-muted">{{ t('savedViews.scope') }}</span>
+        <label class="flex items-center gap-2 text-sm text-theme-text-main cursor-pointer select-none">
+          <input v-model="scopeProject" type="checkbox" class="rounded border-theme-border text-theme-primary" />
+          <span>{{ t('savedViews.scopeProject') }}</span>
+        </label>
       </label>
 
       <div class="flex items-center justify-between gap-2 pt-2 border-t border-theme-border">

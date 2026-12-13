@@ -68,7 +68,7 @@ export const useAppStore = defineStore('app', () => {
   /** The saved view in sight: its tasks come from all projects. Null: the project that is open. */
   const savedViewId = ref<string | null>(null);
   const activeView = computed(() => views.value.find((v) => v.id === savedViewId.value) ?? null);
-  const scoped = computed(() => savedViewId.value !== null);
+  const scoped = computed(() => savedViewId.value !== null && activeView.value?.scope !== 'project');
   const hidden = ref<Record<View, Hidden>>(defaultHidden());
   /** How far ahead the board and the tags look, from the vault's settings.json (shared with the desktop). The planning view looks ahead anyway. */
   const planningHorizon = ref<Horizon>('today');

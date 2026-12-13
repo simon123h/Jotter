@@ -465,6 +465,8 @@ export const de = {
     createTask: 'Taste Q drücken, um eine neue Aufgabe hinzuzufügen',
   },
   savedViews: {
+    scope: 'Bereich',
+    scopeProject: 'Nur aktuelles Projekt',
     title: 'Ansichten',
     upcoming: 'Demnächst',
     recent: 'Zuletzt hinzugefügt',

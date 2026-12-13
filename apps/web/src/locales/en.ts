@@ -462,6 +462,8 @@ export const en = {
     createTask: 'Press Q to add a new task',
   },
   savedViews: {
+    scope: 'Scope',
+    scopeProject: 'Current project only',
     title: 'Views',
     upcoming: 'Upcoming',
     recent: 'Recently added',
