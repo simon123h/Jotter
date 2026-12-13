@@ -463,7 +463,7 @@ export const en = {
   },
   savedViews: {
     scope: 'Scope',
-    scopeProject: 'Current project only',
+    scopeProject: 'Filter by currently open project (instead of all projects)',
     title: 'Views',
     upcoming: 'Upcoming',
     recent: 'Recently added',

@@ -466,7 +466,7 @@ export const de = {
   },
   savedViews: {
     scope: 'Bereich',
-    scopeProject: 'Nur aktuelles Projekt',
+    scopeProject: 'Auf aktuell geöffnetes Projekt beschränken (statt alle Projekte)',
     title: 'Ansichten',
     upcoming: 'Demnächst',
     recent: 'Zuletzt hinzugefügt',
