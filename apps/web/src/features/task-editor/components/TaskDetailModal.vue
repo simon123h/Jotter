@@ -140,10 +140,11 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
 const closeModal = () => {
   const backRouteName = (route.meta.backRoute as string) || 'board';
+  const { edit: _edit, ...restQuery } = route.query;
   router.push({
     name: backRouteName,
     params: { projectId: projectId.value },
-    query: route.query,
+    query: restQuery,
   });
 };
 
@@ -164,6 +165,14 @@ onMounted(() => {
   window.addEventListener('keydown', handleKeyDown, true);
   if (route.query?.edit === '1') {
     isEditing.value = true;
+  }
+});
+
+watch(editFieldsRef, (el) => {
+  if (el && isEditing.value) {
+    nextTick(() => {
+      el.focusTitle();
+    });
   }
 });
 
