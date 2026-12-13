@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { onClickOutside } from '@vueuse/core';
 import { useRoute } from 'vue-router';
 import {
@@ -50,6 +50,22 @@ const focusSearch = () => {
   searchInput.value?.focus();
   searchInput.value?.select();
 };
+
+const handleWindowPointerDown = (event: PointerEvent) => {
+  const input = searchInput.value;
+  if (!input || document.activeElement !== input) return;
+  if (!input.contains(event.target as Node)) {
+    input.blur();
+  }
+};
+
+onMounted(() => {
+  window.addEventListener('pointerdown', handleWindowPointerDown, true);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', handleWindowPointerDown, true);
+});
 
 defineExpose({
   focusSearch,
