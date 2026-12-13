@@ -42,7 +42,7 @@ const setLayout = (layout: ViewLayout) => {
 
 const save = () => {
   if (!canSave.value) return;
-  const scope = scopeProject.value ? 'project' : 'all';
+  const scope = scopeProject.value ? 'project' : undefined;
   if (props.view) {
     settingsStore.updateView(props.view.id, { name: name.value.trim(), query: query.value.trim(), scope });
   } else {
