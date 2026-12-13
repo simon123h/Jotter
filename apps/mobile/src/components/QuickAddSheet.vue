@@ -23,7 +23,8 @@ const title = ref(draft?.title ?? '');
 let draftBody = draft?.body;
 const input = ref<HTMLInputElement | null>(null);
 /** Opened from outside (launcher shortcut, shared text): nothing is in view, so the task goes to the default column of the project for quick capture (shortcuts.ts has opened it). */
-const inbox = ui.sheet?.type === 'quickadd' && !!ui.sheet.inbox;
+const inbox = (ui.sheet?.type === 'quickadd' && !!ui.sheet.inbox) || app.captureToInbox;
+const defaultBucket = computed(() => app.buckets.find((b) => b.is_default) ?? app.buckets[0]);
 /** A column chosen in the sheet. It replaces what is in view, tag and planned date included. */
 const picked = ref<string | null>(null);
 const here = computed(() => (inbox || picked.value !== null ? null : props.column));
@@ -152,18 +153,30 @@ async function submit() {
       </div>
     </div>
     <!-- Where the task goes. Tapping it offers another project or column; the choice holds for the next task. -->
-    <button
-      type="button"
-      class="mb-2 flex max-w-full items-center gap-1 rounded-full bg-line px-3 py-1.5 text-sm text-muted active:opacity-70"
-      :aria-label="t('quickAdd.where')"
-      :aria-expanded="choosing"
-      data-testid="quick-add-destination"
-      @pointerdown.prevent
-      @click="choosing = !choosing"
-    >
-      <span class="truncate">{{ destination }}</span>
-      <ChevronDown class="h-4 w-4 shrink-0 transition-transform" :class="choosing ? 'rotate-180' : ''" />
-    </button>
+    <div class="mb-2 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        class="flex max-w-full items-center gap-1 rounded-full bg-line px-3 py-1.5 text-sm text-muted active:opacity-70"
+        :aria-label="t('quickAdd.where')"
+        :aria-expanded="choosing"
+        data-testid="quick-add-destination"
+        @pointerdown.prevent
+        @click="choosing = !choosing"
+      >
+        <span class="truncate">{{ destination }}</span>
+        <ChevronDown class="h-4 w-4 shrink-0 transition-transform" :class="choosing ? 'rotate-180' : ''" />
+      </button>
+      <button
+        v-if="defaultBucket && bucket?.name !== defaultBucket.name"
+        type="button"
+        class="rounded-full border border-line px-3 py-1.5 text-sm text-accent active:bg-line"
+        data-testid="quick-add-to-inbox"
+        @pointerdown.prevent
+        @click="picked = defaultBucket.name"
+      >
+        → {{ defaultBucket.title }}
+      </button>
+    </div>
     <div v-if="choosing" class="mb-3 space-y-3" data-testid="quick-add-choices">
       <div class="flex flex-wrap gap-2" role="group" :aria-labelledby="'quick-add-projects'">
         <span id="quick-add-projects" class="w-full text-xs font-semibold uppercase tracking-wider text-muted">{{

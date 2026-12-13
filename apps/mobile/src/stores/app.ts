@@ -57,6 +57,11 @@ export const useAppStore = defineStore('app', () => {
   const sortBy = ref<'alpha' | 'manual'>('alpha');
   /** The project that shared text and the new-task shortcut go to. Null: the project that is open. Kept in the vault's settings.json, shared with the desktop. */
   const captureProjectId = ref<string | null>(null);
+  const captureToInbox = ref(typeof localStorage !== 'undefined' && localStorage.getItem('jotter.captureToInbox') === '1');
+  const setCaptureToInbox = (val: boolean) => {
+    captureToInbox.value = val;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('jotter.captureToInbox', val ? '1' : '0');
+  };
   const view = ref<View>('board');
   /** The saved searches of the vault (settings.json, shared with the desktop). */
   const views = ref<SavedView[]>([]);
@@ -810,6 +815,8 @@ export const useAppStore = defineStore('app', () => {
     removeVault,
     selectProject,
     captureProjectId,
+    captureToInbox,
+    setCaptureToInbox,
     captureProject,
     setCaptureProject,
     addProject,
