@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue';
-import { ChevronDown, Plus, TriangleAlert } from '@lucide/vue';
+import { ChevronDown, Plus, Sparkles, TriangleAlert } from '@lucide/vue';
 import AppBar from '@/components/AppBar.vue';
 import BottomNav from '@/components/BottomNav.vue';
 import BulkToolbar from '@/components/BulkToolbar.vue';
@@ -284,9 +284,14 @@ watch(
             </template>
             <li v-if="dropIndex(col.key) >= shown(col.tasks).length" class="h-0.5 bg-accent" data-testid="drop-line"></li>
           </ul>
-          <p v-if="!listed && !col.tasks.length" class="pt-10 text-center text-sm text-muted">
-            {{ app.isFiltering ? t('board.noMatches') : t('board.emptyBucket') }}
-          </p>
+          <div v-if="!listed && !col.tasks.length" class="flex flex-col items-center justify-center gap-3 px-6 pt-16 text-center">
+            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent/70">
+              <Sparkles class="h-7 w-7" />
+            </div>
+            <p class="text-sm font-medium text-muted">
+              {{ app.isFiltering ? t('board.noMatches') : t('board.emptyBucket') }}
+            </p>
+          </div>
         </section>
       </div>
 
