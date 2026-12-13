@@ -9,10 +9,5 @@ import { useUiStore } from '@/stores/ui';
  * would look as if it had vanished.
  */
 export function useAheadNotice() {
-  const app = useAppStore();
-  const ui = useUiStore();
-  return (planned: string | null | undefined) => {
-    if (!planned || !isBeyond(planned, app.horizon, today())) return;
-    ui.showToast(t('tasks.plannedAhead', { when: plannedLabel(planned) }));
-  };
+  return (_planned: string | null | undefined) => {};
 }

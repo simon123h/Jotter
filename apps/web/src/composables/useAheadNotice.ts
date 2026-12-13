@@ -9,12 +9,5 @@ import { plannedLabel } from '@/utils/planned';
  * would look as if it had vanished.
  */
 export function useAheadNotice() {
-  const { t, locale } = useI18n();
-  const settingsStore = useSettingsStore();
-  const toast = useToast();
-
-  return (planned: string | null | undefined) => {
-    if (!planned || !isBeyond(planned, settingsStore.planningHorizon, today())) return;
-    toast.info(t('toasts.plannedAhead', { when: plannedLabel(planned, t, locale.value) }));
-  };
+  return (_planned: string | null | undefined) => {};
 }
