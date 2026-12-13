@@ -339,6 +339,8 @@ export const de = {
     captureProjectNone: 'Keines (das geöffnete Projekt)',
     hideAddTask: 'Kleinere Schaltfläche für "Aufgabe hinzufügen"',
     hideAddTaskDesc: 'Ersetzt die große Schaltfläche zum Erstellen einer neuen Aufgabe in jeder Spalte durch ein Kleines "+"-Symbol.',
+    hideShortcutHints: 'Tastenkürzel-Hinweise auf Schaltflächen ausblenden',
+    hideShortcutHintsDesc: 'Blendet die kleinen Tasten-Labels (z. B. M, T, P) auf Aktions-Schaltflächen aus.',
     autoCommitToggle: 'Automatische Git-Commits',
     autoCommitToggleDesc:
       'Committet Änderungen kurz nach dem Bearbeiten im Git-Repository des Vaults. Deaktivieren, wenn das Speichern auf Rechnern mit aggressivem Virenscanner langsam ist.',

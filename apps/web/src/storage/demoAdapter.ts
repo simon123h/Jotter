@@ -689,6 +689,7 @@ const DEFAULT_DEMO_SETTINGS: AppSettings = {
   captureProjectId: null,
   sortBy: 'alpha',
   hideAddTaskButton: true,
+  hideShortcutHints: false,
   projectOrder: [],
 };
 

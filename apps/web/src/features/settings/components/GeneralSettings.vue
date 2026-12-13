@@ -9,7 +9,7 @@ import { resetDemo } from '@/storage/demoAdapter';
 
 const { t } = useI18n();
 const { showDialog } = useDialog();
-const { hideAddTaskButton, doneCleanPeriod, autoCommit, captureProjectId } = storeToRefs(useSettingsStore());
+const { hideAddTaskButton, hideShortcutHints, doneCleanPeriod, autoCommit, captureProjectId } = storeToRefs(useSettingsStore());
 const { projects } = storeToRefs(useProjectStore());
 
 const handleResetDemo = async () => {
@@ -79,6 +79,20 @@ const handleResetDemo = async () => {
       </label>
 
       <label
+        class="flex items-start gap-3 p-4 bg-theme-card/60 border border-theme-border/60 rounded-xl cursor-pointer hover:bg-theme-column/30 transition-all select-none"
+      >
+        <input
+          type="checkbox"
+          v-model="hideShortcutHints"
+          class="mt-1 w-4 h-4 rounded text-theme-primary border border-theme-border/60 focus:ring-theme-ring focus:ring-2 focus:ring-offset-0 bg-theme-card/60"
+        />
+        <div class="flex flex-col">
+          <span class="text-xs font-bold text-theme-text-main">{{ t('settingsView.hideShortcutHints') }}</span>
+          <span class="text-xs text-theme-text-muted mt-0.5">{{ t('settingsView.hideShortcutHintsDesc') }}</span>
+        </div>
+      </label>
+
+      <label
         v-if="!isDemoMode"
         class="flex items-start gap-3 p-4 bg-theme-card/60 border border-theme-border/60 rounded-xl cursor-pointer hover:bg-theme-column/30 transition-all select-none"
       >
@@ -90,6 +104,20 @@ const handleResetDemo = async () => {
         <div class="flex flex-col">
           <span class="text-xs font-bold text-theme-text-main">{{ t('settingsView.autoCommitToggle') }}</span>
           <span class="text-xs text-theme-text-muted mt-0.5">{{ t('settingsView.autoCommitToggleDesc') }}</span>
+        </div>
+      </label>
+
+      <label
+        class="flex items-start gap-3 p-4 bg-theme-card/60 border border-theme-border/60 rounded-xl cursor-pointer hover:bg-theme-column/30 transition-all select-none"
+      >
+        <input
+          type="checkbox"
+          v-model="hideShortcutHints"
+          class="mt-1 w-4 h-4 rounded text-theme-primary border border-theme-border/60 focus:ring-theme-ring focus:ring-2 focus:ring-offset-0 bg-theme-card/60"
+        />
+        <div class="flex flex-col">
+          <span class="text-xs font-bold text-theme-text-main">{{ t('settingsView.hideShortcutHints') }}</span>
+          <span class="text-xs text-theme-text-muted mt-0.5">{{ t('settingsView.hideShortcutHintsDesc') }}</span>
         </div>
       </label>
 

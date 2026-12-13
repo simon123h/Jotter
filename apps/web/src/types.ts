@@ -45,6 +45,7 @@ export interface AppSettings {
   captureProjectId: string | null;
   sortBy: 'alpha' | 'manual';
   hideAddTaskButton: boolean;
+  hideShortcutHints?: boolean;
   projectOrder: string[];
   windowWidth?: number;
   windowHeight?: number;

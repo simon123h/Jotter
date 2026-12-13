@@ -236,3 +236,7 @@ body.dragging-active .task-card.is-selected:not(.sortable-chosen) {
 @utility pr-safe {
   padding-right: max(var(--sar), env(safe-area-inset-right, 0px));
 }
+
+.hide-shortcut-hints button kbd {
+  display: none;
+}

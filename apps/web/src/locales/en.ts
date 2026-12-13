@@ -336,6 +336,8 @@ export const en = {
     captureProjectNone: 'None (the open project)',
     hideAddTask: 'Smaller "Add task" button',
     hideAddTaskDesc: 'Replaces the large quick-add button at the top of each column with a small "+" symbol.',
+    hideShortcutHints: 'Hide keyboard shortcut hints on buttons',
+    hideShortcutHintsDesc: 'Hides the small key labels (e.g. M, T, P) shown on action buttons.',
     autoCommitToggle: 'Automatic Git commits',
     autoCommitToggleDesc:
       "Commits changes to the vault's Git repository shortly after you make them. Turn off if saving feels slow on a machine with aggressive antivirus.",

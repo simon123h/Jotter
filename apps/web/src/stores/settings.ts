@@ -32,6 +32,7 @@ export const useSettingsStore = defineStore('settings', () => {
     captureProjectId: null,
     sortBy: 'alpha',
     hideAddTaskButton: true,
+    hideShortcutHints: false,
     projectOrder: [],
     language: '',
     tagColors: {},
@@ -43,6 +44,15 @@ export const useSettingsStore = defineStore('settings', () => {
   });
 
   let skipSave = false;
+  watch(
+    () => state.hideShortcutHints,
+    (val) => {
+      if (typeof document !== 'undefined') {
+        document.documentElement.classList.toggle('hide-shortcut-hints', !!val);
+      }
+    },
+    { immediate: true }
+  );
   // The settings of the vault are read: what is missing in them (the views) can be offered now
   const loaded = ref(false);
 
