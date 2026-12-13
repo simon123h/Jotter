@@ -63,7 +63,7 @@ const formatDate = (dateStr: string) => {
 };
 
 // A flag marks the tasks that matter; low and no priority stay unmarked
-const FLAG_COLORS: Record<string, string> = { medium: 'text-blue-400', high: 'text-orange-400', urgent: 'text-red-400' };
+const FLAG_COLORS: Record<string, string> = { medium: 'text-yellow-400', high: 'text-orange-400', urgent: 'text-red-400' };
 const flagged = computed(() => (props.task.priority && FLAG_COLORS[props.task.priority] ? props.task.priority : null));
 </script>
 
