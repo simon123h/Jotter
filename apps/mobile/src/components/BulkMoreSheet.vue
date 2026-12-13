@@ -27,7 +27,8 @@ async function finish(run: () => Promise<void>) {
 }
 
 async function remove() {
-  if (!window.confirm(t('bulk.confirmDelete', { count: app.selectedCount }))) return;
+  const msg = app.selectedCount === 1 ? t('bulk.confirmDeleteOne') : t('bulk.confirmDelete', { count: app.selectedCount });
+  if (!window.confirm(msg)) return;
   await finish(() => actions.remove(ids()));
 }
 </script>
@@ -92,7 +93,7 @@ async function remove() {
       </div>
 
       <button :class="`${row} text-danger`" data-testid="more-delete" @click="remove">
-        <Trash2 class="h-5 w-5 shrink-0" />{{ t('bulk.delete') }}
+        <Trash2 class="h-5 w-5 shrink-0" />{{ app.selectedCount === 1 ? t('bulk.deleteOne') : t('bulk.delete') }}
       </button>
     </div>
   </BottomSheet>
