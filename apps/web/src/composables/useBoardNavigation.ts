@@ -35,6 +35,13 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
     const currentId = selectionStore.activeTaskId ?? Array.from(selectionStore.selectedIds)[0] ?? null;
 
     if (!currentId) {
+      const lastId = selectionStore.lastActiveTaskId;
+      const lastTaskExists = lastId && buckets.some((b) => (tasksByBucket.value[b.name] || []).some((t) => t.id === lastId));
+      if (lastTaskExists && lastId) {
+        selectionStore.setActiveTask(lastId);
+        scrollTaskIntoView(lastId);
+        return;
+      }
       const firstBucketWithTasks = buckets.find((b) => (tasksByBucket.value[b.name] || []).length > 0);
       if (firstBucketWithTasks) {
         const firstTask = tasksByBucket.value[firstBucketWithTasks.name][0];

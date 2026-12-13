@@ -5,8 +5,12 @@ import type { Task } from '@/types';
 export const useSelectionStore = defineStore('selection', () => {
   const selectedIds = ref<Set<string>>(new Set());
   const activeTaskId = ref<string | null>(null);
+  const lastActiveTaskId = ref<string | null>(null);
 
   const setActiveTask = (id: string | null) => {
+    if (id !== null) {
+      lastActiveTaskId.value = id;
+    }
     activeTaskId.value = id;
   };
 
@@ -51,6 +55,7 @@ export const useSelectionStore = defineStore('selection', () => {
   return {
     selectedIds,
     activeTaskId,
+    lastActiveTaskId,
     setActiveTask,
     isSelected,
     toggleSelection,
