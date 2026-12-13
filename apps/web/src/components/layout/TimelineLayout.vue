@@ -94,7 +94,7 @@ useBoardNavigation({
           ({
             name: col.id,
             title: col.title,
-            layout: uiStore.getColumnLayout(props.groupName, col.id) || 'list',
+            layout: uiStore.getVirtualColumnLayout(props.groupName, col.id) || 'list',
           }) as Bucket
       )
   ),
