@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, watch } from 'vue';
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { App as CapApp } from '@capacitor/app';
 import OnboardingScreen from '@/screens/OnboardingScreen.vue';
 import BoardScreen from '@/screens/BoardScreen.vue';
@@ -75,6 +75,29 @@ watch(
     ui.searching = false;
   }
 );
+let toastStartX = 0;
+let toastPointerId: number | null = null;
+const toastDragX = ref(0);
+
+function onToastPointerDown(e: PointerEvent) {
+  toastPointerId = e.pointerId;
+  toastStartX = e.clientX;
+  toastDragX.value = 0;
+}
+
+function onToastPointerMove(e: PointerEvent) {
+  if (toastPointerId !== e.pointerId) return;
+  toastDragX.value = e.clientX - toastStartX;
+}
+
+function onToastPointerUp(e: PointerEvent) {
+  if (toastPointerId !== e.pointerId) return;
+  if (Math.abs(toastDragX.value) > 50) {
+    ui.toast = null;
+  }
+  toastPointerId = null;
+  toastDragX.value = 0;
+}
 </script>
 
 <template>
@@ -127,7 +150,7 @@ watch(
       v-if="ui.toast && !ui.dragging"
       class="fixed left-3 z-50 flex items-center gap-2 rounded-lg bg-ink py-2.5 pl-4 text-sm text-surface shadow-lg"
       :class="[
-        ui.toast.action ? 'pr-1.5' : 'pointer-events-none pr-4',
+        ui.toast.action ? 'pr-1.5' : 'pr-4',
         ui.sheet
           ? 'top-4 right-3'
           : app.selectedCount > 0
@@ -136,9 +159,19 @@ watch(
               ? 'bottom-20 right-[5rem]'
               : 'bottom-4 right-[5rem]',
       ]"
-      :style="ui.sheet ? 'margin-top: env(safe-area-inset-top)' : 'margin-bottom: env(safe-area-inset-bottom)'"
+      :style="{
+        marginTop: ui.sheet ? 'env(safe-area-inset-top)' : undefined,
+        marginBottom: ui.sheet ? undefined : 'env(safe-area-inset-bottom)',
+        transform: toastDragX ? `translateX(${toastDragX}px)` : undefined,
+        opacity: toastDragX ? Math.max(0.2, 1 - Math.abs(toastDragX) / 150) : undefined,
+        touchAction: 'pan-y',
+      }"
       role="status"
       data-testid="toast"
+      @pointerdown="onToastPointerDown"
+      @pointermove="onToastPointerMove"
+      @pointerup="onToastPointerUp"
+      @pointercancel="onToastPointerUp"
     >
       <span class="min-w-0 flex-1 line-clamp-6 break-words">{{ ui.toast.message }}</span>
       <button
