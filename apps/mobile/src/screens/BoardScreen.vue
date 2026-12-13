@@ -221,7 +221,7 @@ watch(
         class="min-h-0 flex-1"
         :class="
           listed
-            ? 'overflow-y-auto overscroll-y-contain bg-card pb-24'
+            ? 'overflow-y-auto overscroll-y-contain bg-card pb-36'
             : ['flex overflow-x-auto', drag.dragging.value ? 'snap-none' : 'snap-x snap-mandatory']
         "
         :data-layout="app.layout"
@@ -233,7 +233,7 @@ watch(
         <section
           v-for="col in app.columns"
           :key="col.key"
-          :class="listed ? '' : 'h-full w-full shrink-0 snap-center snap-always overflow-y-auto overscroll-y-contain bg-card pb-24'"
+          :class="listed ? '' : 'h-full w-full shrink-0 snap-center snap-always overflow-y-auto overscroll-y-contain bg-card pb-36'"
           :data-column="col.key"
           :data-bucket="col.bucket ?? undefined"
           data-testid="column"
