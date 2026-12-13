@@ -783,8 +783,9 @@ describe('projects and vaults', () => {
 
 describe('managing columns', () => {
   const openColumns = async () => {
-    await openDrawer();
-    await find('drawer-manage-columns').trigger('click');
+    await find('view-menu').trigger('click');
+    await settle();
+    await find('menu-manage-columns').trigger('click');
     await settle();
   };
   const tabs = () => all('bucket-tab').map((t) => t.text());
@@ -2426,17 +2427,12 @@ describe('smart title input', () => {
     expect(created('Send report')).toMatch(/due_date: ['"]?2040-01-02/);
   });
 
-  it('says so when a new task is planned beyond the horizon, so it does not seem to vanish', async () => {
+  it('does not show a toast when a new task is planned beyond the horizon', async () => {
     await start(desktopVault);
     await find('fab').trigger('click');
     await type('quick-add-input', 'Call mom 1.1.2040');
     await submit('quick-add-input');
-    expect(find('toast').text()).toContain('Planned for');
-    expect(find('toast').text()).toContain('hidden here until then');
-
-    await type('quick-add-input', 'Call dad');
-    await submit('quick-add-input');
-    expect(find('toast').exists() ? find('toast').text() : '').not.toContain('Call dad');
+    expect(find('toast').exists()).toBe(false);
   });
 
   it('keeps words as plain text when their chip is dismissed', async () => {
