@@ -1,6 +1,22 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Database, ChevronsUpDown, ChevronDown, ChevronRight, Folder, Pin, Pencil, Plus, ListFilter, Settings } from '@lucide/vue';
+import {
+  Database,
+  ChevronsUpDown,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  Pin,
+  Pencil,
+  Plus,
+  ListFilter,
+  Columns3,
+  CalendarClock,
+  Tag,
+  LayoutGrid,
+  Settings,
+} from '@lucide/vue';
+import { groupTermToLayout } from '@jotter/task-filter';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
@@ -9,6 +25,19 @@ const app = useAppStore();
 const ui = useUiStore();
 const projectsOpen = ref(true);
 const viewsOpen = ref(true);
+
+const VIEW_ICONS: Record<string, typeof ListFilter> = {
+  board: Columns3,
+  kanban: Columns3,
+  planning: CalendarClock,
+  schedule: CalendarClock,
+  due: CalendarClock,
+  tags: Tag,
+  tag: Tag,
+  matrix: LayoutGrid,
+  list: ListFilter,
+};
+const viewIcon = (query: string) => VIEW_ICONS[groupTermToLayout(query)] ?? ListFilter;
 
 async function select(id: string) {
   await app.selectProject(id);
@@ -110,7 +139,7 @@ const row = 'flex h-11 w-full items-center gap-3.5 rounded-full px-4 text-left t
                 data-testid="drawer-view"
                 @click="openView(v.id)"
               >
-                <ListFilter class="h-5 w-5 shrink-0" />
+                <component :is="viewIcon(v.query)" class="h-5 w-5 shrink-0" />
                 <span class="min-w-0 flex-1 truncate">{{ v.name }}</span>
               </button>
               <button
