@@ -128,7 +128,7 @@ watch(
       class="fixed left-3 z-50 flex items-center gap-2 rounded-lg bg-ink py-2.5 pl-4 text-sm text-surface shadow-lg"
       :class="[
         ui.toast.action ? 'pr-1.5' : 'pointer-events-none pr-4',
-        ui.modal
+        ui.sheet
           ? 'top-4 right-3'
           : app.selectedCount > 0
             ? 'bottom-[5.5rem] right-3'
@@ -136,7 +136,7 @@ watch(
               ? 'bottom-20 right-[5rem]'
               : 'bottom-4 right-[5rem]',
       ]"
-      :style="ui.modal ? 'margin-top: env(safe-area-inset-top)' : 'margin-bottom: env(safe-area-inset-bottom)'"
+      :style="ui.sheet ? 'margin-top: env(safe-area-inset-top)' : 'margin-bottom: env(safe-area-inset-bottom)'"
       role="status"
       data-testid="toast"
     >
