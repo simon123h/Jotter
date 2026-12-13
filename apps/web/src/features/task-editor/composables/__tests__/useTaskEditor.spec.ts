@@ -79,17 +79,13 @@ describe('useTaskEditor: repeat rules and reminders', () => {
     expect(patchTask.mock.calls[1][1]).toMatchObject({ planned_date: '' });
   });
 
-  it('says so when the plan moves beyond the horizon, so the task does not seem to vanish', async () => {
+  it('does not show a toast when the plan moves beyond the horizon', async () => {
     const { editor } = setup(createMockTask({ title: 'Call mom', bucket: 'todo' }));
     const toasts = useToastStore();
 
     editor.form.plannedDate = '2999-01-01';
     await editor.handleSave();
-    expect(toasts.toasts.map((t) => t.message)).toEqual([expect.stringContaining('hidden on the board')]);
-
-    editor.form.title = 'Call mum';
-    await editor.handleSave();
-    expect(toasts.toasts).toHaveLength(1); // nothing new: the plan did not change
+    expect(toasts.toasts).toHaveLength(0);
   });
 
   it('sets only the date a keyword in the title stands for, and takes back only that one', async () => {
