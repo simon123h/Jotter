@@ -12,7 +12,9 @@ import { useTaskMutations } from '@/composables/useTaskMutations';
 import { useBuckets } from '@/composables/useBuckets';
 import { ChevronLeft, List, LayoutGrid, Grid, MoreHorizontal } from '@lucide/vue';
 import { useSelectionStore } from '@/stores/selection';
+import { useBoardNavigation } from '@/composables/useBoardNavigation';
 import { PLAN_SLOTS, plannedSlot, slotValue, type PlanSlot } from '@jotter/task-filter';
+import type { Bucket } from '@/types';
 
 const props = defineProps<{
   tasks: Task[];
@@ -81,6 +83,23 @@ const timeColumns = computed(() => {
     tasks: groups[slot],
     color: SLOT_COLORS[slot],
   }));
+});
+
+useBoardNavigation({
+  visibleBuckets: computed(() =>
+    timeColumns.value
+      .filter((col) => !uiStore.isColumnCollapsed(props.groupName, col.id))
+      .map(
+        (col) =>
+          ({
+            name: col.id,
+            title: col.title,
+            layout: uiStore.getColumnLayout(props.groupName, col.id) || 'list',
+          }) as Bucket
+      )
+  ),
+  tasksByBucket: computed(() => Object.fromEntries(timeColumns.value.map((col) => [col.id, col.tasks]))),
+  tasks: computed(() => props.tasks),
 });
 
 const handleCardDropped = async (payload: { taskId: string; toId: string }) => {
