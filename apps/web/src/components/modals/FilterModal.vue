@@ -44,6 +44,7 @@ const tagMode = ref<'any' | 'all'>('any');
 const dueDateStatus = ref<'all' | 'has' | 'none'>('all');
 const dueAfter = ref('');
 const dueBefore = ref('');
+const plannedDate = ref('');
 const createdAfter = ref('');
 const createdBefore = ref('');
 const updatedAfter = ref('');
@@ -95,6 +96,7 @@ watch(
 
       dueAfter.value = filters.due_after || '';
       dueBefore.value = filters.due_before || '';
+      plannedDate.value = filters.planned_date || '';
       createdAfter.value = filters.created_after || '';
       createdBefore.value = filters.created_before || '';
       updatedAfter.value = filters.updated_after || '';
@@ -134,6 +136,7 @@ const handleClear = () => {
   dueDateStatus.value = 'all';
   dueAfter.value = '';
   dueBefore.value = '';
+  plannedDate.value = '';
   createdAfter.value = '';
   createdBefore.value = '';
   updatedAfter.value = '';
@@ -158,6 +161,7 @@ const handleApply = () => {
     has_due_date,
     due_after: dueDateStatus.value !== 'none' && dueAfter.value ? dueAfter.value : undefined,
     due_before: dueDateStatus.value !== 'none' && dueBefore.value ? dueBefore.value : undefined,
+    planned_date: plannedDate.value.trim() || undefined,
     created_after: createdAfter.value ? createdAfter.value : undefined,
     created_before: createdBefore.value ? createdBefore.value : undefined,
     updated_after: updatedAfter.value ? updatedAfter.value : undefined,
@@ -471,6 +475,37 @@ const handleApply = () => {
                 <Tag class="w-2.5 h-2.5 shrink-0 text-theme-text-muted" />
                 <span>{{ tag }}</span>
               </label>
+            </div>
+          </div>
+
+          <!-- Planned Date Section -->
+          <div class="border-t border-theme-border/30 pt-4">
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1.5">
+              {{ t('filterModal.plannedDateLabel') }}
+            </label>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="option in [
+                  { value: '', label: t('filterModal.plannedAny') },
+                  { value: 'today', label: t('filterModal.plannedToday') },
+                  { value: 'thisWeek', label: t('filterModal.plannedThisWeek') },
+                  { value: 'nextWeek', label: t('filterModal.plannedNextWeek') },
+                  { value: 'thisMonth', label: t('filterModal.plannedThisMonth') },
+                  { value: 'nextMonth', label: t('filterModal.plannedNextMonth') },
+                  { value: 'none', label: t('filterModal.plannedNone') },
+                ]"
+                :key="option.value"
+                type="button"
+                @click="plannedDate = option.value"
+                class="px-2.5 py-1 rounded text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap"
+                :class="
+                  plannedDate === option.value
+                    ? 'bg-theme-primary text-white border-theme-primary font-bold'
+                    : 'bg-theme-card border-theme-border text-theme-text-muted hover:text-theme-text-main'
+                "
+              >
+                {{ option.label }}
+              </button>
             </div>
           </div>
 
