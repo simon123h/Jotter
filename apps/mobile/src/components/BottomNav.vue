@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Columns3, Tag, CalendarClock } from '@lucide/vue';
+import { Columns3, Tag, CalendarClock, ClipboardCheck } from '@lucide/vue';
 import { t } from '@/i18n';
 import { useAppStore, type View } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
@@ -11,6 +11,7 @@ const views = [
   { id: 'board', icon: Columns3, label: 'view.board' },
   { id: 'tags', icon: Tag, label: 'view.tags' },
   { id: 'planning', icon: CalendarClock, label: 'view.planning' },
+  { id: 'review', icon: ClipboardCheck, label: 'view.review' },
 ] as const;
 
 function pick(id: View) {

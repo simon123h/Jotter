@@ -19,6 +19,7 @@ export const defaultHidden = (): Record<View, Hidden> => ({
   board: { done: false, archive: false, horizon: 'today' },
   tags: { done: true, archive: true, horizon: 'today' },
   planning: { done: true, archive: true, horizon: 'all' },
+  review: { done: false, archive: true, horizon: 'all' },
 });
 
 export const recallHidden = async (vaultId: string): Promise<Record<View, Hidden>> => {
