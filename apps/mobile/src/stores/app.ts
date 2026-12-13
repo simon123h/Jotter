@@ -504,7 +504,7 @@ export const useAppStore = defineStore('app', () => {
     return created;
   }
 
-  async function updateView(id: string, changes: Partial<Pick<SavedView, 'name' | 'query'>>) {
+  async function updateView(id: string, changes: Partial<Pick<SavedView, 'name' | 'query' | 'scope'>>) {
     saveViews(views.value.map((v) => (v.id === id ? { ...v, ...changes } : v)));
     if (savedViewId.value === id) await openView(id);
   }

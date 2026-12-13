@@ -244,7 +244,7 @@ export const useSettingsStore = defineStore('settings', () => {
     return view;
   };
 
-  const updateView = (id: string, changes: Partial<Pick<SavedView, 'name' | 'query'>>) => {
+  const updateView = (id: string, changes: Partial<Pick<SavedView, 'name' | 'query' | 'scope'>>) => {
     state.views = (state.views ?? []).map((view) => (view.id === id ? { ...view, ...changes } : view));
   };
 
