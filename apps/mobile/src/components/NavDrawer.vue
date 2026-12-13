@@ -124,12 +124,12 @@ const row = 'flex h-11 w-full items-center gap-3.5 rounded-full px-4 text-left t
             </div>
           </template>
         </div>
+      </div>
 
-        <div class="mt-3 border-t border-line pt-2">
-          <button :class="row" data-testid="drawer-settings" @click="ui.open({ type: 'settings' })">
-            <Settings class="h-5 w-5 shrink-0 text-muted" />{{ t('nav.settings') }}
-          </button>
-        </div>
+      <div class="shrink-0 border-t border-line px-3 py-2">
+        <button :class="row" data-testid="drawer-settings" @click="ui.open({ type: 'settings' })">
+          <Settings class="h-5 w-5 shrink-0 text-muted" />{{ t('nav.settings') }}
+        </button>
       </div>
     </aside>
   </div>
