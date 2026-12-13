@@ -57,13 +57,19 @@ async function add(tags: string[]) {
     <template v-if="onTasks.length">
       <h3 class="mb-2 text-xs font-medium text-muted">{{ t('bulk.tagsOnTasks') }}</h3>
       <div class="mb-4 flex flex-wrap gap-2" data-testid="tags-on-tasks">
-        <span v-for="[tag, count] in onTasks" :key="tag" class="inline-flex items-center gap-1 rounded-full bg-line py-1 pl-3 pr-1 text-sm">
+        <span
+          v-for="[tag, count] in onTasks"
+          :key="tag"
+          class="inline-flex items-center gap-1 rounded-full bg-line py-1 pl-3 pr-1 text-sm"
+          :class="{ 'cursor-pointer active:opacity-75': count < selectedTasks.length }"
+          @click="count < selectedTasks.length && add([tag])"
+        >
           #{{ tag }}<span v-if="count < selectedTasks.length" class="text-xs text-muted">{{ count }}/{{ selectedTasks.length }}</span>
           <button
             class="flex h-6 w-6 items-center justify-center rounded-full text-muted active:bg-black/10"
             :aria-label="t('bulk.removeTag')"
             :data-testid="`tag-remove-${tag}`"
-            @click="actions.removeTag(props.ids, tag)"
+            @click.stop="actions.removeTag(props.ids, tag)"
           >
             <X class="h-3.5 w-3.5" />
           </button>
