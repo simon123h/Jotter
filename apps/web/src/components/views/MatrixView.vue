@@ -110,6 +110,12 @@ useBoardNavigation({
   visibleBuckets: matrixBuckets,
   tasksByBucket: quadrants,
   tasks: computed(() => shownTasks.value),
+  verticalNeighbors: {
+    q1: { down: 'q3' },
+    q2: { down: 'q4' },
+    q3: { up: 'q1' },
+    q4: { up: 'q2' },
+  },
 });
 
 const activeMenuColId = ref<string | null>(null);

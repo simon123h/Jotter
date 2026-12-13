@@ -9,9 +9,10 @@ interface UseBoardNavigationOptions {
   visibleBuckets: ComputedRef<Bucket[]>;
   tasksByBucket: ComputedRef<Record<string, Task[]>>;
   tasks: ComputedRef<Task[]>;
+  verticalNeighbors?: Record<string, { up?: string; down?: string }>;
 }
 
-export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: UseBoardNavigationOptions) {
+export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks, verticalNeighbors }: UseBoardNavigationOptions) {
   const router = useRouter();
   const route = useRoute();
   const selectionStore = useSelectionStore();
@@ -144,12 +145,30 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
         const targetTask = currentBucketTasks[currentTaskIndex - 1];
         selectionStore.setActiveTask(targetTask.id);
         scrollTaskIntoView(targetTask.id);
+      } else if (verticalNeighbors?.[currentBucketName]?.up) {
+        const targetBucketName = verticalNeighbors[currentBucketName].up!;
+        const targetTasks = tasksByBucket.value[targetBucketName] || [];
+        if (targetTasks.length > 0) {
+          const targetTask = targetTasks[targetTasks.length - 1];
+          activeBucketName = targetBucketName;
+          selectionStore.setActiveTask(targetTask.id);
+          scrollTaskIntoView(targetTask.id);
+        }
       }
     } else if (direction === 'down') {
       if (currentTaskIndex < currentBucketTasks.length - 1) {
         const targetTask = currentBucketTasks[currentTaskIndex + 1];
         selectionStore.setActiveTask(targetTask.id);
         scrollTaskIntoView(targetTask.id);
+      } else if (verticalNeighbors?.[currentBucketName]?.down) {
+        const targetBucketName = verticalNeighbors[currentBucketName].down!;
+        const targetTasks = tasksByBucket.value[targetBucketName] || [];
+        if (targetTasks.length > 0) {
+          const targetTask = targetTasks[0];
+          activeBucketName = targetBucketName;
+          selectionStore.setActiveTask(targetTask.id);
+          scrollTaskIntoView(targetTask.id);
+        }
       }
     } else if (direction === 'left') {
       const gridTarget = cols > 1 ? findAdjacentInGrid('left') : null;
