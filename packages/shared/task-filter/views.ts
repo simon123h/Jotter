@@ -14,10 +14,11 @@ export interface SavedView {
 
 /** The views a vault starts with, until the user has a list of their own. The names come from the app, in its language. */
 export function exampleViews(names: {
+  all?: string;
   upcoming: string;
   recent: string;
 }): SavedView[] {
-  return [
+  const views: SavedView[] = [
     {
       id: "upcoming",
       name: names.upcoming,
@@ -29,6 +30,15 @@ export function exampleViews(names: {
       query: "created:after:-7d sort:-created",
     },
   ];
+  if (names.all) {
+    views.unshift({
+      id: "all",
+      name: names.all,
+      query: "sort:priority",
+      scope: "all",
+    });
+  }
+  return views;
 }
 
 /** An id for a new view: the name as a slug, with a number when another view has it. */
