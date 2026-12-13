@@ -16,6 +16,7 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
   const route = useRoute();
   const selectionStore = useSelectionStore();
   const modalStore = useModalStore();
+  let activeBucketName: string | null = null;
 
   const scrollTaskIntoView = (taskId: string) => {
     nextTick(() => {
@@ -45,6 +46,7 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
       const firstBucketWithTasks = buckets.find((b) => (tasksByBucket.value[b.name] || []).length > 0);
       if (firstBucketWithTasks) {
         const firstTask = tasksByBucket.value[firstBucketWithTasks.name][0];
+        activeBucketName = firstBucketWithTasks.name;
         selectionStore.setActiveTask(firstTask.id);
         scrollTaskIntoView(firstTask.id);
       }
@@ -53,13 +55,23 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
     let currentBucketName = '';
     let currentTaskIndex = -1;
 
-    for (const bucket of buckets) {
-      const bucketTasks = tasksByBucket.value[bucket.name] || [];
-      const idx = bucketTasks.findIndex((t) => t.id === currentId);
-      if (idx !== -1) {
-        currentBucketName = bucket.name;
+    if (activeBucketName) {
+      const idx = (tasksByBucket.value[activeBucketName] || []).findIndex((t) => t.id === currentId);
+      if (idx !== -1 && buckets.some((b) => b.name === activeBucketName)) {
+        currentBucketName = activeBucketName;
         currentTaskIndex = idx;
-        break;
+      }
+    }
+
+    if (!currentBucketName) {
+      for (const bucket of buckets) {
+        const bucketTasks = tasksByBucket.value[bucket.name] || [];
+        const idx = bucketTasks.findIndex((t) => t.id === currentId);
+        if (idx !== -1) {
+          currentBucketName = bucket.name;
+          currentTaskIndex = idx;
+          break;
+        }
       }
     }
 
@@ -80,21 +92,27 @@ export function useBoardNavigation({ visibleBuckets, tasksByBucket, tasks }: Use
     const rowsPerCol = cols > 1 ? Math.ceil(currentBucketTasks.length / cols) : currentBucketTasks.length;
 
     const moveToBucket = (targetBucketIdx: number, row: number, fromDirection: 'left' | 'right') => {
-      if (targetBucketIdx < 0 || targetBucketIdx >= buckets.length) return;
-      const targetBucket = buckets[targetBucketIdx];
-      const targetBucketTasks = tasksByBucket.value[targetBucket.name] || [];
-      if (targetBucketTasks.length === 0) return;
+      const step = fromDirection === 'left' ? -1 : 1;
+      let idx = targetBucketIdx;
+      while (idx >= 0 && idx < buckets.length) {
+        const targetBucket = buckets[idx];
+        const targetBucketTasks = tasksByBucket.value[targetBucket.name] || [];
+        if (targetBucketTasks.length > 0) {
+          const targetCols = getBucketCols(targetBucket);
+          const targetRowsPerCol = targetCols > 1 ? Math.ceil(targetBucketTasks.length / targetCols) : targetBucketTasks.length;
+          const targetIndex =
+            targetCols > 1
+              ? Math.min((fromDirection === 'left' ? targetCols - 1 : 0) * targetRowsPerCol + row, targetBucketTasks.length - 1)
+              : Math.min(row, targetBucketTasks.length - 1);
 
-      const targetCols = getBucketCols(targetBucket);
-      const targetRowsPerCol = targetCols > 1 ? Math.ceil(targetBucketTasks.length / targetCols) : targetBucketTasks.length;
-      const targetIndex =
-        targetCols > 1
-          ? Math.min((fromDirection === 'left' ? targetCols - 1 : 0) * targetRowsPerCol + row, targetBucketTasks.length - 1)
-          : Math.min(row, targetBucketTasks.length - 1);
-
-      const targetTask = targetBucketTasks[targetIndex];
-      selectionStore.setActiveTask(targetTask.id);
-      scrollTaskIntoView(targetTask.id);
+          const targetTask = targetBucketTasks[targetIndex];
+          activeBucketName = targetBucket.name;
+          selectionStore.setActiveTask(targetTask.id);
+          scrollTaskIntoView(targetTask.id);
+          return;
+        }
+        idx += step;
+      }
     };
 
     const findAdjacentInGrid = (dir: 'left' | 'right'): Task | null => {
