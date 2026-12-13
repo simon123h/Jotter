@@ -98,7 +98,13 @@ const quadrants = computed(() => {
 });
 
 const matrixBuckets = computed<Bucket[]>(() =>
-  Object.keys(quadrants.value).map((name, i) => ({ name, title: name, subtitle: '', position: i }))
+  Object.keys(quadrants.value).map((name, i) => ({
+    name,
+    title: name,
+    subtitle: '',
+    position: i,
+    layout: uiStore.getVirtualColumnLayout('matrix-view', name, 'grid-3'),
+  }))
 );
 useBoardNavigation({
   visibleBuckets: matrixBuckets,
