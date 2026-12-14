@@ -1,6 +1,7 @@
 import argparse
 import contextlib
 import os
+import subprocess
 import sys
 import threading
 import webbrowser
@@ -23,7 +24,12 @@ from jotter.shared.exceptions import EntityNotFoundError  # noqa: E402
 def open_browser_delayed(url: str, delay_seconds: float = 0.5) -> None:
     def _open() -> None:
         with contextlib.suppress(Exception):
-            webbrowser.open(url)
+            if sys.platform.startswith("linux") and os.environ.get("APPIMAGE"):
+                env = os.environ.copy()
+                env.pop("LD_LIBRARY_PATH", None)
+                subprocess.Popen(["xdg-open", url], env=env, start_new_session=True)
+            else:
+                webbrowser.open(url)
 
     threading.Timer(delay_seconds, _open).start()
 
