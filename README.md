@@ -27,7 +27,7 @@ Jotter is a **local-first, privacy-focused task management web application** des
 - **Git history**: If your vault is a Git repository, Jotter commits your changes locally and can restore any project or the whole workspace from the history. Pushing and pulling stay in your hands, as does any file sync tool.
 - **Android app**: A lean, touch-first app with the core of the desktop app, fully offline on local Markdown files. Sync with your desktop via Syncthing, Git or a cloud drive.
 - **AI-ready**: Connect AI assistants through the Model Context Protocol (`jotter mcp`, optional: `pipx install 'jotter-app[mcp]'`).
-- **Multilingual**: Available in English and German (more languages can be added upon request).
+- **Multilingual**: Available in English, German, French, and Spanish (more languages can be added upon request).
 
 ---
 
