@@ -661,7 +661,7 @@ async function removeAttachment(name: string) {
             <span :class="`${label} mb-3`"
               ><Palette class="h-5 w-5 shrink-0" /><span class="text-base font-normal text-current">{{ t('task.color') }}</span></span
             >
-            <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="t('task.color')" data-testid="task-colors">
+            <div class="flex flex-wrap items-center gap-2" role="radiogroup" :aria-label="t('task.color')" data-testid="task-colors">
               <button
                 type="button"
                 role="radio"
