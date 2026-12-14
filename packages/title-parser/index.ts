@@ -99,6 +99,24 @@ const getRules = (locale: string): DateRule[] => {
         return d;
       },
     },
+    // 7. In X days / In X Tagen
+    {
+      pattern: isDe ? /(?:^|\s)(in\s+(\d+)\s+tage?n?)(?=\s|$)/i : /(?:^|\s)(in\s+(\d+)\s+days?)(?=\s|$)/i,
+      getDate: (m: RegExpMatchArray) => {
+        const d = new Date();
+        d.setDate(d.getDate() + parseInt(m[2], 10));
+        return d;
+      },
+    },
+    // 8. In X weeks / In X Wochen
+    {
+      pattern: isDe ? /(?:^|\s)(in\s+(\d+)\s+wochen?)(?=\s|$)/i : /(?:^|\s)(in\s+(\d+)\s+weeks?)(?=\s|$)/i,
+      getDate: (m: RegExpMatchArray) => {
+        const d = new Date();
+        d.setDate(d.getDate() + parseInt(m[2], 10) * 7);
+        return d;
+      },
+    },
   ];
 
   // Weekdays
