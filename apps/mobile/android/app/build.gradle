@@ -8,12 +8,9 @@ def getAppVersionName() {
         return System.getenv("SETUPTOOLS_SCM_PRETEND_VERSION")
     }
     try {
-        def stdout = new ByteArrayOutputStream()
-        exec {
-            commandLine 'git', 'describe', '--tags', '--always'
-            standardOutput = stdout
-        }
-        return stdout.toString().trim().replaceFirst("^v", "")
+        return providers.exec {
+            commandLine('git', 'describe', '--tags', '--always')
+        }.standardOutput.asText.get().trim().replaceFirst("^v", "")
     } catch (Exception ignored) {
         return "3.9.5"
     }

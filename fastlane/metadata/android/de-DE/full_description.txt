@@ -1,0 +1,9 @@
+Jotter ist ein lokaler, von Kanban inspirierter Aufgabenmanager, der jede Aufgabe als einfache Markdown-Datei mit YAML-Frontmatter in deinem eigenen Vault-Ordner speichert.
+
+Funktionen:
+- Lokal & offline: Deine Aufgaben liegen als Markdown-Dateien auf deinem Gerät – kein Konto und keine Cloud nötig.
+- Kanban-Board-, Listen-, Tag- und Planungsansichten mit wischbaren Spalten.
+- Smarter Titel: Datumsangaben, Prioritäten (p1–p4), Tags (#tag) und Spalten (/doing) direkt im Titel eingeben.
+- Checklisten, Fälligkeits- und Planungsdaten, wiederkehrende Aufgaben und lokale Erinnerungen.
+- Mehrere Vaults, gespeicherte Suchansichten und anpassbare Farbthemen.
+- Kompatibel mit Jotter Desktop sowie Obsidian- und Git-Workflows.

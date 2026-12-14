@@ -1,0 +1,1 @@
+Lokaler Kanban-Aufgabenmanager auf Basis einfacher Markdown-Dateien

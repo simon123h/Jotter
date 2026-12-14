@@ -1,0 +1,1 @@
+Local-first kanban task manager backed by plain Markdown files
