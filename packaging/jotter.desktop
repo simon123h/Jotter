@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Jotter
+Comment=Local-first Markdown Kanban task manager
+Exec=jotter
+Icon=jotter
+Categories=Office;Utility;
+Terminal=false
