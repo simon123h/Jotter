@@ -34,6 +34,8 @@ EOF
 chmod +x "$APPDIR/AppRun"
 
 echo "4. Building AppImage..."
+VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null || echo "dev")}"
 APPIMAGETOOL="${APPIMAGETOOL:-appimagetool}"
-ARCH=x86_64 "$APPIMAGETOOL" "$APPDIR" "$ROOT_DIR/dist/Jotter-x86_64.AppImage"
-echo "Done: $ROOT_DIR/dist/Jotter-x86_64.AppImage"
+OUT_FILE="$ROOT_DIR/dist/Jotter-${VERSION}-x86_64.AppImage"
+ARCH=x86_64 "$APPIMAGETOOL" "$APPDIR" "$OUT_FILE"
+echo "Done: $OUT_FILE"

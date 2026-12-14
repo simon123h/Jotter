@@ -388,10 +388,12 @@ jobs:
           chmod +x /usr/local/bin/appimagetool
 
       - name: Build Linux AppImage
+        env:
+          VERSION: ${{ needs.tag-release.outputs.tag }}
         run: ./scripts/build-appimage.sh
 
       - name: Upload AppImage to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.tag-release.outputs.tag }}
-        run: gh release upload "$TAG" "dist/Jotter-x86_64.AppImage" --clobber
+        run: gh release upload "$TAG" "dist/Jotter-${TAG}-x86_64.AppImage" --clobber
