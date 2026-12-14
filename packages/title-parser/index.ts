@@ -81,6 +81,15 @@ const getRules = (locale: string): DateRule[] => {
         return d;
       },
     },
+    // 4b. Day after tomorrow / Übermorgen
+    {
+      pattern: isDe ? /(?:^|\s)(\u00fcbermorgen)(?=\s|$)/i : /(?:^|\s)((?:the\s+)?day after tomorrow)(?=\s|$)/i,
+      getDate: () => {
+        const d = new Date();
+        d.setDate(d.getDate() + 2);
+        return d;
+      },
+    },
     // 5. Next week / Nächste Woche
     {
       pattern: isDe ? /(?:^|\s)(n\u00e4chste woche|n\u00e4c)(?=\s|$)/i : /(?:^|\s)(next week|nex)(?=\s|$)/i,
@@ -114,6 +123,24 @@ const getRules = (locale: string): DateRule[] => {
       getDate: (m: RegExpMatchArray) => {
         const d = new Date();
         d.setDate(d.getDate() + parseInt(m[2], 10) * 7);
+        return d;
+      },
+    },
+    // 9. In X months / In X Monaten
+    {
+      pattern: isDe ? /(?:^|\s)(in\s+(\d+)\s+monate?n?)(?=\s|$)/i : /(?:^|\s)(in\s+(\d+)\s+months?)(?=\s|$)/i,
+      getDate: (m: RegExpMatchArray) => {
+        const d = new Date();
+        d.setMonth(d.getMonth() + parseInt(m[2], 10));
+        return d;
+      },
+    },
+    // 10. In X years / In X Jahren
+    {
+      pattern: isDe ? /(?:^|\s)(in\s+(\d+)\s+jahre?n?)(?=\s|$)/i : /(?:^|\s)(in\s+(\d+)\s+years?)(?=\s|$)/i,
+      getDate: (m: RegExpMatchArray) => {
+        const d = new Date();
+        d.setFullYear(d.getFullYear() + parseInt(m[2], 10));
         return d;
       },
     },
