@@ -28,7 +28,7 @@ Jotter is a **local-first, privacy-focused task management web application** des
         </picture>
       </a>
       <br>
-      <sub><b>Kanban Board</b></sub>
+      <sub><b>Desktop App</b></sub>
     </td>
     <td align="center">
       <a href="docs/assets/screenshot-mobile-light.png">
