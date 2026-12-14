@@ -327,6 +327,8 @@ export const de = {
     choose: 'Sprache auswählen',
     en: 'English',
     de: 'Deutsch',
+    fr: 'Français',
+    es: 'Español',
   },
   settingsView: {
     general: 'Allgemeine Einstellungen',
