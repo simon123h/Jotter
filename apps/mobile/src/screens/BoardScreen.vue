@@ -285,9 +285,7 @@ watch(
             <li v-if="dropIndex(col.key) >= shown(col.tasks).length" class="h-0.5 bg-accent" data-testid="drop-line"></li>
           </ul>
           <div v-if="!listed && !col.tasks.length" class="flex flex-col items-center justify-center gap-3 px-6 pt-16 text-center">
-            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent/70">
-              <CheckCircle2 class="h-7 w-7" />
-            </div>
+            <CheckCircle2 class="h-8 w-8 text-muted/40" />
             <p class="text-sm font-medium text-muted">
               {{ app.isFiltering ? t('board.noMatches') : t('board.emptyBucket') }}
             </p>
