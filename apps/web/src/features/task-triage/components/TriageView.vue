@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { plannedFor } from '@jotter/task-filter';
-import { ref, toRef } from 'vue';
+import { ref, computed } from 'vue';
 import { Sparkles, Keyboard } from '@lucide/vue';
 import type { Task, Bucket } from '@/types';
 import { useI18n } from '@/composables/useI18n';
@@ -23,6 +23,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+const openTasks = computed(() => props.tasks.filter((task) => task.bucket !== 'done' && task.bucket !== 'archive'));
+
 const {
   sortOrder: triageSortOrder,
   sortedTasks,
@@ -39,7 +41,7 @@ const {
   markTaskDone,
   removeCurrentTask,
   resetSession,
-} = useTriageSession(toRef(props, 'tasks'), () => emit('refresh'));
+} = useTriageSession(openTasks, () => emit('refresh'));
 
 const showHelp = ref(true);
 const showBucketPicker = ref(false);

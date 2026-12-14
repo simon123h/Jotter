@@ -78,10 +78,13 @@ export function useTriageSession(tasks: Ref<Task[]>, onRefresh: () => void) {
 
   const markTaskDone = async () => {
     if (!currentTask.value) return;
+    const id = currentTask.value.id;
     try {
       await patchTask(currentTask.value, { bucket: 'done' });
       completedCount.value++;
-      next();
+      if (sortedTasks.value.some((t) => t.id === id)) {
+        next();
+      }
     } catch (err) {
       console.error('Failed to mark task done', err);
     }
