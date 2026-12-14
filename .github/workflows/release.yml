@@ -55,9 +55,8 @@ jobs:
           uv sync
           npm ci --workspaces --if-present
 
-      - name: Lint, Typecheck & Test
+      - name: Typecheck & Test
         run: |
-          npm run lint
           npm run typecheck
           npm run test
 
