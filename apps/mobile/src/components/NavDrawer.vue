@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   Folder,
-  Pin,
   Pencil,
   Plus,
   ListFilter,

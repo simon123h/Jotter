@@ -25,7 +25,6 @@ import {
   recallCollapsed,
   recallHidden,
   recallLayout,
-  recallPinned,
   recallProject,
   recallView,
   rememberCollapsed,
@@ -281,7 +280,7 @@ export const useAppStore = defineStore('app', () => {
     hidden.value = await recallHidden(opened.id);
     layout.value = await recallLayout();
     collapsed.value = await recallCollapsed(opened.id);
-    await loadSettings(true);
+    await loadSettings();
     await loadProject();
     status.value = 'ready';
   }

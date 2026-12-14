@@ -1,18 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import {
-  Plus,
-  Pencil,
-  Pin,
-  Trash2,
-  Database,
-  ChevronUp,
-  ChevronDown,
-  ArrowDownAZ,
-  ListOrdered,
-  Archive,
-  ArchiveRestore,
-} from '@lucide/vue';
+import { Plus, Pencil, Trash2, Database, ChevronUp, ChevronDown, Archive, ArchiveRestore } from '@lucide/vue';
 import BottomSheet from './BottomSheet.vue';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
