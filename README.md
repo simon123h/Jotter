@@ -32,9 +32,11 @@ Jotter is a **local-first, privacy-focused task management web application** des
 
 ## 📦 Quick Start
 
-- **Linux Desktop (AppImage)**: Download `Jotter-<version>-x86_64.AppImage` from [GitHub Releases](https://github.com/simon123h/Jotter/releases), mark it executable, and run it — no Python setup needed.
+### Option 1: Linux Desktop (AppImage)
 
-### Option 1: Run directly with `pipx` (Recommended for Desktop/Python users)
+Download `Jotter-<version>-x86_64.AppImage` from [GitHub Releases](https://github.com/simon123h/Jotter/releases), mark it executable (`chmod +x Jotter-*.AppImage`), and run it — no Python setup needed.
+
+### Option 2: Run directly with `pipx` (Desktop/Python users)
 
 No cloning or Node.js required—just Python:
 
