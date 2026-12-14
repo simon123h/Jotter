@@ -77,6 +77,7 @@ export async function createTask(
     planned_date?: string;
     priority?: string;
     color?: string | null;
+    repeat?: { every: number; unit: 'day' | 'week' | 'month' | 'year' };
   }
 ): Promise<Task> {
   const res = await storage().createTask(projectId, task);

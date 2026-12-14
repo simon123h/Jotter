@@ -404,8 +404,8 @@ export function extractPriorityFromTitle(
 }
 
 export interface ParsedRepeat {
-  type: 'daily' | 'weekly' | 'monthly' | 'yearly';
-  interval: number;
+  every: number;
+  unit: 'day' | 'week' | 'month' | 'year';
 }
 
 export function extractRepeatFromTitle(
@@ -416,24 +416,24 @@ export function extractRepeatFromTitle(
   const isDe = isGerman(locale);
   const rules: { pattern: RegExp; repeat: ParsedRepeat }[] = isDe
     ? [
-        { pattern: /(?:^|\s)(jeden zweiten tag)(?=\s|$)/i, repeat: { type: 'daily', interval: 2 } },
-        { pattern: /(?:^|\s)(jede zweite woche)(?=\s|$)/i, repeat: { type: 'weekly', interval: 2 } },
-        { pattern: /(?:^|\s)(jeden zweiten monat)(?=\s|$)/i, repeat: { type: 'monthly', interval: 2 } },
-        { pattern: /(?:^|\s)(jedes zweite jahr)(?=\s|$)/i, repeat: { type: 'yearly', interval: 2 } },
-        { pattern: /(?:^|\s)(jede[nr] tag)(?=\s|$)/i, repeat: { type: 'daily', interval: 1 } },
-        { pattern: /(?:^|\s)(jede woche)(?=\s|$)/i, repeat: { type: 'weekly', interval: 1 } },
-        { pattern: /(?:^|\s)(jeden monat)(?=\s|$)/i, repeat: { type: 'monthly', interval: 1 } },
-        { pattern: /(?:^|\s)(jedes jahr)(?=\s|$)/i, repeat: { type: 'yearly', interval: 1 } },
+        { pattern: /(?:^|\s)(jeden zweiten tag)(?=\s|$)/i, repeat: { every: 2, unit: 'day' } },
+        { pattern: /(?:^|\s)(jede zweite woche)(?=\s|$)/i, repeat: { every: 2, unit: 'week' } },
+        { pattern: /(?:^|\s)(jeden zweiten monat)(?=\s|$)/i, repeat: { every: 2, unit: 'month' } },
+        { pattern: /(?:^|\s)(jedes zweite jahr)(?=\s|$)/i, repeat: { every: 2, unit: 'year' } },
+        { pattern: /(?:^|\s)(jede[nr] tag)(?=\s|$)/i, repeat: { every: 1, unit: 'day' } },
+        { pattern: /(?:^|\s)(jede woche)(?=\s|$)/i, repeat: { every: 1, unit: 'week' } },
+        { pattern: /(?:^|\s)(jeden monat)(?=\s|$)/i, repeat: { every: 1, unit: 'month' } },
+        { pattern: /(?:^|\s)(jedes jahr)(?=\s|$)/i, repeat: { every: 1, unit: 'year' } },
       ]
     : [
-        { pattern: /(?:^|\s)(every other day)(?=\s|$)/i, repeat: { type: 'daily', interval: 2 } },
-        { pattern: /(?:^|\s)(every other week)(?=\s|$)/i, repeat: { type: 'weekly', interval: 2 } },
-        { pattern: /(?:^|\s)(every other month)(?=\s|$)/i, repeat: { type: 'monthly', interval: 2 } },
-        { pattern: /(?:^|\s)(every other year)(?=\s|$)/i, repeat: { type: 'yearly', interval: 2 } },
-        { pattern: /(?:^|\s)(every day)(?=\s|$)/i, repeat: { type: 'daily', interval: 1 } },
-        { pattern: /(?:^|\s)(every week)(?=\s|$)/i, repeat: { type: 'weekly', interval: 1 } },
-        { pattern: /(?:^|\s)(every month)(?=\s|$)/i, repeat: { type: 'monthly', interval: 1 } },
-        { pattern: /(?:^|\s)(every year)(?=\s|$)/i, repeat: { type: 'yearly', interval: 1 } },
+        { pattern: /(?:^|\s)(every other day)(?=\s|$)/i, repeat: { every: 2, unit: 'day' } },
+        { pattern: /(?:^|\s)(every other week)(?=\s|$)/i, repeat: { every: 2, unit: 'week' } },
+        { pattern: /(?:^|\s)(every other month)(?=\s|$)/i, repeat: { every: 2, unit: 'month' } },
+        { pattern: /(?:^|\s)(every other year)(?=\s|$)/i, repeat: { every: 2, unit: 'year' } },
+        { pattern: /(?:^|\s)(every day)(?=\s|$)/i, repeat: { every: 1, unit: 'day' } },
+        { pattern: /(?:^|\s)(every week)(?=\s|$)/i, repeat: { every: 1, unit: 'week' } },
+        { pattern: /(?:^|\s)(every month)(?=\s|$)/i, repeat: { every: 1, unit: 'month' } },
+        { pattern: /(?:^|\s)(every year)(?=\s|$)/i, repeat: { every: 1, unit: 'year' } },
       ];
 
   for (const rule of rules) {
@@ -585,6 +585,16 @@ export function getKeywordMatches(title: string, locale: string, bucketNames: st
       if (!hasOverlap(found.start, found.end)) {
         matches.push({ start: found.start, end: found.end, text, type: 'date', keyword });
       }
+    }
+  }
+
+  // 5. Repeat keywords
+  const repeatResult = extractRepeatFromTitle(title, locale, ignoredKeywords);
+  if (repeatResult.matchedKeyword) {
+    const idx = title.toLowerCase().indexOf(repeatResult.matchedKeyword.toLowerCase());
+    if (idx !== -1 && !hasOverlap(idx, idx + repeatResult.matchedKeyword.length)) {
+      const text = title.slice(idx, idx + repeatResult.matchedKeyword.length);
+      matches.push({ start: idx, end: idx + text.length, text, type: 'date', keyword: text.toLowerCase() });
     }
   }
 

@@ -84,6 +84,7 @@ const keywordDate = keywordDates(
   (field, value) => ((field === 'dueDate' ? dueDate : plannedDate).value = value)
 );
 const lastMatchedPriority = ref<string | null>(null);
+const matchedRepeat = ref<string | null>(null);
 const lastExtractedTags = ref<string[]>([]);
 
 // Autocomplete State and Logic
@@ -132,6 +133,8 @@ onUnmounted(() => {
 watch([title, () => ignoredKeywords.value], ([newTitle, newIgnored]) => {
   const bucketNames = buckets.value.map((b) => b.name);
   const result = parseTitleState(newTitle, locale.value, bucketNames, newIgnored);
+
+  matchedRepeat.value = result.matchedRepeat;
 
   // 1. Due & Planned Date Sync
   if (result.matchedKeyword) {
