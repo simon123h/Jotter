@@ -167,6 +167,6 @@ def create_app(
             file_path = static_dir / full_path
             if file_path.is_file():
                 return FileResponse(file_path)
-            return FileResponse(static_dir / "index.html")
+            return FileResponse(static_dir / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app
