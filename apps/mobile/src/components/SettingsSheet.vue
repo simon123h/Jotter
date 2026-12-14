@@ -23,6 +23,8 @@ const version = __APP_VERSION__;
           <option value="system">{{ t('settings.system') }}</option>
           <option value="en">English</option>
           <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
         </select>
       </label>
       <label class="block">

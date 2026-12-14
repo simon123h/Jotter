@@ -1,21 +1,29 @@
 import { ref, computed, watch } from 'vue';
 import { en } from '@/locales/en';
 import { de } from '@/locales/de';
+import { fr } from '@/locales/fr';
+import { es } from '@/locales/es';
 import { useSettingsStore } from '@/stores/settings';
 
-export type Locale = 'en' | 'de';
+export type Locale = 'en' | 'de' | 'fr' | 'es';
 
-const messages = { en, de };
+const SUPPORTED_LOCALES: Locale[] = ['en', 'de', 'fr', 'es'];
+const isSupportedLocale = (value: unknown): value is Locale => typeof value === 'string' && SUPPORTED_LOCALES.includes(value as Locale);
+
+const messages = { en, de, fr, es };
 
 // Detect default locale
 const getBrowserLocale = (): Locale => {
   if (typeof navigator === 'undefined') return 'en';
-  const lang = navigator.language || (navigator as any).userLanguage || 'en';
-  return lang.toLowerCase().startsWith('de') ? 'de' : 'en';
+  const lang = (navigator.language || (navigator as any).userLanguage || 'en').toLowerCase();
+  if (lang.startsWith('de')) return 'de';
+  if (lang.startsWith('fr')) return 'fr';
+  if (lang.startsWith('es')) return 'es';
+  return 'en';
 };
 
-const savedLocale = localStorage.getItem('jotter-lang') as Locale | null;
-const currentLocale = ref<Locale>(savedLocale && (savedLocale === 'en' || savedLocale === 'de') ? savedLocale : getBrowserLocale());
+const savedLocale = localStorage.getItem('jotter-lang');
+const currentLocale = ref<Locale>(isSupportedLocale(savedLocale) ? savedLocale : getBrowserLocale());
 
 export function useI18n() {
   let settingsStore: any = null;
@@ -27,8 +35,8 @@ export function useI18n() {
 
   const locale = computed({
     get: () => {
-      if (settingsStore && settingsStore.language && (settingsStore.language === 'en' || settingsStore.language === 'de')) {
-        return settingsStore.language as Locale;
+      if (settingsStore && isSupportedLocale(settingsStore.language)) {
+        return settingsStore.language;
       }
       return currentLocale.value;
     },
@@ -45,7 +53,7 @@ export function useI18n() {
     watch(
       () => settingsStore.language,
       (newLang) => {
-        if (newLang === 'en' || newLang === 'de') {
+        if (isSupportedLocale(newLang)) {
           if (currentLocale.value !== newLang) {
             currentLocale.value = newLang;
             localStorage.setItem('jotter-lang', newLang);
