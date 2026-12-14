@@ -28,8 +28,6 @@ Jotter is a **local-first, privacy-focused task management web application** des
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-mobile-light.png">
     <img alt="Jotter Android app" src="docs/assets/screenshot-mobile-light.png" height="320">
   </picture>
-  <br>
-  <sub><b>Desktop (Kanban Board) &nbsp;·&nbsp; Android App</b></sub>
 </p>
 
 ---
