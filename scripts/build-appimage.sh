@@ -23,8 +23,8 @@ rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin"
 cp -r "$ROOT_DIR/dist/jotter/"* "$APPDIR/usr/bin/"
 cp "$ROOT_DIR/packaging/jotter.desktop" "$APPDIR/jotter.desktop"
-cp "$ROOT_DIR/apps/web/public/favicon.svg" "$APPDIR/jotter.svg"
-ln -sf jotter.svg "$APPDIR/.DirIcon"
+cp "$ROOT_DIR/apps/web/public/pwa-512.png" "$APPDIR/jotter.png"
+cp "$ROOT_DIR/apps/web/public/pwa-512.png" "$APPDIR/.DirIcon"
 
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/usr/bin/env bash
