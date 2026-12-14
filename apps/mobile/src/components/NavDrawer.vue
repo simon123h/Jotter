@@ -114,7 +114,6 @@ const row = 'flex h-11 w-full items-center gap-3.5 rounded-full px-4 text-left t
           >
             <Folder class="h-5 w-5 shrink-0" />
             <span class="min-w-0 flex-1 truncate">{{ p.title }}</span>
-            <Pin v-if="app.pinned.includes(p.id)" class="h-4 w-4 shrink-0 fill-current opacity-60" data-testid="drawer-pinned" />
           </button>
           <button :class="`${row} text-muted`" data-testid="drawer-new-project" @click="ui.open({ type: 'projects' })">
             <Plus class="h-5 w-5 shrink-0" />{{ t('nav.newProject') }}

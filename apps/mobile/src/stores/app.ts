@@ -51,8 +51,7 @@ export const useAppStore = defineStore('app', () => {
   const vaults = ref<Vault[]>([]);
   const projects = ref<Project[]>([]);
   const projectId = ref<string | null>(null);
-  /** The projects pinned to the top of the lists, the order of the others and how they are sorted. These are the vault's settings.json, as on the desktop. */
-  const pinned = ref<string[]>([]);
+  /** The order of the projects and how they are sorted. These are the vault's settings.json, as on the desktop. */
   const projectOrder = ref<string[]>([]);
   const sortBy = ref<'alpha' | 'manual'>('alpha');
   /** The project that shared text and the new-task shortcut go to. Null: the project that is open. Kept in the vault's settings.json, shared with the desktop. */
@@ -104,7 +103,7 @@ export const useAppStore = defineStore('app', () => {
   const firstProject = () => projects.value.find((p) => !p.archived)?.id ?? null;
   /** The projects that are put away (spec/FORMAT.md, *Project manifest*), apart from the ones in use. */
   const archivedProjects = computed(() => projects.value.filter((p) => p.archived));
-  /** The projects as the lists show them: the pinned ones first, each group in the chosen order. */
+  /** The projects as the lists show them, in the chosen order. */
   const orderedProjects = computed(() => {
     const index = (id: string) => projectOrder.value.indexOf(id);
     const inOrder = (a: Project, b: Project) => {
@@ -113,8 +112,7 @@ export const useAppStore = defineStore('app', () => {
       }
       return compareTitles(a.title, b.title);
     };
-    const sorted = projects.value.filter((p) => !p.archived).sort(inOrder);
-    return [...sorted.filter((p) => pinned.value.includes(p.id)), ...sorted.filter((p) => !pinned.value.includes(p.id))];
+    return projects.value.filter((p) => !p.archived).sort(inOrder);
   });
 
   /** The search field's text, in the query language of packages/task-filter. */
@@ -214,20 +212,14 @@ export const useAppStore = defineStore('app', () => {
 
   const idList = (value: unknown) => (Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
 
-  /** Reads the pins and the project order from the vault. Pins kept on the device by an older version are moved over once. */
-  async function loadSettings(migrate = false) {
+  /** Reads the project order and sort mode from the vault. */
+  async function loadSettings() {
     const settings = await repository().readSettings();
     const next = {
-      pinned: idList(settings.pinnedProjectIds),
       order: idList(settings.projectOrder),
       sort: settings.sortBy === 'manual' ? ('manual' as const) : ('alpha' as const),
     };
-    if (migrate && vault.value && !('pinnedProjectIds' in settings)) {
-      next.pinned = await recallPinned(vault.value.id);
-      if (next.pinned.length) saveSettings({ pinnedProjectIds: next.pinned });
-    }
     // Only assigned when different: the periodic scan must not redraw the lists for nothing
-    if (JSON.stringify(next.pinned) !== JSON.stringify(pinned.value)) pinned.value = next.pinned;
     if (JSON.stringify(next.order) !== JSON.stringify(projectOrder.value)) projectOrder.value = next.order;
     sortBy.value = next.sort;
     const horizonSetting = HORIZONS.find((h) => h === settings.planningHorizon) ?? 'today';
@@ -403,17 +395,12 @@ export const useAppStore = defineStore('app', () => {
     if (vault.value) rememberCollapsed(vault.value.id, collapsed.value);
   }
 
-  function togglePinned(id: string) {
-    pinned.value = pinned.value.includes(id) ? pinned.value.filter((p) => p !== id) : [...pinned.value, id];
-    saveSettings({ pinnedProjectIds: pinned.value });
-  }
-
-  /** Moves a project one place up or down within its group (pinned or not), and keeps that order. */
+  /** Moves a project one place up or down, and keeps that order. */
   function moveProject(id: string, direction: -1 | 1) {
     const list = orderedProjects.value;
     const i = list.findIndex((p) => p.id === id);
     const other = list[i + direction];
-    if (i < 0 || !other || pinned.value.includes(id) !== pinned.value.includes(other.id)) return;
+    if (i < 0 || !other) return;
     const ids = list.map((p) => p.id);
     [ids[i], ids[i + direction]] = [ids[i + direction]!, ids[i]!];
     projectOrder.value = ids;
@@ -769,9 +756,7 @@ export const useAppStore = defineStore('app', () => {
     projects,
     archivedProjects,
     setProjectArchived,
-    pinned,
     orderedProjects,
-    togglePinned,
     projectOrder,
     sortBy,
     moveProject,

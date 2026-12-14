@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Pin, Settings2 } from '@lucide/vue';
+import { Check, Settings2 } from '@lucide/vue';
 import BottomSheet from './BottomSheet.vue';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
@@ -26,7 +26,6 @@ async function select(id: string) {
           @click="select(p.id)"
         >
           <span class="min-w-0 flex-1 truncate">{{ p.title }}</span>
-          <Pin v-if="app.pinned.includes(p.id)" class="h-4 w-4 shrink-0 fill-current opacity-60" />
           <Check v-if="p.id === app.projectId" class="h-5 w-5 shrink-0" />
         </button>
       </li>
