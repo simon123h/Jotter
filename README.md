@@ -11,9 +11,9 @@
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License">
 </p>
 
-🚀 **Try the Online Demo**: [simon123h.github.io/Jotter/demo/](https://simon123h.github.io/Jotter/demo/)
-
 Jotter is a **local-first, privacy-focused task management web application** designed to help you organize tasks without losing data ownership. Modeled as a Markdown Kanban board, Jotter helps combat "task flooding" through filtering and an intuitive UI, all while storing your data locally in **Open Knowledge Format (OKF)** compliant plain-text Markdown files. The integrated git support allows for syncing tasks seamlessly across devices.
+
+**Try the Online Demo**: [simon123h.github.io/Jotter/demo/](https://simon123h.github.io/Jotter/demo/)
 
 **Documentation**: [simon123h.github.io/Jotter](https://simon123h.github.io/Jotter/)
 
