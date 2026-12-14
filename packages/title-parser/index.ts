@@ -420,7 +420,7 @@ export function extractRepeatFromTitle(
         { pattern: /(?:^|\s)(jede zweite woche)(?=\s|$)/i, repeat: { type: 'weekly', interval: 2 } },
         { pattern: /(?:^|\s)(jeden zweiten monat)(?=\s|$)/i, repeat: { type: 'monthly', interval: 2 } },
         { pattern: /(?:^|\s)(jedes zweite jahr)(?=\s|$)/i, repeat: { type: 'yearly', interval: 2 } },
-        { pattern: /(?:^|\s)(jeden tag)(?=\s|$)/i, repeat: { type: 'daily', interval: 1 } },
+        { pattern: /(?:^|\s)(jede[nr] tag)(?=\s|$)/i, repeat: { type: 'daily', interval: 1 } },
         { pattern: /(?:^|\s)(jede woche)(?=\s|$)/i, repeat: { type: 'weekly', interval: 1 } },
         { pattern: /(?:^|\s)(jeden monat)(?=\s|$)/i, repeat: { type: 'monthly', interval: 1 } },
         { pattern: /(?:^|\s)(jedes jahr)(?=\s|$)/i, repeat: { type: 'yearly', interval: 1 } },

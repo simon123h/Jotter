@@ -213,6 +213,7 @@ const handleSubmit = async () => {
       body: body.value,
       due_date: dueDate.value || undefined,
       priority: priority.value || undefined,
+      repeat: parseResult.repeat ?? undefined,
       color: color.value || undefined,
       planned_date: plannedDate.value || undefined,
     });
