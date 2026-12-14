@@ -19,7 +19,7 @@ Jotter is a **local-first, privacy-focused task management web application** des
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
 - **Your data stays yours**: Tasks are human-readable Markdown files in the **Open Knowledge Format (OKF)**, one folder per project. They stay accessible without Jotter, and project folders work inside an Obsidian or other PKM vault.
 - **Built for hundreds of open tasks**: Kanban columns, list view, an Eisenhower Matrix and a time view, plus a search language and filters to fight task flooding. Dates, tags and priorities go straight into the task title.
@@ -30,7 +30,7 @@ Jotter is a **local-first, privacy-focused task management web application** des
 
 ---
 
-## 📦 Quick Start
+## Quick Start
 
 ### Option 1: Linux Desktop (AppImage)
 
@@ -86,7 +86,7 @@ For advanced customization and full directory details, please see [the user conf
 
 ---
 
-## 🛠️ Development & Testing
+## Development & Testing
 
 ```bash
 # Install the dependencies of the backend, the apps and the shared packages
@@ -104,7 +104,7 @@ cd apps/web && npx playwright test
 
 ---
 
-## 📖 Documentation
+## Documentation
 
 The complete documentation is available at **[simon123h.github.io/Jotter/](https://simon123h.github.io/Jotter/)**.
 
