@@ -52,7 +52,7 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          uv sync
+          uv sync --all-groups
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
           npm ci --prefix apps/web
           npm ci --prefix apps/mobile
