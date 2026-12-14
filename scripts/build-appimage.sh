@@ -14,7 +14,7 @@ uv run --with pyinstaller pyinstaller \
   --clean \
   --onedir \
   --name jotter \
-  --add-data "apps/web/dist:jotter/static" \
+  --add-data "apps/web/dist:jotter/dist" \
   src/jotter/main.py
 
 echo "3. Assembling AppDir..."
