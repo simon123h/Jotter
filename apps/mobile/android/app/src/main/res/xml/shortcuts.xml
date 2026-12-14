@@ -10,8 +10,8 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="jotter://new-task"
-            android:targetPackage="io.github.simon123h.jotter_lite"
-            android:targetClass="io.github.simon123h.jotter_lite.MainActivity" />
+            android:targetPackage="io.github.simon123h.jotter"
+            android:targetClass="io.github.simon123h.jotter.MainActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="search"
@@ -22,8 +22,8 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="jotter://search"
-            android:targetPackage="io.github.simon123h.jotter_lite"
-            android:targetClass="io.github.simon123h.jotter_lite.MainActivity" />
+            android:targetPackage="io.github.simon123h.jotter"
+            android:targetClass="io.github.simon123h.jotter.MainActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="planning"
@@ -34,7 +34,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="jotter://planning"
-            android:targetPackage="io.github.simon123h.jotter_lite"
-            android:targetClass="io.github.simon123h.jotter_lite.MainActivity" />
+            android:targetPackage="io.github.simon123h.jotter"
+            android:targetClass="io.github.simon123h.jotter.MainActivity" />
     </shortcut>
 </shortcuts>

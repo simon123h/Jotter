@@ -1,4 +1,4 @@
-package io.github.simon123h.jotter_lite;
+package io.github.simon123h.jotter;
 
 import android.content.Intent;
 import android.net.Uri;
