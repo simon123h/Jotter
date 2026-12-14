@@ -1,5 +1,8 @@
 # Setup Guide for Linux Desktop
 
+> [!TIP]
+> **Easiest option (AppImage):** Download `Jotter-x86_64.AppImage` from [GitHub Releases](https://github.com/simon123h/Jotter/releases), make it executable (`chmod +x Jotter-x86_64.AppImage`), and double-click it to launch Jotter in your browser — no Python or `pipx` setup required.
+
 *Contributed by [@davi-jorge-art](https://github.com/davi-jorge-art) in [issue #206](https://github.com/simon123h/Jotter/issues/206) (tested on Debian 13 with KDE Plasma).*
 
 This guide documents installing Jotter on a Linux desktop, creating desktop launchers, stopping the background server, customizing icons, and synchronizing your vault.
