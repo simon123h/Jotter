@@ -53,7 +53,8 @@ jobs:
       - name: Install Dependencies
         run: |
           uv sync
-          npm ci --workspaces --if-present
+          npm ci --prefix apps/web
+          npm ci --prefix apps/mobile
 
       - name: Typecheck & Test
         run: |
