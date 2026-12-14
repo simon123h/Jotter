@@ -403,6 +403,51 @@ export function extractPriorityFromTitle(
   return { cleanTitle: title, priority: null, matchedPriority: null };
 }
 
+export interface ParsedRepeat {
+  type: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  interval: number;
+}
+
+export function extractRepeatFromTitle(
+  title: string,
+  locale: string,
+  ignoredKeywords?: Set<string>
+): { cleanTitle: string; repeat: ParsedRepeat | null; matchedKeyword: string | null } {
+  const isDe = isGerman(locale);
+  const rules: { pattern: RegExp; repeat: ParsedRepeat }[] = isDe
+    ? [
+        { pattern: /(?:^|\s)(jeden zweiten tag)(?=\s|$)/i, repeat: { type: 'daily', interval: 2 } },
+        { pattern: /(?:^|\s)(jede zweite woche)(?=\s|$)/i, repeat: { type: 'weekly', interval: 2 } },
+        { pattern: /(?:^|\s)(jeden zweiten monat)(?=\s|$)/i, repeat: { type: 'monthly', interval: 2 } },
+        { pattern: /(?:^|\s)(jedes zweite jahr)(?=\s|$)/i, repeat: { type: 'yearly', interval: 2 } },
+        { pattern: /(?:^|\s)(jeden tag)(?=\s|$)/i, repeat: { type: 'daily', interval: 1 } },
+        { pattern: /(?:^|\s)(jede woche)(?=\s|$)/i, repeat: { type: 'weekly', interval: 1 } },
+        { pattern: /(?:^|\s)(jeden monat)(?=\s|$)/i, repeat: { type: 'monthly', interval: 1 } },
+        { pattern: /(?:^|\s)(jedes jahr)(?=\s|$)/i, repeat: { type: 'yearly', interval: 1 } },
+      ]
+    : [
+        { pattern: /(?:^|\s)(every other day)(?=\s|$)/i, repeat: { type: 'daily', interval: 2 } },
+        { pattern: /(?:^|\s)(every other week)(?=\s|$)/i, repeat: { type: 'weekly', interval: 2 } },
+        { pattern: /(?:^|\s)(every other month)(?=\s|$)/i, repeat: { type: 'monthly', interval: 2 } },
+        { pattern: /(?:^|\s)(every other year)(?=\s|$)/i, repeat: { type: 'yearly', interval: 2 } },
+        { pattern: /(?:^|\s)(every day)(?=\s|$)/i, repeat: { type: 'daily', interval: 1 } },
+        { pattern: /(?:^|\s)(every week)(?=\s|$)/i, repeat: { type: 'weekly', interval: 1 } },
+        { pattern: /(?:^|\s)(every month)(?=\s|$)/i, repeat: { type: 'monthly', interval: 1 } },
+        { pattern: /(?:^|\s)(every year)(?=\s|$)/i, repeat: { type: 'yearly', interval: 1 } },
+      ];
+
+  for (const rule of rules) {
+    const match = title.match(rule.pattern);
+    if (match) {
+      const matchedText = match[1];
+      if (ignoredKeywords?.has(matchedText.toLowerCase())) continue;
+      const cleanTitle = title.replace(rule.pattern, ' ').replace(/\s+/g, ' ').trim();
+      return { cleanTitle, repeat: rule.repeat, matchedKeyword: matchedText };
+    }
+  }
+  return { cleanTitle: title, repeat: null, matchedKeyword: null };
+}
+
 export function parseTitleState(
   title: string,
   locale: string,
@@ -419,13 +464,16 @@ export function parseTitleState(
   bucket: string | null;
   priority: string | null;
   matchedPriority: string | null;
+  repeat: ParsedRepeat | null;
+  matchedRepeat: string | null;
 } {
   const ignoredSet = ignoredKeywords ? (ignoredKeywords instanceof Set ? ignoredKeywords : new Set(ignoredKeywords)) : new Set<string>();
 
   const tagsResult = extractTagsFromTitle(title, ignoredSet);
   const bucketResult = extractBucketFromTitle(tagsResult.cleanTitle, bucketNames || [], ignoredSet);
   const priorityResult = extractPriorityFromTitle(bucketResult.cleanTitle, ignoredSet);
-  const dateResult = parseDateFromTitle(priorityResult.cleanTitle, locale, ignoredSet);
+  const repeatResult = extractRepeatFromTitle(priorityResult.cleanTitle, locale, ignoredSet);
+  const dateResult = parseDateFromTitle(repeatResult.cleanTitle, locale, ignoredSet);
 
   return {
     cleanTitle: dateResult.cleanTitle,
@@ -438,6 +486,8 @@ export function parseTitleState(
     bucket: bucketResult.bucket,
     priority: priorityResult.priority,
     matchedPriority: priorityResult.matchedPriority,
+    repeat: repeatResult.repeat,
+    matchedRepeat: repeatResult.matchedKeyword,
   };
 }
 
