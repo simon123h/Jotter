@@ -204,6 +204,7 @@ jobs:
             "${EXTRA_FLAGS[@]}"
 
       - name: Publish to PyPI
+        if: "!contains(needs.tag-release.outputs.tag, '-')"
         uses: pypa/gh-action-pypi-publish@release/v1
         continue-on-error: true  # Allow release to succeed if PyPI credentials/Trusted Publishing are not yet configured
         with:
