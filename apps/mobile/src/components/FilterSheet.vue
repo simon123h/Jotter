@@ -28,6 +28,10 @@ const due = computed({
   get: () => (app.parsedFilter.has_due_date === true ? 'has' : app.parsedFilter.has_due_date === false ? 'none' : ''),
   set: (value: string) => update({ has_due_date: value === 'has' ? true : value === 'none' ? false : undefined }),
 });
+const sort = computed({
+  get: () => app.parsedFilter.sort ?? '',
+  set: (value: string) => update({ sort: (value || undefined) as TaskFilter['sort'] }),
+});
 
 /** A value typed in the search field that the list does not offer (several priorities, a tag no task has) stays selectable. */
 const typedPriority = computed(() => (priority.value && !(priorities as readonly string[]).includes(priority.value) ? priority.value : ''));
@@ -59,6 +63,18 @@ const typedTag = computed(() => (tag.value && !app.allTags.includes(tag.value) ?
           <option value="">{{ t('filter.anyDue') }}</option>
           <option value="has">{{ t('filter.hasDue') }}</option>
           <option value="none">{{ t('filter.noDue') }}</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-muted">{{ t('filter.sort') }}</span>
+        <select v-model="sort" :class="field" data-testid="filter-sort">
+          <option value="">{{ t('filter.sortDefault') }}</option>
+          <option value="priority">{{ t('filter.sortPriority') }}</option>
+          <option value="due">{{ t('filter.sortDue') }}</option>
+          <option value="planned">{{ t('filter.sortPlanned') }}</option>
+          <option value="created">{{ t('filter.sortCreated') }}</option>
+          <option value="updated">{{ t('filter.sortUpdated') }}</option>
+          <option value="title">{{ t('filter.sortTitle') }}</option>
         </select>
       </label>
       <button v-if="app.isFiltering" class="text-sm font-medium text-accent" data-testid="filter-clear" @click="app.resetFilter()">
