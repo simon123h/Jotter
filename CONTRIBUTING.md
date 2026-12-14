@@ -35,6 +35,8 @@ fix: expand home user path in config data directory resolution
 
 We prefer a **semi-linear git history with merge commits** for features.
 
+- **Trunk-based development**: `main` stays releasable (green CI). Small, low-risk fixes may land directly on `main` (for maintainers); new features, refactors, and external contributions use short-lived feature branches and Pull Requests.
+- **Releases**: Stable versions are published via `vX.Y.Z` tags on `main` (and optional `vX.Y.Z-beta.N` pre-releases for larger changes).
 - Keep your feature branch updated by **rebasing** it onto the latest `main` branch. Bypassing this with a reverse merge (`git merge main` inside your feature branch) is discouraged as it creates messy commit loops.
 - Pull requests will be integrated using a merge commit (`git merge --no-ff`) to ensure feature boundaries are cleanly documented in the commit graph, while keeping the history clean and readable.
 
