@@ -17,6 +17,33 @@ Jotter is a **local-first, privacy-focused task management web application** des
 
 **Documentation**: [simon123h.github.io/Jotter](https://simon123h.github.io/Jotter/)
 
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/assets/screenshot-kanban-light.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-kanban-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-kanban-light.png">
+          <img alt="Jotter Kanban board" src="docs/assets/screenshot-kanban-light.png" height="320">
+        </picture>
+      </a>
+      <br>
+      <sub><b>Desktop App</b></sub>
+    </td>
+    <td align="center">
+      <a href="docs/assets/screenshot-mobile-light.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-mobile-dark.png">
+          <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-mobile-light.png">
+          <img alt="Jotter Android app" src="docs/assets/screenshot-mobile-light.png" height="320">
+        </picture>
+      </a>
+      <br>
+      <sub><b>Android App</b></sub>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## Key Features
