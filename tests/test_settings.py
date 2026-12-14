@@ -38,7 +38,7 @@ def test_views_are_none_until_the_user_has_a_list_and_survive_an_update(tmp_path
     service.update_settings(SettingsUpdate(views=views))
     assert service.update_settings(SettingsUpdate(planningHorizon="week")).views is not None
     loaded = service.load_settings()
-    assert [v.model_dump() for v in loaded.views or []] == views
+    assert [v.model_dump(exclude_none=True) for v in loaded.views or []] == views
 
     service.update_settings(SettingsUpdate(views=[]))
     assert service.load_settings().views == []

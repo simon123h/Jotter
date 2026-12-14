@@ -17,6 +17,7 @@ class SavedView(BaseModel):
     id: str
     name: str
     query: str
+    scope: Literal["all", "project"] | None = None
 
 
 class AppSettings(BaseModel):
