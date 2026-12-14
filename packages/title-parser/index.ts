@@ -169,6 +169,25 @@ const getRules = (locale: string): DateRule[] => {
 
   weekdays.forEach(({ name, abbr, day }) => {
     rules.push({
+      pattern: new RegExp(
+        isDe
+          ? `(?:^|\\s)(n\\u00e4chst(?:e|en|er)\\s+(?:${name}|${abbr}))(?=\\s|$)`
+          : `(?:^|\\s)(next\\s+(?:${name}|${abbr}))(?=\\s|$)`,
+        'i'
+      ),
+      getDate: () => {
+        const d = new Date();
+        const currentDay = d.getDay();
+        let diff = day - currentDay;
+        if (diff <= 0) {
+          diff += 7;
+        }
+        diff += 7;
+        d.setDate(d.getDate() + diff);
+        return d;
+      },
+    });
+    rules.push({
       pattern: new RegExp(`(?:^|\\s)(${name}|${abbr})(?=\\s|$)`, 'i'),
       getDate: () => {
         const d = new Date();
