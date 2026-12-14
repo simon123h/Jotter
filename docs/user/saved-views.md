@@ -31,4 +31,4 @@ The Android app lists the views in the side menu and opens them across all proje
 - A search that names `planned:` (`planned:after:...`) ignores the [planning horizon](./planning), as any search with a planned date does. Other searches keep it.
 - Done and archived tasks stay out of a view, unless its search names their column (`bucket:done`).
 - A renamed tag or project is not followed: the view's search keeps the old name.
-- The views are stored as `views` in the vault's `settings.json`: a name and a query each.
+- The views are stored as `views` in the vault's `settings.json`: a name, a query, and an optional `scope` (`'all'` by default, or `'project'` to restrict the view to the active project).

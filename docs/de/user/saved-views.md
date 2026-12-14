@@ -31,4 +31,4 @@ Die Android-App listet die Ansichten im Seitenmenü und öffnet sie über alle P
 - Eine Suche mit `planned:` (`planned:after:...`) ignoriert den [Planungshorizont](./planning), wie jede Suche mit geplantem Datum. Andere Suchen behalten ihn.
 - Erledigte und archivierte Aufgaben bleiben draußen, außer die Suche nennt ihre Spalte (`bucket:done`).
 - Ein umbenanntes Tag oder Projekt wird nicht nachgezogen: Die Suche der Ansicht behält den alten Namen.
-- Die Ansichten stehen als `views` in der `settings.json` des Vaults: je ein Name und eine Suche.
+- Die Ansichten stehen als `views` in der `settings.json` des Vaults: je ein Name, eine Suche und optional ein `scope` (standardmäßig `'all'`, oder `'project'`, um die Ansicht auf das aktive Projekt zu beschränken).
