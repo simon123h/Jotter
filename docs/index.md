@@ -67,19 +67,13 @@ features:
           <div class="tab-pane tab-pane-kanban">
             <div class="kanban-card-mock">
               <div class="card-tags">
-                <span class="badge feature">feature</span>
-                <span class="badge frontend">frontend</span>
+                <span class="badge feature">#feature</span>
+                <span class="badge frontend">#frontend</span>
               </div>
               <h4 class="card-title">Add markdown highlight panel</h4>
               <p class="card-desc">This feature panel needs to be extremely beautiful.</p>
-              <div class="card-progress">
-                <div class="progress-bar-container">
-                  <div class="progress-bar" style="width: 33%"></div>
-                </div>
-                <span class="progress-text">1 / 3 Tasks</span>
-              </div>
               <div class="card-footer">
-                <span class="card-due">📅 June 15, 2026</span>
+                <span class="card-due">☑ 1/3 · 📅 June 15, 2026</span>
                 <span class="card-status status-in-progress">In Progress</span>
               </div>
             </div>

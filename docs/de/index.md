@@ -67,8 +67,8 @@ features:
           <div class="tab-pane tab-pane-kanban">
             <div class="kanban-card-mock">
               <div class="card-tags">
-                <span class="badge feature">feature</span>
-                <span class="badge frontend">frontend</span>
+                <span class="badge feature">#feature</span>
+                <span class="badge frontend">#frontend</span>
               </div>
               <h4 class="card-title">Markdown-Feature-Panel hinzufügen</h4>
               <p class="card-desc">Dieses Feature-Panel muss extrem schön aussehen.</p>
