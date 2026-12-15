@@ -73,6 +73,7 @@ pipx run jotter-app
 ```
 
 Or install globally in an isolated environment:
+
 ```bash
 pipx install jotter-app
 jotter
@@ -152,3 +153,21 @@ Alternatively, you can refer to the raw Markdown source files in the `docs/` fol
   - [Architectural Design (arc42)](docs/developer/architecture.md)
   - [API Documentation (Interactive OpenAPI/Swagger)](http://localhost:58271/docs) _(Available when running the server)_
   - [Contributing Guidelines](CONTRIBUTING.md)
+
+---
+
+## Similar applications
+
+In one sentence, Jotter is: _a Kanban board backed by Markdown files_.  
+Jotter is not the only app following this philosophy and users interested in Jotter may be interested in checking out the alternatives.
+
+- [Super Productivity](https://super-productivity.com/):  
+  Cross-platform versatile productivity tool for power users. Offline first. Supports using Markdown in the app and has strong import/export features. Database is a local IndexedDB. Bi-directional sync to markdown files is possible with a plugin. Likely the strongest contender.
+- [ordna.sh](https://ordna.sh/):  
+  Free CLI or web-based tool for rendering a Kanban board from .md files (one per task). Intended for use within a git repo. Distributed via npm.
+- [Obsidian Kanban Plugin](https://publish.obsidian.md/kanban/Obsidian+Kanban+Plugin):  
+  Kanban task management as plugin to the Obsidian knowledge management app (free). One .md file per Kanban board.
+- [Tasks.md](https://github.com/baldissaramatheus/tasks.md):  
+  Self-hosted web-app, Markdown-file-based kanban board. Distributed via Docker.
+- [TasksMD](https://tasks.md/):  
+  Cloud-hosted web-app working with Markdown-file-based storage _locally_ on your device. More like a checklist than a Kanban board. One .md file per project.
