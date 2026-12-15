@@ -163,6 +163,8 @@ Jotter is not the only app following this philosophy and users interested in Jot
 
 - [Super Productivity](https://super-productivity.com/):  
   Cross-platform versatile productivity tool for power users. Offline first. Supports using Markdown in the app and has strong import/export features. Database is a local IndexedDB. Bi-directional sync to markdown files is possible with a plugin. Likely the strongest contender.
+- [KamKan](https://dayeggpi.github.io/kamkan/):  
+  Desktop app for Windows and Mac with Kanban board backed by Markdown files (one file per board). Closed source.
 - [ordna.sh](https://ordna.sh/):  
   Free CLI or web-based tool for rendering a Kanban board from .md files (one per task). Intended for use within a git repo. Distributed via npm.
 - [Obsidian Kanban Plugin](https://publish.obsidian.md/kanban/Obsidian+Kanban+Plugin):  
