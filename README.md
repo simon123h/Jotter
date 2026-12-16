@@ -173,3 +173,5 @@ Jotter is not the only app following this philosophy and users interested in Jot
   Self-hosted web-app, Markdown-file-based kanban board. Distributed via Docker.
 - [TasksMD](https://tasks.md/):  
   Cloud-hosted web-app working with Markdown-file-based storage _locally_ on your device. More like a checklist than a Kanban board. One .md file per project.
+- [Brisqi](https://brisqi.com/):  
+  Kanban board desktop app, but without Markdown-backed storage.
