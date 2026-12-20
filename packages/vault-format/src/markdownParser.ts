@@ -244,7 +244,14 @@ export function dumpTaskMarkdown(task: Task): string {
   if (task.planned_date) fmDict.planned_date = task.planned_date;
   if (task.priority && task.priority !== 'none') fmDict.priority = task.priority;
   if (task.color) fmDict.color = task.color;
-  if (task.repeat) fmDict.repeat = { every: task.repeat.every, unit: task.repeat.unit, from: task.repeat.from };
+  if (task.repeat) {
+    fmDict.repeat = {
+      every: task.repeat.every,
+      unit: task.repeat.unit,
+      from: task.repeat.from,
+      ...(task.repeat.unit === 'week' && task.repeat.weekdays?.length ? { weekdays: task.repeat.weekdays } : {}),
+    };
+  }
   if (task.reminders && task.reminders.length > 0) fmDict.reminders = task.reminders;
 
   // Keys written by other tools stay as they are
