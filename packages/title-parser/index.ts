@@ -403,9 +403,12 @@ export function extractPriorityFromTitle(
   return { cleanTitle: title, priority: null, matchedPriority: null };
 }
 
+export type ParsedWeekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
 export interface ParsedRepeat {
   every: number;
   unit: 'day' | 'week' | 'month' | 'year';
+  weekdays?: ParsedWeekday[];
 }
 
 export function extractRepeatFromTitle(
@@ -413,28 +416,94 @@ export function extractRepeatFromTitle(
   locale: string,
   ignoredKeywords?: Set<string>
 ): { cleanTitle: string; repeat: ParsedRepeat | null; matchedKeyword: string | null } {
+  const norm = locale.toLowerCase();
   const isDe = isGerman(locale);
+  const isFr = norm.startsWith('fr');
+  const isEs = norm.startsWith('es');
   const rules: { pattern: RegExp; repeat: ParsedRepeat }[] = isDe
     ? [
         { pattern: /(?:^|\s)(jeden zweiten tag)(?=\s|$)/i, repeat: { every: 2, unit: 'day' } },
         { pattern: /(?:^|\s)(jede zweite woche)(?=\s|$)/i, repeat: { every: 2, unit: 'week' } },
         { pattern: /(?:^|\s)(jeden zweiten monat)(?=\s|$)/i, repeat: { every: 2, unit: 'month' } },
         { pattern: /(?:^|\s)(jedes zweite jahr)(?=\s|$)/i, repeat: { every: 2, unit: 'year' } },
+        { pattern: /(?:^|\s)(jeden werktag|werktags)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'] } },
+        { pattern: /(?:^|\s)(jeden montag|montags)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['mon'] } },
+        { pattern: /(?:^|\s)(jeden dienstag|dienstags)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['tue'] } },
+        { pattern: /(?:^|\s)(jeden mittwoch|mittwochs)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['wed'] } },
+        { pattern: /(?:^|\s)(jeden donnerstag|donnerstags)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['thu'] } },
+        { pattern: /(?:^|\s)(jeden freitag|freitags)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['fri'] } },
+        { pattern: /(?:^|\s)(jeden samstag|samstags)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sat'] } },
+        { pattern: /(?:^|\s)(jeden sonntag|sonntags)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sun'] } },
         { pattern: /(?:^|\s)(jede[nr] tag)(?=\s|$)/i, repeat: { every: 1, unit: 'day' } },
         { pattern: /(?:^|\s)(jede woche)(?=\s|$)/i, repeat: { every: 1, unit: 'week' } },
         { pattern: /(?:^|\s)(jeden monat)(?=\s|$)/i, repeat: { every: 1, unit: 'month' } },
         { pattern: /(?:^|\s)(jedes jahr)(?=\s|$)/i, repeat: { every: 1, unit: 'year' } },
       ]
-    : [
-        { pattern: /(?:^|\s)(every other day)(?=\s|$)/i, repeat: { every: 2, unit: 'day' } },
-        { pattern: /(?:^|\s)(every other week)(?=\s|$)/i, repeat: { every: 2, unit: 'week' } },
-        { pattern: /(?:^|\s)(every other month)(?=\s|$)/i, repeat: { every: 2, unit: 'month' } },
-        { pattern: /(?:^|\s)(every other year)(?=\s|$)/i, repeat: { every: 2, unit: 'year' } },
-        { pattern: /(?:^|\s)(every day)(?=\s|$)/i, repeat: { every: 1, unit: 'day' } },
-        { pattern: /(?:^|\s)(every week)(?=\s|$)/i, repeat: { every: 1, unit: 'week' } },
-        { pattern: /(?:^|\s)(every month)(?=\s|$)/i, repeat: { every: 1, unit: 'month' } },
-        { pattern: /(?:^|\s)(every year)(?=\s|$)/i, repeat: { every: 1, unit: 'year' } },
-      ];
+    : isFr
+      ? [
+          { pattern: /(?:^|\s)(tous les deux jours)(?=\s|$)/i, repeat: { every: 2, unit: 'day' } },
+          { pattern: /(?:^|\s)(toutes les deux semaines)(?=\s|$)/i, repeat: { every: 2, unit: 'week' } },
+          { pattern: /(?:^|\s)(tous les deux mois)(?=\s|$)/i, repeat: { every: 2, unit: 'month' } },
+          { pattern: /(?:^|\s)(tous les deux ans)(?=\s|$)/i, repeat: { every: 2, unit: 'year' } },
+          {
+            pattern: /(?:^|\s)(tous les jours ouvr[ée]s|jours ouvrables)(?=\s|$)/i,
+            repeat: { every: 1, unit: 'week', weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'] },
+          },
+          { pattern: /(?:^|\s)(tous les lundis|chaque lundi)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['mon'] } },
+          { pattern: /(?:^|\s)(tous les mardis|chaque mardi)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['tue'] } },
+          { pattern: /(?:^|\s)(tous les mercredis|chaque mercredi)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['wed'] } },
+          { pattern: /(?:^|\s)(tous les jeudis|chaque jeudi)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['thu'] } },
+          { pattern: /(?:^|\s)(tous les vendredis|chaque vendredi)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['fri'] } },
+          { pattern: /(?:^|\s)(tous les samedis|chaque samedi)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sat'] } },
+          { pattern: /(?:^|\s)(tous les dimanches|chaque dimanche)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sun'] } },
+          { pattern: /(?:^|\s)(tous les jours|chaque jour)(?=\s|$)/i, repeat: { every: 1, unit: 'day' } },
+          { pattern: /(?:^|\s)(toutes les semaines|chaque semaine)(?=\s|$)/i, repeat: { every: 1, unit: 'week' } },
+          { pattern: /(?:^|\s)(tous les mois|chaque mois)(?=\s|$)/i, repeat: { every: 1, unit: 'month' } },
+          { pattern: /(?:^|\s)(tous les ans|chaque ann[ée]e)(?=\s|$)/i, repeat: { every: 1, unit: 'year' } },
+        ]
+      : isEs
+        ? [
+            { pattern: /(?:^|\s)(cada dos d[ií]as)(?=\s|$)/i, repeat: { every: 2, unit: 'day' } },
+            { pattern: /(?:^|\s)(cada dos semanas)(?=\s|$)/i, repeat: { every: 2, unit: 'week' } },
+            { pattern: /(?:^|\s)(cada dos meses)(?=\s|$)/i, repeat: { every: 2, unit: 'month' } },
+            { pattern: /(?:^|\s)(cada dos a[nñ]os)(?=\s|$)/i, repeat: { every: 2, unit: 'year' } },
+            {
+              pattern: /(?:^|\s)(entre semana|d[ií]as laborables)(?=\s|$)/i,
+              repeat: { every: 1, unit: 'week', weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'] },
+            },
+            { pattern: /(?:^|\s)(todos los lunes|cada lunes)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['mon'] } },
+            { pattern: /(?:^|\s)(todos los martes|cada martes)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['tue'] } },
+            { pattern: /(?:^|\s)(todos los mi[eé]rcoles|cada mi[eé]rcoles)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['wed'] } },
+            { pattern: /(?:^|\s)(todos los jueves|cada jueves)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['thu'] } },
+            { pattern: /(?:^|\s)(todos los viernes|cada viernes)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['fri'] } },
+            { pattern: /(?:^|\s)(todos los s[aá]bados|cada s[aá]bado)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sat'] } },
+            { pattern: /(?:^|\s)(todos los domingos|cada domingo)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sun'] } },
+            { pattern: /(?:^|\s)(todos los d[ií]as|cada d[ií]a)(?=\s|$)/i, repeat: { every: 1, unit: 'day' } },
+            { pattern: /(?:^|\s)(todas las semanas|cada semana)(?=\s|$)/i, repeat: { every: 1, unit: 'week' } },
+            { pattern: /(?:^|\s)(todos los meses|cada mes)(?=\s|$)/i, repeat: { every: 1, unit: 'month' } },
+            { pattern: /(?:^|\s)(todos los a[nñ]os|cada a[nñ]o)(?=\s|$)/i, repeat: { every: 1, unit: 'year' } },
+          ]
+        : [
+            { pattern: /(?:^|\s)(every other day)(?=\s|$)/i, repeat: { every: 2, unit: 'day' } },
+            { pattern: /(?:^|\s)(every other week)(?=\s|$)/i, repeat: { every: 2, unit: 'week' } },
+            { pattern: /(?:^|\s)(every other month)(?=\s|$)/i, repeat: { every: 2, unit: 'month' } },
+            { pattern: /(?:^|\s)(every other year)(?=\s|$)/i, repeat: { every: 2, unit: 'year' } },
+            {
+              pattern: /(?:^|\s)(every weekday|weekdays)(?=\s|$)/i,
+              repeat: { every: 1, unit: 'week', weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'] },
+            },
+            { pattern: /(?:^|\s)(every monday|every mon)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['mon'] } },
+            { pattern: /(?:^|\s)(every tuesday|every tue)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['tue'] } },
+            { pattern: /(?:^|\s)(every wednesday|every wed)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['wed'] } },
+            { pattern: /(?:^|\s)(every thursday|every thu)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['thu'] } },
+            { pattern: /(?:^|\s)(every friday|every fri)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['fri'] } },
+            { pattern: /(?:^|\s)(every saturday|every sat)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sat'] } },
+            { pattern: /(?:^|\s)(every sunday|every sun)(?=\s|$)/i, repeat: { every: 1, unit: 'week', weekdays: ['sun'] } },
+            { pattern: /(?:^|\s)(every day)(?=\s|$)/i, repeat: { every: 1, unit: 'day' } },
+            { pattern: /(?:^|\s)(every week)(?=\s|$)/i, repeat: { every: 1, unit: 'week' } },
+            { pattern: /(?:^|\s)(every month)(?=\s|$)/i, repeat: { every: 1, unit: 'month' } },
+            { pattern: /(?:^|\s)(every year)(?=\s|$)/i, repeat: { every: 1, unit: 'year' } },
+          ];
 
   for (const rule of rules) {
     const match = title.match(rule.pattern);
