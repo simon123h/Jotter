@@ -270,8 +270,6 @@ jobs:
           gh release upload "$TAG" "jotter-server-windows-amd64.zip" --clobber
 
   build-android-apk:
-    # Temporarily disabled while awaiting F-Droid approval (#209) to avoid double reinstalls for existing jotter_lite APK users.
-    if: false
     # Jotter, the mobile app (apps/mobile/). It replaces the APK that used to be built from apps/web/.
     needs: [tag-release, build-and-publish-pypi]
     runs-on: ubuntu-latest
