@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import TaskCard from '@/components/ui/TaskCard.vue';
 import { updateTask } from '@/api';
 import { useTimeblockStore } from '@/features/timeblock/stores/timeblock';
+import { useSettingsStore } from '@/stores/settings';
 import { createMockTask } from '@/__tests__/factories';
 
 vi.mock('vue-router', () => ({
@@ -267,5 +268,21 @@ describe('TaskCard.vue', () => {
     expect(planned('2999-01-31').find('[title^="Planned"]').exists()).toBe(true);
     expect(planned('2999-W05').find('[title^="Planned"]').text()).toContain('Week 5');
     expect(planned('2999-02').find('[title^="Planned"]').text()).toContain('February 2999');
+  });
+
+  it('tints high and urgent cards when highlightPriorityCards is enabled, and skips when disabled', () => {
+    const settingsStore = useSettingsStore();
+    const urgent = mount(TaskCard, {
+      ...mountOptions,
+      props: { task: createMockTask({ ...mockTask, priority: 'urgent', color: null }) },
+    });
+    expect(urgent.classes()).toContain('colored-card');
+
+    settingsStore.highlightPriorityCards = false;
+    const plain = mount(TaskCard, {
+      ...mountOptions,
+      props: { task: createMockTask({ ...mockTask, priority: 'urgent', color: null }) },
+    });
+    expect(plain.classes()).not.toContain('colored-card');
   });
 });

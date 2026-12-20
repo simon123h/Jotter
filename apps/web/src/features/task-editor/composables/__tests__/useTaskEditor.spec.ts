@@ -111,4 +111,20 @@ describe('useTaskEditor: repeat rules and reminders', () => {
     expect(editor.form.plannedDate).toBe('2030-W19');
     expect(editor.form.dueDate).toBe('2031-03-04');
   });
+
+  it('toggles weekdays in Mon-Sun order and persists them when unit is week', async () => {
+    const { editor, patchTask } = setup(createMockTask({ title: 'Standup', repeat: { every: 1, unit: 'week', from: 'completion' } }));
+
+    editor.toggleRepeatWeekday('wed');
+    editor.toggleRepeatWeekday('mon');
+    expect(editor.form.repeatWeekdays).toEqual(['mon', 'wed']);
+    await editor.handleSave();
+
+    expect(patchTask.mock.calls[0][1].repeat).toEqual({
+      every: 1,
+      unit: 'week',
+      from: 'completion',
+      weekdays: ['mon', 'wed'],
+    });
+  });
 });

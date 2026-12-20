@@ -315,6 +315,11 @@ describe('capturing and editing tasks', () => {
     await settle();
     expect(file()).toMatch(/repeat:\n\s+every: 1\n\s+unit: week\n\s+from: completion/);
 
+    await find('task-repeat-weekday-wed').trigger('click');
+    await find('task-repeat-weekday-mon').trigger('click');
+    await settle();
+    expect(file()).toMatch(/weekdays:\n\s+- mon\n\s+- wed/);
+
     await type('task-repeat', 'custom', 'change');
     await type('task-repeat-every', '3', 'change');
     await type('task-repeat-unit', 'month', 'change');

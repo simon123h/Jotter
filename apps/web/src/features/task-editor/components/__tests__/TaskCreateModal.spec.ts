@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { useProjectStore } from '@/stores/project';
 import { createMockTask } from '@/__tests__/factories';
+import * as api from '@/api';
 import TaskCreateModal from '@/features/task-editor/components/TaskCreateModal.vue';
 
 describe('TaskCreateModal.vue', () => {
@@ -136,5 +137,33 @@ describe('TaskCreateModal.vue', () => {
     await nextTick();
 
     expect(inputEl.value).toBe('/done ');
+  });
+
+  it('shows project selector when no single project is active and creates task in selected project', async () => {
+    const projectStore = useProjectStore();
+    projectStore.projects = [
+      { id: 'work', title: 'Work', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'home', title: 'Home', created_at: '2026-01-01T00:00:00Z' },
+    ];
+    const createSpy = vi.spyOn(api, 'createTask').mockResolvedValue(createMockTask({ id: 't1', project_id: 'home' }));
+
+    const wrapper = mount(TaskCreateModal, {
+      props: { isOpen: false, defaultBucket: 'todo' },
+    });
+    await wrapper.setProps({ isOpen: true });
+    await nextTick();
+
+    const select = wrapper.find('[data-testid="project-select"]');
+    expect(select.exists()).toBe(true);
+    const optionTexts = select.findAll('option').map((o) => o.text());
+    expect(optionTexts).toEqual(['Work', 'Home']);
+
+    await select.setValue('home');
+    await wrapper.find('input').setValue('Buy milk');
+    await wrapper.find('form').trigger('submit');
+    await nextTick();
+
+    expect(createSpy).toHaveBeenCalledWith('home', expect.objectContaining({ title: 'Buy milk' }));
+    createSpy.mockRestore();
   });
 });
