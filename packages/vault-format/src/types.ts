@@ -4,6 +4,11 @@ export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
 export const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
+/** Current UTC timestamp in RFC 3339 whole-second format (`YYYY-MM-DDTHH:MM:SSZ`). */
+export function nowUtc(): string {
+  return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
 /** How a task comes back after it is completed (spec/FORMAT.md, "Recurring tasks"). */
 export interface RepeatRule {
   every: number;

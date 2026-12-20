@@ -1,5 +1,5 @@
 import yaml from 'yaml';
-import { WEEKDAYS, type Task, type Project, type Bucket, type RepeatRule, type Weekday } from './types';
+import { WEEKDAYS, nowUtc, type Task, type Project, type Bucket, type RepeatRule, type Weekday } from './types';
 import { canonicalPlanned } from '@jotter/task-filter';
 
 /**
@@ -194,7 +194,7 @@ export function parseTaskMarkdown(content: string, defaultProjectId = 'default',
     .trim()
     .toLowerCase();
   const extra = Object.fromEntries(Object.entries(fm).filter(([key]) => !KNOWN_TASK_KEYS.has(key)));
-  const nowIso = new Date().toISOString();
+  const nowIso = nowUtc();
 
   return {
     id,
@@ -276,7 +276,7 @@ export function parseProjectManifest(content: string, fallbackId: string): { pro
   const project: Project = {
     id: projId,
     title,
-    created_at: timestamp(fm.created_at ?? fm.createdAt, new Date().toISOString()),
+    created_at: timestamp(fm.created_at ?? fm.createdAt, nowUtc()),
     done_clean_period: doneCleanPeriod,
     description: String(fm.description ?? '').trim(),
     archived: fm.archived === true,

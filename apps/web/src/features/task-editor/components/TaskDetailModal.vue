@@ -8,7 +8,6 @@ import { useI18n } from '@/composables/useI18n';
 import { useFileDrop } from '@/composables/useFileDrop';
 import { useTaskMutations } from '@/composables/useTaskMutations';
 import { useProjectStore } from '@/stores/project';
-import { X } from '@lucide/vue';
 import { parseTitleState } from '@jotter/title-parser';
 
 // Modular sub-components and composables
@@ -16,7 +15,6 @@ import { useTaskEditor, provideTaskEditor } from '@/features/task-editor/composa
 import { useTaskDetailActions } from '@/features/task-editor/composables/useTaskDetailActions';
 import TaskDetailView from '@/features/task-editor/components/TaskDetailView.vue';
 import TaskDetailFooter from '@/features/task-editor/components/TaskDetailFooter.vue';
-import TaskEditFields from '@/features/task-editor/components/TaskEditFields.vue';
 import TaskImageLightbox from '@/features/task-editor/components/TaskImageLightbox.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 
@@ -51,7 +49,6 @@ const task = ref<Task | null>(null);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-const editFieldsRef = ref<any>(null);
 const detailViewRef = ref<InstanceType<typeof TaskDetailView> | null>(null);
 
 const { patchTask } = useTaskMutations(
@@ -71,7 +68,7 @@ const taskEditor = useTaskEditor({
   buckets,
   locale,
   patchTask,
-  titleInput: computed(() => editFieldsRef.value?.titleInputRef),
+  titleInput: computed(() => detailViewRef.value?.titleInputRef),
 });
 provideTaskEditor(taskEditor);
 
@@ -132,7 +129,7 @@ const handleKeyDown = (event: KeyboardEvent) => {
       event.preventDefault();
       isEditing.value = true;
       nextTick(() => {
-        editFieldsRef.value?.focusTitle();
+        detailViewRef.value?.focusTitle();
       });
     }
   }
@@ -168,10 +165,10 @@ onMounted(() => {
   }
 });
 
-watch(editFieldsRef, (el) => {
-  if (el && isEditing.value) {
+watch(isEditing, (editing) => {
+  if (editing) {
     nextTick(() => {
-      el.focusTitle();
+      detailViewRef.value?.focusTitle();
     });
   }
 });
@@ -221,7 +218,7 @@ watch(
 );
 
 const addChecklistItem = () => {
-  editorAddChecklistItem(() => editFieldsRef.value?.markdownEditorRef);
+  editorAddChecklistItem(() => detailViewRef.value?.markdownEditorRef);
 };
 
 const handleUpdateTaskFromAttachments = (updated: Task) => {
@@ -289,7 +286,7 @@ const handleDblClick = (event: MouseEvent) => {
 
   isEditing.value = true;
   nextTick(() => {
-    editFieldsRef.value?.focusTitle();
+    detailViewRef.value?.focusTitle();
   });
 };
 
@@ -329,14 +326,6 @@ onBeforeRouteLeave(async () => {
       </div>
     </Transition>
 
-    <button
-      @click="closeModal"
-      class="text-slate-400 transition-colors p-1 rounded cursor-pointer hover:text-white z-20"
-      style="position: absolute; top: 10px; right: 10px"
-    >
-      <X class="w-4 h-4 shrink-0" />
-    </button>
-
     <div
       class="flex flex-col flex-grow overflow-hidden"
       @dblclick="handleDblClick"
@@ -359,11 +348,12 @@ onBeforeRouteLeave(async () => {
 
         <div v-else-if="task">
           <TaskDetailView
-            v-if="!isEditing"
             ref="detailViewRef"
             :task="task"
             :project-id="actualProjectId"
             :has-checklist="hasChecklist"
+            :is-editing="isEditing"
+            :buckets="buckets"
             @tag-click="handleTagClick"
             @update-body="toggleCheckboxInBody"
             @split-subtasks="splitAllSubtasks"
@@ -372,9 +362,6 @@ onBeforeRouteLeave(async () => {
             @error="error = $event"
             @preview-image="handlePreviewImage"
           />
-
-          <!-- Edit Mode -->
-          <TaskEditFields v-else ref="editFieldsRef" :buckets="buckets" @add-checklist="addChecklistItem" />
         </div>
       </div>
 

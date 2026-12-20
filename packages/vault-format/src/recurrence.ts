@@ -1,4 +1,4 @@
-import { WEEKDAYS, type RepeatRule, type Task, type Weekday } from "./types";
+import { WEEKDAYS, nowUtc, type RepeatRule, type Task, type Weekday } from "./types";
 
 /**
  * Rolling a recurring task over when it is completed (spec/FORMAT.md, "Recurring tasks").
@@ -104,7 +104,7 @@ export function rollOver(
       (r) => `${addUnits(r.slice(0, 10), shift, "day")}T${r.slice(11, 16)}`,
     ),
     body: task.body.replace(/^(\s*[-*+] \[)[xX](\])/gm, "$1 $2"),
-    updated_at: new Date().toISOString(),
+    updated_at: nowUtc(),
   };
   if (task.due_date) rolled.due_date = following;
   // By decision (ADR 0024), not an oversight: the task reappears when its planned day comes, so it must have one. A planned

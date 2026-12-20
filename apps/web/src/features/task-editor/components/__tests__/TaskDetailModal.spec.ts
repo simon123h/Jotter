@@ -328,7 +328,7 @@ describe('TaskDetailModal.vue', () => {
     await nextTick();
 
     // Verify it switched to edit mode and appended checklist prefix
-    const editFields = wrapper.findComponent({ name: 'TaskEditFields' });
+    const editFields = wrapper.findComponent({ name: 'TaskDetailView' });
     expect(editFields.exists()).toBe(true);
   });
 
@@ -353,7 +353,7 @@ describe('TaskDetailModal.vue', () => {
     await titleEl.trigger('dblclick');
     await nextTick();
 
-    const editFields = wrapper.findComponent({ name: 'TaskEditFields' });
+    const editFields = wrapper.findComponent({ name: 'TaskDetailView' });
     expect(editFields.exists()).toBe(true);
   });
 
@@ -377,7 +377,7 @@ describe('TaskDetailModal.vue', () => {
     await nextTick();
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    await wrapper.findComponent({ name: 'TaskEditFields' }).find('input').trigger('keydown', { key: 'Enter' });
+    await wrapper.findComponent({ name: 'TaskDetailView' }).find('input').trigger('keydown', { key: 'Enter' });
     expect(focus).toHaveBeenCalledTimes(1);
   });
 });

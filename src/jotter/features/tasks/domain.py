@@ -188,6 +188,10 @@ class Tag:
         return self.value
 
 
+def _now_utc() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 @dataclass
 class Task:
     id: TaskId
@@ -205,8 +209,8 @@ class Task:
     repeat: RepeatRule | None = None
     reminders: list[str] = field(default_factory=list)
     extra_frontmatter: dict[str, object] = field(default_factory=dict)
-    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
-    updated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    created_at: str = field(default_factory=_now_utc)
+    updated_at: str = field(default_factory=_now_utc)
 
     def __post_init__(self) -> None:
         if not self.project_id or not self.project_id.strip():
@@ -240,7 +244,7 @@ class Task:
             raise ValidationError("Task title cannot be empty")
 
         tid = TaskId(task_id.strip()) if task_id else TaskId.generate()
-        now_str = datetime.now(UTC).isoformat()
+        now_str = _now_utc()
 
         clean_tags = [Tag(t) for t in tags] if tags else []
         clean_attachments = [a.strip() for a in attachments if a and a.strip()] if attachments else []
@@ -332,4 +336,4 @@ class Task:
             self.touch()
 
     def touch(self) -> None:
-        self.updated_at = datetime.now(UTC).isoformat()
+        self.updated_at = _now_utc()
