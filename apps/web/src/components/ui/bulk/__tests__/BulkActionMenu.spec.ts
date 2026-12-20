@@ -13,8 +13,8 @@ describe('BulkActionMenu.vue', () => {
       props: {
         menu,
         buckets: [
-          { id: '1', name: 'todo', title: 'To Do', position: 0 },
-          { id: '2', name: 'done', title: 'Done', position: 1 },
+          { name: 'todo', title: 'To Do', subtitle: '', position: 0 },
+          { name: 'done', title: 'Done', subtitle: '', position: 1 },
         ],
         projects: [],
         commonTags: ['a', 'b'],
