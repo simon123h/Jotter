@@ -138,6 +138,7 @@ export const de = {
   repeat: {
     once: { day: 'Täglich', week: 'Wöchentlich', month: 'Monatlich', year: 'Jährlich' },
     many: 'Alle {n} {units}',
+    weekdays: { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' },
     units: { day: 'Tage', week: 'Wochen', month: 'Monate', year: 'Jahre' },
   },
   toast: {

@@ -187,6 +187,7 @@ repeat:
 | `every` | integer, at least 1 | required; a numeric string is accepted |
 | `unit` | `day`, `week`, `month` or `year` | required; compared ignoring case, a plural (`weeks`) is accepted |
 | `from` | `completion` or `due` | `completion` when missing |
+| `weekdays` | list of `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun` | optional, only when `unit` is `week`; compared ignoring case, deduplicated in Mon–Sun order; invalid entries are dropped |
 
 A `repeat` without a usable `every` or `unit`, with a `from` that is neither `completion` nor `due`, or that is not a mapping, is dropped. A recurring task is one
 file: there is never a second copy of it for a later occurrence, and a missed occurrence does not create a
@@ -196,10 +197,14 @@ pile of tasks.
 app (moving the task to `done`, ticking it on a card, a bulk action). Given `today` and the task:
 
 1. **The next day**, `next`:
-   - `from: completion`: `today` plus `every` units.
-   - `from: due`: `due_date` plus *k* times `every` units, for the smallest *k* of at least 1 that gives a day
-     on or after `today`. So completing early moves one step ahead, and completing late catches up to the
-     next day on the rhythm.
+   - When `unit` is `week` and `weekdays` is non-empty:
+     - `from: completion`: starting from `today`, pick the next matching weekday strictly after `today`. If `every > 1` and no matching weekday remains in the same ISO week (Monday–Sunday) after `today`, jump `every` weeks from the start of that week and pick the first matching weekday.
+     - `from: due`: starting from `due_date`, advance through matching weekdays using the same rule until `next >= today`.
+   - Otherwise:
+     - `from: completion`: `today` plus `every` units.
+     - `from: due`: `due_date` plus *k* times `every` units, for the smallest *k* of at least 1 that gives a day
+       on or after `today`. So completing early moves one step ahead, and completing late catches up to the
+       next day on the rhythm.
    - `from: due` on a task without `due_date` behaves like `from: completion`.
    - Adding months or years is calculated from the starting day and clamped to the end of a shorter month
      (31 January plus one month is 28 February). The result is what is stored, so the clamp sticks.

@@ -27,7 +27,10 @@ from jotter.shared.unset import UNSET
 
 
 def _rule_of(rule: RepeatRuleSchema | None) -> RepeatRule | None:
-    return RepeatRule(every=rule.every, unit=rule.unit, from_=rule.from_) if rule else None
+    if not rule:
+        return None
+    weekdays = tuple(rule.weekdays) if rule.unit == "week" and rule.weekdays else ()
+    return RepeatRule(every=rule.every, unit=rule.unit, from_=rule.from_, weekdays=weekdays)
 
 
 class TaskCommandService:

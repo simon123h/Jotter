@@ -1,10 +1,15 @@
 /** The entities of a vault, as read from and written to its markdown files (spec/FORMAT.md). */
 
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
 /** How a task comes back after it is completed (spec/FORMAT.md, "Recurring tasks"). */
 export interface RepeatRule {
   every: number;
   unit: 'day' | 'week' | 'month' | 'year';
   from: 'completion' | 'due';
+  weekdays?: Weekday[];
 }
 
 export interface Task {

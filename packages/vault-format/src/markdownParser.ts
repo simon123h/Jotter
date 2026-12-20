@@ -1,5 +1,5 @@
 import yaml from 'yaml';
-import type { Task, Project, Bucket, RepeatRule } from './types';
+import { WEEKDAYS, type Task, type Project, type Bucket, type RepeatRule, type Weekday } from './types';
 import { canonicalPlanned } from '@jotter/task-filter';
 
 /**
@@ -112,7 +112,18 @@ function parseRepeat(raw: unknown): RepeatRule | undefined {
     .replace(/s$/, '');
   const from = rule.from === undefined || rule.from === null ? 'completion' : String(rule.from).trim().toLowerCase();
   if (!(REPEAT_UNITS as readonly string[]).includes(unit) || !(REPEAT_FROM as readonly string[]).includes(from)) return undefined;
-  return { every, unit: unit as RepeatRule['unit'], from: from as RepeatRule['from'] };
+  let weekdays: Weekday[] | undefined;
+  if (unit === 'week' && Array.isArray(rule.weekdays)) {
+    const seen = new Set(rule.weekdays.map((d) => String(d).trim().toLowerCase()));
+    const clean = WEEKDAYS.filter((d) => seen.has(d));
+    if (clean.length > 0) weekdays = clean;
+  }
+  return {
+    every,
+    unit: unit as RepeatRule['unit'],
+    from: from as RepeatRule['from'],
+    ...(weekdays ? { weekdays } : {}),
+  };
 }
 
 const LOCAL_DATETIME = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2}(\.\d+)?)?$/;

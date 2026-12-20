@@ -8,7 +8,7 @@ import calendar
 import re
 from datetime import date, datetime, timedelta
 
-from jotter.features.tasks.domain import DueDate, RepeatRule, Task
+from jotter.features.tasks.domain import WEEKDAYS, DueDate, RepeatRule, Task
 from jotter.features.tasks.planned import PlannedDate
 
 _UNTICK = re.compile(r"(?m)^(\s*[-*+] \[)[xX](\])")
@@ -27,8 +27,26 @@ def add_units(day: date, every: int, unit: str, steps: int = 1) -> date:
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
 
 
+def _next_weekday(anchor: date, every: int, weekdays: tuple[str, ...]) -> date:
+    """Next matching weekday strictly after `anchor`, jumping `every` weeks when wrapping past Sunday."""
+    indices = [WEEKDAYS.index(d) for d in weekdays]
+    current = anchor.weekday()
+    for idx in indices:
+        if idx > current:
+            return anchor + timedelta(days=idx - current)
+    week_start = anchor - timedelta(days=current)
+    return week_start + timedelta(weeks=every, days=indices[0])
+
+
 def next_occurrence(rule: RepeatRule, due: date | None, today: date) -> date:
     """The day the task comes back: from the completion day, or from the due day on the rhythm, never before today."""
+    if rule.unit == "week" and rule.weekdays:
+        if rule.from_ == "due" and due is not None:
+            candidate = _next_weekday(due, rule.every, rule.weekdays)
+            while candidate < today:
+                candidate = _next_weekday(candidate, rule.every, rule.weekdays)
+            return candidate
+        return _next_weekday(today, rule.every, rule.weekdays)
     if rule.from_ == "due" and due is not None:
         steps = 1
         while (candidate := add_units(due, rule.every, rule.unit, steps)) < today:

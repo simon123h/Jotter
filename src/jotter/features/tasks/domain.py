@@ -104,6 +104,9 @@ REPEAT_UNITS = ("day", "week", "month", "year")
 REPEAT_FROM = ("completion", "due")
 
 
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
 @dataclass(frozen=True)
 class RepeatRule:
     """How a task comes back after it is completed (spec/FORMAT.md, "Recurring tasks")."""
@@ -111,6 +114,7 @@ class RepeatRule:
     every: int
     unit: str  # one of REPEAT_UNITS
     from_: str = "completion"  # one of REPEAT_FROM
+    weekdays: tuple[str, ...] = ()
 
     @classmethod
     def from_raw(cls, raw: object) -> "RepeatRule | None":
@@ -131,10 +135,18 @@ class RepeatRule:
         origin = "completion" if origin is None else str(origin).strip().lower()
         if origin not in REPEAT_FROM:
             return None
-        return cls(every=every, unit=unit, from_=origin)
+        weekdays: tuple[str, ...] = ()
+        raw_weekdays = raw.get("weekdays")
+        if unit == "week" and isinstance(raw_weekdays, list):
+            seen = {str(d).strip().lower() for d in raw_weekdays}
+            weekdays = tuple(d for d in WEEKDAYS if d in seen)
+        return cls(every=every, unit=unit, from_=origin, weekdays=weekdays)
 
     def to_dict(self) -> dict[str, object]:
-        return {"every": self.every, "unit": self.unit, "from": self.from_}
+        out: dict[str, object] = {"every": self.every, "unit": self.unit, "from": self.from_}
+        if self.weekdays:
+            out["weekdays"] = list(self.weekdays)
+        return out
 
 
 _LOCAL_DATETIME = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2}(\.\d+)?)?$")

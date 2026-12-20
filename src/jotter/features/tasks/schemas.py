@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer
 
 from jotter.features.tasks.domain import RepeatRule
 
@@ -16,12 +16,23 @@ class RepeatRuleSchema(BaseModel):
     every: int = Field(ge=1)
     unit: Literal["day", "week", "month", "year"]
     from_: Literal["completion", "due"] = Field(default="completion", alias="from")
+    weekdays: list[Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]] | None = None
+
+    @model_serializer(mode="plain")
+    def _serialize(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"every": self.every, "unit": self.unit, "from": self.from_}
+        if self.weekdays:
+            out["weekdays"] = self.weekdays
+        return out
 
 
 def to_repeat_schema(rule: RepeatRule | None) -> RepeatRuleSchema | None:
-    return (
-        RepeatRuleSchema.model_validate({"every": rule.every, "unit": rule.unit, "from": rule.from_}) if rule else None
-    )
+    if not rule:
+        return None
+    data: dict[str, Any] = {"every": rule.every, "unit": rule.unit, "from": rule.from_}
+    if rule.weekdays:
+        data["weekdays"] = list(rule.weekdays)
+    return RepeatRuleSchema.model_validate(data)
 
 
 class TaskCreate(BaseModel):

@@ -1,4 +1,4 @@
-import type { RepeatRule, Task } from "./types";
+import { WEEKDAYS, type RepeatRule, type Task, type Weekday } from "./types";
 
 /**
  * Rolling a recurring task over when it is completed (spec/FORMAT.md, "Recurring tasks").
@@ -38,12 +38,42 @@ export function addUnits(
   );
 }
 
+/** ISO weekday index (0 = Mon .. 6 = Sun) for a YYYY-MM-DD string. */
+function isoWeekday(day: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return (utcDay + 6) % 7;
+}
+
+function nextWeekday(anchor: string, every: number, weekdays: Weekday[]): string {
+  const indices = weekdays.map((d) => WEEKDAYS.indexOf(d));
+  const current = isoWeekday(anchor);
+  for (const idx of indices) {
+    if (idx > current) {
+      return addUnits(anchor, idx - current, "day");
+    }
+  }
+  const weekStart = addUnits(anchor, -current, "day");
+  const targetWeek = addUnits(weekStart, every, "week");
+  return addUnits(targetWeek, indices[0], "day");
+}
+
 /** The day the task comes back: from the completion day, or from the due day on the rhythm, never before today. */
 export function nextOccurrence(
   rule: RepeatRule,
   due: string | undefined,
   today: string,
 ): string {
+  if (rule.unit === "week" && rule.weekdays && rule.weekdays.length > 0) {
+    if (rule.from === "due" && due) {
+      let candidate = nextWeekday(due, rule.every, rule.weekdays);
+      while (candidate < today) {
+        candidate = nextWeekday(candidate, rule.every, rule.weekdays);
+      }
+      return candidate;
+    }
+    return nextWeekday(today, rule.every, rule.weekdays);
+  }
   if (rule.from === "due" && due) {
     let steps = 1;
     while (addUnits(due, rule.every, rule.unit, steps) < today) steps++;

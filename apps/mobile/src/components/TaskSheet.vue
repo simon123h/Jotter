@@ -32,7 +32,8 @@ import { useTaskActions } from '@/composables/useTaskActions';
 import { TASK_COLORS, colorHex } from '@/taskColors';
 import { PLANNED_PRESETS, plannedFor } from '@jotter/task-filter';
 import { plannedLabel } from '@/planned';
-import { REPEAT_UNITS, repeatLabel } from '@/repeat';
+import { REPEAT_UNITS, WEEKDAYS, repeatLabel } from '@/repeat';
+import type { Weekday } from '@jotter/vault-format';
 import { dueInfo, stampDay } from '@/dates';
 import { ensureReminderPermission } from '@/reminders';
 import { isoDay, parseTags } from '@jotter/task-filter';
@@ -68,6 +69,7 @@ const draft = ref({
   repeatUnit: initial?.repeat?.unit ?? '',
   repeatEvery: initial?.repeat?.every ?? 1,
   repeatFrom: initial?.repeat?.from ?? 'completion',
+  repeatWeekdays: initial?.repeat?.weekdays ? [...initial.repeat.weekdays] : ([] as Weekday[]),
   reminders: [...(initial?.reminders ?? [])],
   color: initial?.color ?? '',
   tags: (initial?.tags ?? []).join(', '),
@@ -182,7 +184,21 @@ let closing = false;
 function repeatOf(d: typeof draft.value): RepeatRule | undefined {
   const every = Number(d.repeatEvery);
   if (!d.repeatUnit || !Number.isInteger(every) || every < 1) return undefined;
-  return { every, unit: d.repeatUnit as RepeatRule['unit'], from: d.repeatFrom as RepeatRule['from'] };
+  const weekdays = d.repeatUnit === 'week' && d.repeatWeekdays.length > 0 ? d.repeatWeekdays : undefined;
+  return {
+    every,
+    unit: d.repeatUnit as RepeatRule['unit'],
+    from: d.repeatFrom as RepeatRule['from'],
+    ...(weekdays ? { weekdays } : {}),
+  };
+}
+
+function toggleRepeatWeekday(day: Weekday): void {
+  const next = new Set(draft.value.repeatWeekdays);
+  if (next.has(day)) next.delete(day);
+  else next.add(day);
+  draft.value.repeatWeekdays = WEEKDAYS.filter((d) => next.has(d));
+  saveSoon();
 }
 
 /** A preset (daily, weekly, ...) is every one unit; Custom opens the number and the unit. */
@@ -624,6 +640,21 @@ async function removeAttachment(name: string) {
                   <option value="due">{{ t('repeat.fromDue') }}</option>
                 </select>
               </FieldRow>
+              <div v-if="draft.repeatUnit === 'week'" class="flex flex-wrap gap-1.5 py-2 pl-9" data-testid="task-repeat-weekdays">
+                <button
+                  v-for="day in WEEKDAYS"
+                  :key="day"
+                  type="button"
+                  :data-testid="`task-repeat-weekday-${day}`"
+                  class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+                  :class="
+                    draft.repeatWeekdays.includes(day) ? 'border-accent bg-accent text-accent-fg' : 'border-edge bg-surface text-muted'
+                  "
+                  @click="toggleRepeatWeekday(day)"
+                >
+                  {{ t(`repeat.weekday.${day}` as MessageKey) }}
+                </button>
+              </div>
 
               <div class="flex min-h-12 items-center gap-3 px-1">
                 <Bell class="h-5 w-5 shrink-0 text-muted" />

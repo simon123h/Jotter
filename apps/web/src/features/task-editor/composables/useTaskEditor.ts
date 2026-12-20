@@ -1,5 +1,7 @@
 import { ref, reactive, watch, computed, nextTick, provide, inject, type Ref, type InjectionKey } from 'vue';
 import type { Task, Bucket, RepeatRule } from '@/types';
+import type { Weekday } from '@jotter/vault-format/types';
+import { WEEKDAYS } from '@/utils/repeat';
 import { parseTitleState, getKeywordMatches } from '@jotter/title-parser';
 import { useAheadNotice } from '@/composables/useAheadNotice';
 import { keywordDates } from '@/utils/keywordDates';
@@ -22,13 +24,20 @@ export interface TaskEditorForm {
   repeatUnit: string;
   repeatEvery: number;
   repeatFrom: string;
+  repeatWeekdays: Weekday[];
   reminders: string[];
 }
 
 /** The rule the repeat fields describe, none when no unit is chosen or the number is not a whole number above zero. */
 function repeatOf(form: TaskEditorForm): RepeatRule | null {
   if (!form.repeatKind || !form.repeatUnit || !Number.isInteger(form.repeatEvery) || form.repeatEvery < 1) return null;
-  return { every: form.repeatEvery, unit: form.repeatUnit as RepeatRule['unit'], from: form.repeatFrom as RepeatRule['from'] };
+  const weekdays = form.repeatUnit === 'week' && form.repeatWeekdays.length > 0 ? form.repeatWeekdays : undefined;
+  return {
+    every: form.repeatEvery,
+    unit: form.repeatUnit as RepeatRule['unit'],
+    from: form.repeatFrom as RepeatRule['from'],
+    ...(weekdays ? { weekdays } : {}),
+  };
 }
 
 export interface UseTaskEditorOptions {
@@ -56,6 +65,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
     repeatUnit: '',
     repeatEvery: 1,
     repeatFrom: 'completion',
+    repeatWeekdays: [],
     reminders: [],
   });
 
@@ -95,6 +105,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
       form.repeatUnit = taskVal.repeat?.unit ?? '';
       form.repeatEvery = taskVal.repeat?.every ?? 1;
       form.repeatFrom = taskVal.repeat?.from ?? 'completion';
+      form.repeatWeekdays = taskVal.repeat?.weekdays ? [...taskVal.repeat.weekdays] : [];
       form.reminders = [...(taskVal.reminders ?? [])];
     } else {
       form.title = '';
@@ -110,6 +121,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
       form.repeatUnit = '';
       form.repeatEvery = 1;
       form.repeatFrom = 'completion';
+      form.repeatWeekdays = [];
       form.reminders = [];
     }
     lastMatchedKeyword.value = null;
@@ -313,6 +325,13 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
     return /(?:^|\n)\s*[-*+]\s+\[[ xX]\]/.test(bodyText);
   });
 
+  const toggleRepeatWeekday = (day: Weekday) => {
+    const next = new Set(form.repeatWeekdays);
+    if (next.has(day)) next.delete(day);
+    else next.add(day);
+    form.repeatWeekdays = WEEKDAYS.filter((d) => next.has(d));
+  };
+
   return {
     form,
     isEditing,
@@ -327,6 +346,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
     hasChanges,
     handleSave,
     pickRepeat,
+    toggleRepeatWeekday,
     addReminder,
     removeReminder,
     addChecklistItem,

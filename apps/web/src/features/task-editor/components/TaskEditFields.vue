@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, defineAsyncComponent } from 'vue';
 import { Slash, ClipboardList, Plus, X } from '@lucide/vue';
-import { REPEAT_UNITS } from '@/utils/repeat';
+import { REPEAT_UNITS, WEEKDAYS } from '@/utils/repeat';
 import { useI18n } from '@/composables/useI18n';
 import type { Bucket } from '@/types';
 import { useTaskEditorContext } from '../composables/useTaskEditor';
@@ -186,6 +186,23 @@ defineExpose({
           <option value="completion">{{ t('form.repeatFromCompletion') }}</option>
           <option value="due">{{ t('form.repeatFromDue') }}</option>
         </select>
+      </div>
+      <div v-if="editor.form.repeatUnit === 'week'" class="flex flex-wrap items-center gap-1.5 w-full" data-testid="task-repeat-weekdays">
+        <button
+          v-for="day in WEEKDAYS"
+          :key="day"
+          type="button"
+          :data-testid="`task-repeat-weekday-${day}`"
+          class="px-2 py-1 rounded text-xs font-medium border transition-colors"
+          :class="
+            editor.form.repeatWeekdays.includes(day)
+              ? 'bg-theme-primary text-white border-theme-primary'
+              : 'bg-theme-base/60 text-theme-text-muted border-theme-border hover:text-theme-text-main'
+          "
+          @click="editor.toggleRepeatWeekday(day)"
+        >
+          {{ t(`repeat.weekdays.${day}`) }}
+        </button>
       </div>
     </div>
 
