@@ -33,6 +33,7 @@ export const useSettingsStore = defineStore('settings', () => {
     sortBy: 'alpha',
     hideAddTaskButton: true,
     hideShortcutHints: false,
+    highlightPriorityCards: true,
     projectOrder: [],
     language: '',
     tagColors: {},
@@ -73,6 +74,7 @@ export const useSettingsStore = defineStore('settings', () => {
       if (!state.pinnedProjectIds) state.pinnedProjectIds = [];
       if (!state.projectOrder) state.projectOrder = [];
       if (!state.language) state.language = '';
+      if (state.highlightPriorityCards === undefined) state.highlightPriorityCards = true;
       if (!state.tagColors) state.tagColors = {};
       // The static demo keeps whatever was stored in the browser
       if (!HORIZONS.includes(settings.planningHorizon)) state.planningHorizon = 'today';

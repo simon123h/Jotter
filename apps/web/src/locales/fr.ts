@@ -344,6 +344,9 @@ export const fr = {
     hideAddTaskDesc: 'Remplace le grand bouton d’ajout rapide en haut de chaque colonne par un petit symbole « + ».',
     hideShortcutHints: 'Masquer les indices de raccourcis clavier sur les boutons',
     hideShortcutHintsDesc: 'Masque les petites étiquettes de touches (ex. M, T, P) affichées sur les boutons d’action.',
+    highlightPriorityCards: 'Surligner les tâches prioritaires et urgentes',
+    highlightPriorityCardsDesc:
+      'Teinte automatiquement les cartes de priorité haute en orange et urgentes en rouge sans couleur personnalisée.',
     autoCommitToggle: 'Commits Git automatiques',
     autoCommitToggleDesc:
       'Valide les modifications dans le dépôt Git du coffre peu après que vous les ayez effectuées. Désactivez si la sauvegarde semble lente sur une machine avec un antivirus agressif.',

@@ -343,6 +343,9 @@ export const es = {
     hideAddTaskDesc: 'Reemplaza el botón grande de adición rápida en la parte superior de cada columna por un pequeño símbolo "+".',
     hideShortcutHints: 'Ocultar pistas de atajos de teclado en los botones',
     hideShortcutHintsDesc: 'Oculta las pequeñas etiquetas de teclas (ej. M, T, P) mostradas en los botones de acción.',
+    highlightPriorityCards: 'Resaltar tarjetas de prioridad alta y urgente',
+    highlightPriorityCardsDesc:
+      'Tiñe automáticamente en naranja las tarjetas de prioridad alta y en rojo las urgentes sin color personalizado.',
     autoCommitToggle: 'Commits de Git automáticos',
     autoCommitToggleDesc:
       'Confirma los cambios en el repositorio Git de la bóveda poco después de hacerlos. Desactívalo si guardar se siente lento en un equipo con antivirus agresivo.',

@@ -342,6 +342,8 @@ export const en = {
     hideAddTaskDesc: 'Replaces the large quick-add button at the top of each column with a small "+" symbol.',
     hideShortcutHints: 'Hide keyboard shortcut hints on buttons',
     hideShortcutHintsDesc: 'Hides the small key labels (e.g. M, T, P) shown on action buttons.',
+    highlightPriorityCards: 'Highlight high and urgent task cards',
+    highlightPriorityCardsDesc: 'Automatically tints high-priority cards orange and urgent cards red when no custom color is set.',
     autoCommitToggle: 'Automatic Git commits',
     autoCommitToggleDesc:
       "Commits changes to the vault's Git repository shortly after you make them. Turn off if saving feels slow on a machine with aggressive antivirus.",

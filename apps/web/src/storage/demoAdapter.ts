@@ -690,6 +690,7 @@ const DEFAULT_DEMO_SETTINGS: AppSettings = {
   sortBy: 'alpha',
   hideAddTaskButton: true,
   hideShortcutHints: false,
+  highlightPriorityCards: true,
   projectOrder: [],
 };
 

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { Check } from '@lucide/vue';
 import type { Task } from '@/types';
 import { useI18n } from '@/composables/useI18n';
+import { useSettingsStore } from '@/stores/settings';
 import { useLongPress } from '@/composables/useLongPress';
 import { useSelectionStore } from '@/stores/selection';
 import { useProjectStore } from '@/stores/project';
@@ -124,7 +125,17 @@ const toggleChecklistItem = async (targetIndex: number, isChecked: boolean) => {
   }
 };
 
-const cardStyle = computed(() => getTaskCardTintStyle(props.task.color));
+const settingsStore = useSettingsStore();
+
+const effectiveColor = computed(() => {
+  if (props.task.color) return props.task.color;
+  if (settingsStore.highlightPriorityCards === false) return null;
+  if (props.task.priority === 'urgent') return 'red';
+  if (props.task.priority === 'high') return 'orange';
+  return null;
+});
+
+const cardStyle = computed(() => getTaskCardTintStyle(effectiveColor.value));
 
 const handleTagClick = (tag: string) => {
   router.replace({
@@ -147,7 +158,7 @@ const handleTagClick = (tag: string) => {
     @click="handleCardClick"
     class="task-card bg-theme-card border border-theme-border rounded shadow-sm hover:border-theme-accent hover:shadow-theme-ring transition-all duration-150 cursor-pointer group flex flex-col select-none relative no-underline text-inherit"
     :class="[
-      { 'colored-card': task.color },
+      { 'colored-card': !!effectiveColor },
       { 'ring-2 ring-theme-accent border-theme-accent bg-theme-accent/5 shadow-theme-ring is-selected': isSelected },
       { 'outline-2 outline-offset-2 outline-theme-primary is-active': isActive },
       compact ? 'p-2 gap-1' : 'p-3 gap-2',

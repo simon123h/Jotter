@@ -46,6 +46,7 @@ export interface AppSettings {
   sortBy: 'alpha' | 'manual';
   hideAddTaskButton: boolean;
   hideShortcutHints?: boolean;
+  highlightPriorityCards?: boolean;
   projectOrder: string[];
   windowWidth?: number;
   windowHeight?: number;

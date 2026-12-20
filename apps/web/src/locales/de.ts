@@ -345,6 +345,8 @@ export const de = {
     hideAddTaskDesc: 'Ersetzt die große Schaltfläche zum Erstellen einer neuen Aufgabe in jeder Spalte durch ein Kleines "+"-Symbol.',
     hideShortcutHints: 'Tastenkürzel-Hinweise auf Schaltflächen ausblenden',
     hideShortcutHintsDesc: 'Blendet die kleinen Tasten-Labels (z. B. M, T, P) auf Aktions-Schaltflächen aus.',
+    highlightPriorityCards: 'Karten mit hoher und dringender Priorität hervorheben',
+    highlightPriorityCardsDesc: 'Färbt Karten ohne eigene Farbe bei hoher Priorität orange und bei dringender Priorität rot ein.',
     autoCommitToggle: 'Automatische Git-Commits',
     autoCommitToggleDesc:
       'Committet Änderungen kurz nach dem Bearbeiten im Git-Repository des Vaults. Deaktivieren, wenn das Speichern auf Rechnern mit aggressivem Virenscanner langsam ist.',
