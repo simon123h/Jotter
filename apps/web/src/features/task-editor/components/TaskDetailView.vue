@@ -1,20 +1,14 @@
 <script setup lang="ts">
-import { ref, defineAsyncComponent } from 'vue';
-import { ClipboardList, Split, Slash, Plus, X } from '@lucide/vue';
+import { ref, computed } from 'vue';
+import { ClipboardList, Split, Plus, X } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
 import type { Task, Bucket } from '@/types';
 import { repeatLabel, REPEAT_UNITS, WEEKDAYS } from '@/utils/repeat';
 import { useTaskEditorContext } from '../composables/useTaskEditor';
-import KeywordHighlightInput from '@/components/ui/KeywordHighlightInput.vue';
-import TagInput from '@/components/ui/TagInput.vue';
-import PlannedSelect from '@/components/ui/PlannedSelect.vue';
-import DeadlineField from '@/components/ui/DeadlineField.vue';
-import { TASK_COLORS } from '@/utils/constants';
+import TaskFormFields from './TaskFormFields.vue';
 import TaskChecklist from './TaskChecklist.vue';
 import TaskAttachments from './TaskAttachments.vue';
 import { plannedLabel } from '@/utils/planned';
-
-const MarkdownEditor = defineAsyncComponent(() => import('@/components/ui/MarkdownEditor.vue'));
 
 defineProps<{
   task: Task;
@@ -34,29 +28,12 @@ const emit = defineEmits<{
   (e: 'preview-image', filename: string): void;
 }>();
 
-const { t, locale, tBucket } = useI18n();
-const colors = TASK_COLORS;
+const { t, locale } = useI18n();
 const editor = useTaskEditorContext();
 const attachmentsRef = ref<InstanceType<typeof TaskAttachments> | null>(null);
-const titleInputRef = ref<any>(null);
-const markdownEditorRef = ref<any>(null);
+const formFieldsRef = ref<InstanceType<typeof TaskFormFields> | null>(null);
 
-// Enter in the title goes on to the notes, unless the autocomplete took it to pick a column
-const onTitleKeyDown = (event: KeyboardEvent) => {
-  editor.handleTitleKeyDown(event);
-  if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey) return;
-  event.preventDefault();
-  markdownEditorRef.value?.focus();
-};
-
-const focusTitle = () => {
-  const input = titleInputRef.value?.$el?.querySelector('input') || titleInputRef.value;
-  input?.focus();
-  if (input && typeof input.setSelectionRange === 'function') {
-    const len = input.value?.length || 0;
-    input.setSelectionRange(len, len);
-  }
-};
+const focusTitle = () => formFieldsRef.value?.focusTitle();
 
 const formatTimestamp = (isoString?: string | null): string => {
   if (!isoString) return '';
@@ -84,8 +61,8 @@ defineExpose({
   /** Upload dropped files through the attachments section. */
   uploadFiles: (files: FileList) => attachmentsRef.value?.uploadFiles(files),
   focusTitle,
-  titleInputRef,
-  markdownEditorRef,
+  titleInputRef: computed(() => formFieldsRef.value?.titleInputRef),
+  markdownEditorRef: computed(() => formFieldsRef.value?.markdownEditorRef),
 });
 </script>
 
@@ -205,116 +182,32 @@ defineExpose({
     </div>
 
     <!-- Edit Mode -->
-    <div v-else class="space-y-4">
-      <!-- Title -->
-      <div class="relative">
-        <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.titleLabel') }}</label>
-        <KeywordHighlightInput
-          ref="titleInputRef"
-          v-model="editor.form.title"
-          :locale="locale"
-          :bucket-names="(buckets ?? []).map((b) => b.name)"
-          :ignored-keywords="editor.form.ignoredKeywords"
-          type="text"
-          @input="editor.checkAutocomplete"
-          @keydown="onTitleKeyDown"
-          @dismiss-keyword="editor.form.ignoredKeywords.add($event)"
-        />
-
-        <!-- Autocomplete Dropdown -->
-        <div
-          v-if="editor.showAutocomplete.value && editor.filteredBuckets.value.length > 0"
-          class="absolute left-0 top-full mt-1 w-64 bg-theme-modal border border-theme-border rounded-lg shadow-xl z-50 overflow-hidden"
-        >
-          <div
-            class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-theme-text-muted border-b border-theme-border flex items-center gap-1.5"
-          >
-            <Slash class="w-3 h-3" />
-            <span>{{ t('form.columnLabel') }}</span>
-          </div>
-          <div class="max-h-48 overflow-y-auto py-1">
-            <button
-              v-for="(b, idx) in editor.filteredBuckets.value"
-              :key="b.name"
-              type="button"
-              :class="[
-                'w-full text-left px-3 py-1.5 text-xs flex items-center justify-between transition-colors',
-                idx === editor.autocompleteIndex.value
-                  ? 'bg-theme-primary text-white font-semibold'
-                  : 'text-theme-text-main hover:bg-theme-column/60',
-              ]"
-              @mousedown.prevent="editor.selectAutocompleteItem(b.name)"
-            >
-              <span>/{{ b.name }}</span>
-              <span class="text-[10px] opacity-70 truncate max-w-[100px]">{{ tBucket(b.name, b.title) }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Body (Markdown Editor) -->
-      <div>
-        <div class="flex items-center justify-between mb-1">
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted">
-            {{ t('form.markdownLabelEdit') }}
-          </label>
-          <button
-            type="button"
-            tabindex="-1"
-            class="text-xs px-2 py-0.5 bg-theme-column/60 hover:bg-theme-column text-theme-text-muted hover:text-theme-text-main rounded transition-colors flex items-center gap-1 border border-theme-border/50"
-            data-testid="add-checklist-btn"
-            @click="emit('add-checklist')"
-          >
-            <ClipboardList class="w-3.5 h-3.5" /> {{ t('form.quickAddChecklist') }}
-          </button>
-        </div>
-        <div class="max-h-64 overflow-y-auto">
-          <MarkdownEditor ref="markdownEditorRef" v-model="editor.form.body" :placeholder="t('form.markdownPlaceholderEdit')" />
-        </div>
-      </div>
-
-      <!-- Column, Priority & Tags -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.columnLabel') }}</label>
-          <select
-            v-model="editor.form.bucket"
-            class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-          >
-            <option v-for="b in buckets ?? []" :key="b.name" :value="b.name">{{ tBucket(b.name, b.title) }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.priorityLabel') }}</label>
-          <select
-            v-model="editor.form.priority"
-            class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-          >
-            <option value="">{{ t('priorityOptions.none') }}</option>
-            <option value="low">{{ t('priorityOptions.low') }}</option>
-            <option value="medium">{{ t('priorityOptions.medium') }}</option>
-            <option value="high">{{ t('priorityOptions.high') }}</option>
-            <option value="urgent">{{ t('priorityOptions.urgent') }}</option>
-          </select>
-        </div>
-        <div class="relative">
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.tagsLabel') }}</label>
-          <TagInput v-model="editor.form.tags" :placeholder="t('form.tagsPlaceholder')" />
-        </div>
-      </div>
-
-      <!-- Planned, due date & repeat -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{
-            t('form.plannedDateLabel')
-          }}</label>
-          <PlannedSelect v-model="editor.form.plannedDate" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.dueDateLabel') }}</label>
-          <DeadlineField v-model="editor.form.dueDate" />
-        </div>
+    <TaskFormFields
+      v-else
+      ref="formFieldsRef"
+      v-model:title="editor.form.title"
+      v-model:ignored-keywords="editor.form.ignoredKeywords"
+      v-model:bucket="editor.form.bucket"
+      v-model:priority="editor.form.priority"
+      v-model:tags="editor.form.tags"
+      v-model:planned-date="editor.form.plannedDate"
+      v-model:due-date="editor.form.dueDate"
+      v-model:color="editor.form.color"
+      v-model:body="editor.form.body"
+      :buckets="buckets ?? []"
+      :show-autocomplete="editor.showAutocomplete.value"
+      :autocomplete-index="editor.autocompleteIndex.value"
+      :filtered-buckets="editor.filteredBuckets.value"
+      :has-repeat-column="true"
+      :has-reminders-column="true"
+      @check-autocomplete="editor.checkAutocomplete"
+      @select-autocomplete="editor.selectAutocompleteItem"
+      @hover-autocomplete="editor.autocompleteIndex.value = $event"
+      @blur-title="editor.showAutocomplete.value = false"
+      @title-keydown="editor.handleTitleKeyDown"
+      @add-checklist="emit('add-checklist')"
+    >
+      <template #after-due>
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.repeatLabel') }}</label>
           <select
@@ -328,92 +221,65 @@ defineExpose({
             <option value="custom">{{ t('form.repeatCustom') }}</option>
           </select>
         </div>
-      </div>
+      </template>
 
-      <!-- Repeat details -->
-      <div v-if="editor.form.repeatKind" class="flex flex-wrap items-end gap-3.5">
-        <div v-if="editor.form.repeatKind === 'custom'" class="flex items-center gap-2">
-          <span class="text-sm text-theme-text-muted">{{ t('form.repeatEvery') }}</span>
-          <input
-            v-model.number="editor.form.repeatEvery"
-            type="number"
-            min="1"
-            step="1"
-            class="w-20 bg-theme-base/60 border border-theme-border rounded px-2.5 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-            data-testid="task-repeat-every"
-          />
-          <select
-            v-model="editor.form.repeatUnit"
-            class="w-auto bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-            data-testid="task-repeat-unit"
-          >
-            <option v-for="u in REPEAT_UNITS" :key="u" :value="u">{{ t('repeat.units.' + u) }}</option>
-          </select>
-        </div>
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-theme-text-muted">{{ t('form.repeatCounted') }}</label>
-          <select
-            v-model="editor.form.repeatFrom"
-            class="w-auto bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-            data-testid="task-repeat-from"
-          >
-            <option value="completion">{{ t('form.repeatFromCompletion') }}</option>
-            <option value="due">{{ t('form.repeatFromDue') }}</option>
-          </select>
-        </div>
-        <div v-if="editor.form.repeatUnit === 'week'" class="flex flex-wrap items-center gap-1.5 w-full" data-testid="task-repeat-weekdays">
-          <button
-            v-for="day in WEEKDAYS"
-            :key="day"
-            type="button"
-            :data-testid="`task-repeat-weekday-${day}`"
-            class="px-2 py-1 rounded text-xs font-medium border transition-colors"
-            :class="
-              editor.form.repeatWeekdays.includes(day)
-                ? 'bg-theme-primary text-white border-theme-primary'
-                : 'bg-theme-base/60 text-theme-text-muted border-theme-border hover:text-theme-text-main'
-            "
-            @click="editor.toggleRepeatWeekday(day)"
-          >
-            {{ t(`repeat.weekdays.${day}`) }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Colour & reminders, the two the desktop seldom needs: the colour keeps its width, the reminders sit side by side in the rest -->
-      <div class="flex flex-wrap gap-x-6 gap-y-3">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1.5">
-            {{ t('columnEdit.colorLabel') }}
-          </label>
-          <div class="flex flex-wrap gap-2.5 items-center">
-            <!-- None Option -->
-            <button
-              type="button"
-              @click="editor.form.color = null"
-              class="w-7 h-7 rounded-full border border-theme-border flex items-center justify-center cursor-pointer transition-all hover:scale-110 active:scale-95 text-theme-text-muted hover:text-theme-text-main"
-              :class="[
-                editor.form.color === null
-                  ? 'ring-2 ring-theme-accent ring-offset-2 ring-offset-theme-base bg-theme-card/80 border-theme-accent/60'
-                  : 'bg-theme-card/30 hover:bg-theme-card',
-              ]"
-              :title="t('columnEdit.colorNone')"
-            >
-              <Slash class="w-3 h-3 shrink-0 rotate-90" />
-            </button>
-
-            <!-- Colors -->
-            <button
-              v-for="c in colors"
-              :key="c.id"
-              type="button"
-              @click="editor.form.color = c.id"
-              class="w-7 h-7 rounded-full cursor-pointer transition-all hover:scale-110 active:scale-95"
-              :class="[c.bg, editor.form.color === c.id ? `ring-2 ring-offset-2 ring-offset-theme-base ${c.ring}` : '']"
-              :title="c.name"
+      <template #repeat-details>
+        <!-- Repeat details -->
+        <div v-if="editor.form.repeatKind" class="flex flex-wrap items-end gap-3.5">
+          <div v-if="editor.form.repeatKind === 'custom'" class="flex items-center gap-2">
+            <span class="text-sm text-theme-text-muted">{{ t('form.repeatEvery') }}</span>
+            <input
+              v-model.number="editor.form.repeatEvery"
+              type="number"
+              min="1"
+              step="1"
+              class="w-20 bg-theme-base/60 border border-theme-border rounded px-2.5 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
+              data-testid="task-repeat-every"
             />
+            <select
+              v-model="editor.form.repeatUnit"
+              class="w-auto bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
+              data-testid="task-repeat-unit"
+            >
+              <option v-for="u in REPEAT_UNITS" :key="u" :value="u">{{ t('repeat.units.' + u) }}</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-sm text-theme-text-muted">{{ t('form.repeatCounted') }}</label>
+            <select
+              v-model="editor.form.repeatFrom"
+              class="w-auto bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
+              data-testid="task-repeat-from"
+            >
+              <option value="completion">{{ t('form.repeatFromCompletion') }}</option>
+              <option value="due">{{ t('form.repeatFromDue') }}</option>
+            </select>
+          </div>
+          <div
+            v-if="editor.form.repeatUnit === 'week'"
+            class="flex flex-wrap items-center gap-1.5 w-full"
+            data-testid="task-repeat-weekdays"
+          >
+            <button
+              v-for="day in WEEKDAYS"
+              :key="day"
+              type="button"
+              :data-testid="`task-repeat-weekday-${day}`"
+              class="px-2 py-1 rounded text-xs font-medium border transition-colors"
+              :class="
+                editor.form.repeatWeekdays.includes(day)
+                  ? 'bg-theme-primary text-white border-theme-primary'
+                  : 'bg-theme-base/60 text-theme-text-muted border-theme-border hover:text-theme-text-main'
+              "
+              @click="editor.toggleRepeatWeekday(day)"
+            >
+              {{ t(`repeat.weekdays.${day}`) }}
+            </button>
           </div>
         </div>
+      </template>
+
+      <template #after-color>
         <div class="min-w-0 flex-1">
           <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.remindersLabel') }}</label>
           <div class="flex flex-wrap items-center gap-2">
@@ -444,7 +310,7 @@ defineExpose({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </template>
+    </TaskFormFields>
   </div>
 </template>

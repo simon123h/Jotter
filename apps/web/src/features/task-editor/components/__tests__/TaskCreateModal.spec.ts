@@ -130,7 +130,7 @@ describe('TaskCreateModal.vue', () => {
     await titleInput.trigger('input');
     await nextTick();
 
-    const options = wrapper.findAll('div[class*="cursor-pointer"]');
+    const options = wrapper.findAll('[data-testid="autocomplete-option"]');
     // Click on the first option (which should be /done because of filtering)
     await options[0].trigger('mousedown');
     await nextTick();

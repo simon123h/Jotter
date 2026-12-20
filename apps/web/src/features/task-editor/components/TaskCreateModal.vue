@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, onUnmounted, computed, defineAsyncComponent } from 'vue';
+import { ref, watch, nextTick, onUnmounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { ClipboardList, Slash, Plus, X } from '@lucide/vue';
+import { Plus, X } from '@lucide/vue';
 import type { BucketName } from '@/types';
 import { createTask } from '@/api';
 import { useI18n } from '@/composables/useI18n';
@@ -10,19 +10,13 @@ import { useProjectStore } from '@/stores/project';
 import { parseTitleState } from '@jotter/title-parser';
 import { duplicateOf } from '@jotter/links';
 import { useTaskAutocomplete } from '@/composables/useTaskAutocomplete';
-import KeywordHighlightInput from '@/components/ui/KeywordHighlightInput.vue';
-import TagInput from '@/components/ui/TagInput.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
-import PlannedSelect from '@/components/ui/PlannedSelect.vue';
+import TaskFormFields from './TaskFormFields.vue';
 import { useAheadNotice } from '@/composables/useAheadNotice';
 import { keywordDates } from '@/utils/keywordDates';
-import DeadlineField from '@/components/ui/DeadlineField.vue';
-import { TASK_COLORS } from '@/utils/constants';
 import { sanitizeTags } from '@/utils/tagUtils';
 
-const MarkdownEditor = defineAsyncComponent(() => import('@/components/ui/MarkdownEditor.vue'));
-
-const { locale, t, tBucket } = useI18n();
+const { locale, t } = useI18n();
 const route = useRoute();
 const projectStore = useProjectStore();
 const { buckets, projects } = storeToRefs(projectStore);
@@ -56,13 +50,12 @@ const color = ref<string | null>(props.initialColor || null);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-const colors = TASK_COLORS;
-
 /** A task of this project that already holds the address in the title or the notes. */
 const duplicate = computed(() => duplicateOf(`${title.value}\n${body.value}`, projectStore.tasks));
 
-const titleInput = ref<any>(null);
-const markdownEditor = ref<any>(null);
+const formFieldsRef = ref<InstanceType<typeof TaskFormFields> | null>(null);
+const titleInput = computed(() => formFieldsRef.value?.titleInputRef);
+const markdownEditor = computed(() => formFieldsRef.value?.markdownEditorRef);
 
 const addChecklistItem = () => {
   nextTick(() => {
@@ -244,7 +237,7 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <BaseModal :is-open="isOpen" max-width="max-w-2xl" content-class="md:max-h-[85vh]" :title="t('createModalTitle')" @close="emit('close')">
+  <BaseModal :is-open="isOpen" max-width="max-w-5xl" content-class="md:max-h-[90vh]" :title="t('createModalTitle')" @close="emit('close')">
     <!-- Error Alert -->
     <div v-if="error" class="mx-4 mt-3 p-2.5 bg-red-500/10 border border-red-500/20 text-red-400 text-xs rounded shrink-0">
       {{ error }}
@@ -252,168 +245,57 @@ const handleSubmit = async () => {
 
     <!-- Form Body -->
     <form @submit.prevent="handleSubmit" class="p-4 overflow-y-auto flex-grow space-y-3.5 scroller-thin">
-      <!-- Title -->
-      <div>
-        <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.titleLabel') }}</label>
-        <div class="relative">
-          <KeywordHighlightInput
-            ref="titleInput"
-            v-model="title"
-            v-model:ignored-keywords="ignoredKeywords"
-            :bucket-names="buckets.map((b) => b.name)"
-            :locale="locale"
-            :placeholder="t('form.titlePlaceholder')"
-            :required="true"
-            @input="checkAutocomplete"
-            @click="checkAutocomplete"
-            @keyup="checkAutocomplete"
-            @keydown="handleTitleKeyDown"
-            @blur="showAutocomplete = false"
-          />
-          <!-- Autocomplete Popup -->
-          <div
-            v-if="showAutocomplete"
-            class="absolute left-0 right-0 top-full mt-1 z-50 bg-theme-base border border-theme-border rounded shadow-xl max-h-48 overflow-y-auto py-1 scroller-thin"
-          >
-            <div
-              v-for="(b, index) in filteredBuckets"
-              :key="b.name"
-              @mousedown.prevent="selectAutocompleteItem(b.name)"
-              @mouseenter="autocompleteIndex = index"
-              class="px-3 py-1.5 text-sm flex items-center justify-between cursor-pointer transition-colors"
-              :class="
-                index === autocompleteIndex ? 'bg-theme-primary text-white font-semibold' : 'text-theme-text-main hover:bg-theme-card/60'
-              "
-            >
-              <div class="flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-theme-accent" :class="index === autocompleteIndex ? 'bg-white' : ''"></span>
-                <span>{{ tBucket(b.name, b.title) }}</span>
-              </div>
-              <span class="text-xs font-mono" :class="index === autocompleteIndex ? 'text-white/80' : 'text-theme-text-muted'"
-                >/{{ b.name }}</span
-              >
-            </div>
-            <div v-if="filteredBuckets.length === 0" class="px-3 py-2 text-xs text-theme-text-muted italic">
-              {{ t('form.noBucketsFound') }}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <p
-        v-if="duplicate"
-        class="-mt-2 p-2 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs rounded"
-        data-testid="duplicate-hint"
+      <TaskFormFields
+        ref="formFieldsRef"
+        v-model:title="title"
+        v-model:ignored-keywords="ignoredKeywords"
+        v-model:bucket="bucket"
+        v-model:priority="priority"
+        v-model:tags="tags"
+        v-model:planned-date="plannedDate"
+        v-model:due-date="dueDate"
+        v-model:color="color"
+        v-model:body="body"
+        :buckets="buckets"
+        :show-autocomplete="showAutocomplete"
+        :autocomplete-index="autocompleteIndex"
+        :filtered-buckets="filteredBuckets"
+        :title-placeholder="t('form.titlePlaceholder')"
+        :markdown-label="t('form.markdownLabel')"
+        :markdown-placeholder="t('form.markdownPlaceholder')"
+        :markdown-rows="10"
+        :title-required="true"
+        @check-autocomplete="checkAutocomplete"
+        @select-autocomplete="selectAutocompleteItem"
+        @hover-autocomplete="autocompleteIndex = $event"
+        @blur-title="showAutocomplete = false"
+        @title-keydown="handleTitleKeyDown"
+        @add-checklist="addChecklistItem"
       >
-        {{ t('form.alreadySaved', { title: duplicate.title }) }}
-      </p>
-
-      <!-- Project Selector (when in All Projects / Saved View) -->
-      <div v-if="isAllProjects">
-        <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.projectLabel') }}</label>
-        <select
-          v-model="selectedProjectId"
-          data-testid="project-select"
-          class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-        >
-          <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.title }}</option>
-        </select>
-      </div>
-
-      <!-- Bucket & Tags Row -->
-      <div class="grid grid-cols-2 gap-3.5">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.columnLabel') }}</label>
-          <select
-            v-model="bucket"
-            class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
+        <template #after-title>
+          <p
+            v-if="duplicate"
+            class="-mt-2 p-2 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs rounded"
+            data-testid="duplicate-hint"
           >
-            <option v-for="b in buckets" :key="b.name" :value="b.name">{{ tBucket(b.name, b.title) }}</option>
-          </select>
-        </div>
-        <div class="relative">
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.tagsLabel') }}</label>
-          <TagInput v-model="tags" :placeholder="t('form.tagsPlaceholder')" />
-        </div>
-      </div>
+            {{ t('form.alreadySaved', { title: duplicate.title }) }}
+          </p>
+        </template>
 
-      <!-- Due Date & Planned Date Row -->
-      <div class="grid grid-cols-2 gap-3.5">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{
-            t('form.plannedDateLabel') || 'Planned'
-          }}</label>
-          <PlannedSelect v-model="plannedDate" />
-        </div>
-        <DeadlineField v-model="dueDate" />
-      </div>
-
-      <!-- Priority & Highlight Color Row -->
-      <div class="grid grid-cols-2 gap-3.5">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.priorityLabel') }}</label>
-          <select
-            v-model="priority"
-            class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-          >
-            <option value="">{{ t('priorityOptions.none') }}</option>
-            <option value="low">{{ t('priorityOptions.low') }}</option>
-            <option value="medium">{{ t('priorityOptions.medium') }}</option>
-            <option value="high">{{ t('priorityOptions.high') }}</option>
-            <option value="urgent">{{ t('priorityOptions.urgent') }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1.5">
-            {{ t('columnEdit.colorLabel') }}
-          </label>
-          <div class="flex flex-wrap gap-2 items-center h-[34px]">
-            <!-- None Option -->
-            <button
-              type="button"
-              @click="color = null"
-              class="w-7 h-7 rounded-full border border-theme-border flex items-center justify-center cursor-pointer transition-all hover:scale-110 active:scale-95 text-theme-text-muted hover:text-theme-text-main"
-              :class="[
-                color === null
-                  ? 'ring-2 ring-theme-accent ring-offset-2 ring-offset-theme-base bg-theme-card/80 border-theme-accent/60'
-                  : 'bg-theme-card/30 hover:bg-theme-card',
-              ]"
-              :title="t('columnEdit.colorNone')"
+        <template #before-meta>
+          <!-- Project Selector (when in All Projects / Saved View) -->
+          <div v-if="isAllProjects">
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.projectLabel') }}</label>
+            <select
+              v-model="selectedProjectId"
+              data-testid="project-select"
+              class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
             >
-              <Slash class="w-3 h-3 shrink-0 rotate-90" />
-            </button>
-
-            <!-- Colors -->
-            <button
-              v-for="c in colors"
-              :key="c.id"
-              type="button"
-              @click="color = c.id"
-              class="w-7 h-7 rounded-full cursor-pointer transition-all hover:scale-110 active:scale-95"
-              :class="[c.bg, color === c.id ? `ring-2 ring-offset-2 ring-offset-theme-base ${c.ring}` : '']"
-              :title="c.name"
-            ></button>
+              <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.title }}</option>
+            </select>
           </div>
-        </div>
-      </div>
-
-      <!-- Body (Markdown Editor) -->
-      <div>
-        <div class="flex items-center justify-between mb-1">
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted">
-            {{ t('form.markdownLabel') }}
-          </label>
-          <button
-            type="button"
-            @click="addChecklistItem"
-            class="text-xs font-semibold px-2 py-1 bg-theme-column hover:bg-theme-column/80 text-theme-text-main border border-theme-border rounded flex items-center gap-1 transition-all cursor-pointer hover:border-theme-accent hover:text-theme-accent"
-          >
-            <ClipboardList class="w-3.5 h-3.5" />
-            {{ t('form.quickAddChecklist') }}
-          </button>
-        </div>
-        <MarkdownEditor ref="markdownEditor" v-model="body" :rows="10" :placeholder="t('form.markdownPlaceholder')" />
-      </div>
+        </template>
+      </TaskFormFields>
     </form>
 
     <!-- Footer Buttons -->
