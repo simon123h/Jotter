@@ -94,7 +94,7 @@ defineExpose({
         :locale="locale"
         :bucket-names="props.buckets.map((b) => b.name)"
         :ignored-keywords="ignoredKeywords"
-        :placeholder="props.titlePlaceholder"
+        :placeholder="props.titlePlaceholder || t('form.titlePlaceholder')"
         :required="props.titleRequired"
         type="text"
         @input="emit('check-autocomplete')"
