@@ -93,7 +93,7 @@ const handleKeyDown = (event: KeyboardEvent) => {
       activeSuggestionIndex.value = (activeSuggestionIndex.value - 1 + tagSuggestions.value.length) % tagSuggestions.value.length;
       return;
     }
-    if (keyLower === 'enter' || keyLower === 'tab') {
+    if (keyLower === 'enter') {
       event.preventDefault();
       event.stopPropagation();
       selectTagSuggestion(tagSuggestions.value[activeSuggestionIndex.value]);
@@ -148,11 +148,12 @@ defineExpose({
       :placeholder="placeholder"
       :class="computedInputClasses"
     />
-    <div v-if="isDropdownOpen && tagSuggestions.length" :class="computedDropdownClasses">
+    <div v-if="isDropdownOpen && tagSuggestions.length" tabindex="-1" :class="computedDropdownClasses">
       <button
         v-for="(suggestion, idx) in tagSuggestions"
         :key="suggestion"
         type="button"
+        tabindex="-1"
         @mousedown.prevent="selectTagSuggestion(suggestion)"
         class="w-full text-left px-2.5 py-1.5 text-xs rounded transition-colors cursor-pointer font-medium"
         :class="

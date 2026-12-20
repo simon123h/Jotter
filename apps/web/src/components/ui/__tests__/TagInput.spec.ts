@@ -110,7 +110,7 @@ describe('TagInput.vue', () => {
     expect(wrapper.vm.isDropdownOpen).toBe(false);
   });
 
-  it('selects suggestion on Tab key', async () => {
+  it('does not hijack Tab key for suggestion selection', async () => {
     const wrapper = mount(TagInput, {
       props: {
         modelValue: 'bug, f',
@@ -122,7 +122,7 @@ describe('TagInput.vue', () => {
     await input.trigger('focus');
 
     await input.trigger('keydown', { key: 'Tab' });
-    expect(wrapper.emitted('update:modelValue')?.[0][0]).toBe('bug, frontend, ');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
   });
 
   it('triggers enter event when dropdown is closed', async () => {

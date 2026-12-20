@@ -4,7 +4,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder as cmPlaceholder } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 import { markdown } from '@codemirror/lang-markdown';
-import { indentWithTab } from '@codemirror/commands';
+import { indentMore, indentLess } from '@codemirror/commands';
 import { Mic, MicOff } from '@lucide/vue';
 import { useSpeechRecognition } from '@/composables/useSpeechRecognition';
 import { useI18n } from '@/composables/useI18n';
@@ -98,7 +98,19 @@ onMounted(() => {
       markdown(),
       EditorView.lineWrapping,
       cmPlaceholder(props.placeholder),
-      keymap.of([indentWithTab]),
+      keymap.of([
+        {
+          key: 'Tab',
+          run: (view) => {
+            const line = view.state.doc.lineAt(view.state.selection.main.head);
+            return /^\s*(?:[-*+]|\d+\.)\s/.test(line.text) ? indentMore(view) : false;
+          },
+          shift: (view) => {
+            const line = view.state.doc.lineAt(view.state.selection.main.head);
+            return /^\s*(?:[-*+]|\d+\.)\s/.test(line.text) ? indentLess(view) : false;
+          },
+        },
+      ]),
       onDocChange,
       customTheme,
     ],
