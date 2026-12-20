@@ -8,8 +8,18 @@ describe('BulkActionMenu.vue', () => {
     setActivePinia(createPinia());
   });
 
-  const mountMenu = (menu: 'tag' | 'priority') =>
-    mount(BulkActionMenu, { props: { menu, buckets: [], projects: [], commonTags: ['a', 'b'] } });
+  const mountMenu = (menu: 'tag' | 'priority' | 'bucket') =>
+    mount(BulkActionMenu, {
+      props: {
+        menu,
+        buckets: [
+          { id: '1', name: 'todo', title: 'To Do', position: 0 },
+          { id: '2', name: 'done', title: 'Done', position: 1 },
+        ],
+        projects: [],
+        commonTags: ['a', 'b'],
+      },
+    });
 
   it('does not scroll the tag menu, so that the suggestions of its input are not clipped', () => {
     expect(mountMenu('tag').classes()).not.toContain('overflow-y-auto');
@@ -20,8 +30,18 @@ describe('BulkActionMenu.vue', () => {
   });
 
   it('picks the entry in that position with a number key', () => {
+    const wrapper = mountMenu('bucket');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));
+    expect(wrapper.emitted('move-bucket')).toEqual([['done']]);
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('uses PRIORITY_KEYS (1=urgent..4=low, 0=none) in priority menu and ignores 5', () => {
     const wrapper = mountMenu('priority');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '5' }));
+    expect(wrapper.emitted('set-priority')).toBeUndefined();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
     expect(wrapper.emitted('set-priority')).toEqual([['urgent']]);
     expect(wrapper.emitted('close')).toHaveLength(1);
     wrapper.unmount();

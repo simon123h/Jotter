@@ -165,7 +165,7 @@ useEventListener(
 );
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (props.menu === 'tag' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+  if (props.menu === 'tag' || props.menu === 'priority' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   if (!/^[1-9]$/.test(event.key)) return;
   // Not while something is being typed, or while a dialog is open
   const active = document.activeElement as HTMLElement | null;
