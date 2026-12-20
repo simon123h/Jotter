@@ -4,7 +4,7 @@ android {
     namespace = "io.github.simon123h.jotter"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.simon123h.jotter"
+        applicationId "io.github.simon123h.jotter_lite"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 70202
