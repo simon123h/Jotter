@@ -25,9 +25,11 @@ const MarkdownEditor = defineAsyncComponent(() => import('@/components/ui/Markdo
 const { locale, t, tBucket } = useI18n();
 const route = useRoute();
 const projectStore = useProjectStore();
-const { buckets } = storeToRefs(projectStore);
+const { buckets, projects } = storeToRefs(projectStore);
 
-const activeProjectId = computed(() => (route.params.projectId as string) || '');
+const activeProjectId = computed(() => (route?.params?.projectId as string) || '');
+const isAllProjects = computed(() => !activeProjectId.value || activeProjectId.value === 'all');
+const selectedProjectId = ref('');
 
 const props = defineProps<{
   isOpen: boolean;
@@ -99,6 +101,14 @@ watch(
       title.value = '';
       ignoredKeywords.value = new Set();
       bucket.value = props.defaultBucket || 'todo';
+      if (projects.value.length === 0) {
+        projectStore.fetchProjects().then(() => {
+          if (!selectedProjectId.value) {
+            selectedProjectId.value = projects.value[0]?.id || '';
+          }
+        });
+      }
+      selectedProjectId.value = projects.value[0]?.id || '';
       tags.value = '';
       body.value = '';
       dueDate.value = '';
@@ -209,7 +219,8 @@ const handleSubmit = async () => {
   try {
     const tagArray = sanitizeTags(tags.value);
 
-    await createTask(activeProjectId.value, {
+    const targetProjectId = isAllProjects.value ? selectedProjectId.value : activeProjectId.value;
+    await createTask(targetProjectId, {
       title: finalTitle,
       bucket: bucket.value,
       tags: tagArray,
@@ -296,6 +307,18 @@ const handleSubmit = async () => {
       >
         {{ t('form.alreadySaved', { title: duplicate.title }) }}
       </p>
+
+      <!-- Project Selector (when in All Projects / Saved View) -->
+      <div v-if="isAllProjects">
+        <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.projectLabel') }}</label>
+        <select
+          v-model="selectedProjectId"
+          data-testid="project-select"
+          class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
+        >
+          <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.title }}</option>
+        </select>
+      </div>
 
       <!-- Bucket & Tags Row -->
       <div class="grid grid-cols-2 gap-3.5">

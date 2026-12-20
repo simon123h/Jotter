@@ -72,6 +72,7 @@ export const en = {
     titlePlaceholder: 'What needs to be done?',
     alreadySaved: 'Already saved: {title}',
     columnLabel: 'Column',
+    projectLabel: 'Project',
     tagsLabel: 'Tags (comma-separated)',
     tagsPlaceholder: 'e.g. bug, high-priority',
     tagsPlaceholderEdit: 'e.g. bug, high-priority, ui',

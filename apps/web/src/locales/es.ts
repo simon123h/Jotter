@@ -72,6 +72,7 @@ export const es = {
     titlePlaceholder: '¿Qué hay que hacer?',
     alreadySaved: 'Ya guardado: {title}',
     columnLabel: 'Columna',
+    projectLabel: 'Proyecto',
     tagsLabel: 'Etiquetas (separadas por comas)',
     tagsPlaceholder: 'ej. bug, alta-prioridad',
     tagsPlaceholderEdit: 'ej. bug, alta-prioridad, ui',

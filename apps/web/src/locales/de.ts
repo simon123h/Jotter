@@ -73,6 +73,7 @@ export const de = {
     titlePlaceholder: 'Was muss getan werden?',
     alreadySaved: 'Schon gespeichert: {title}',
     columnLabel: 'Spalte',
+    projectLabel: 'Projekt',
     tagsLabel: 'Tags (kommagetrennt)',
     tagsPlaceholder: 'z. B. bug, hohe-prioritaet',
     tagsPlaceholderEdit: 'z. B. bug, hohe-prioritaet, ui',

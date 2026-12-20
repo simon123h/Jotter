@@ -73,6 +73,7 @@ export const fr = {
     titlePlaceholder: 'Que faut-il faire ?',
     alreadySaved: 'Déjà enregistré : {title}',
     columnLabel: 'Colonne',
+    projectLabel: 'Projet',
     tagsLabel: 'Tags (séparés par des virgules)',
     tagsPlaceholder: 'ex. bug, haute-priorité',
     tagsPlaceholderEdit: 'ex. bug, haute-priorité, ui',
