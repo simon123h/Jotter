@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useModalStore } from '@/stores/modal';
 import { useProjectStore } from '@/stores/project';
-import TaskCreateModal from '@/features/task-editor/components/TaskCreateModal.vue';
+const TaskCreateModal = defineAsyncComponent(() => import('@/features/task-editor/components/TaskCreateModal.vue'));
 import ProjectEditModal from './ProjectEditModal.vue';
 import FilterModal from './FilterModal.vue';
 import MoveTasksConfirmModal from './MoveTasksConfirmModal.vue';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, defineAsyncComponent } from 'vue';
+import { ref } from 'vue';
 import { Slash, ClipboardList } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
 import type { Bucket, BucketName } from '@/types';
@@ -8,8 +8,7 @@ import KeywordHighlightInput from '@/components/ui/KeywordHighlightInput.vue';
 import TagInput from '@/components/ui/TagInput.vue';
 import PlannedSelect from '@/components/ui/PlannedSelect.vue';
 import DeadlineField from '@/components/ui/DeadlineField.vue';
-
-const MarkdownEditor = defineAsyncComponent(() => import('@/components/ui/MarkdownEditor.vue'));
+import MarkdownEditor from '@/components/ui/MarkdownEditor.vue';
 
 const { locale, t, tBucket } = useI18n();
 const colors = TASK_COLORS;
@@ -157,7 +156,7 @@ defineExpose({
           <ClipboardList class="w-3.5 h-3.5" /> {{ t('form.quickAddChecklist') }}
         </button>
       </div>
-      <div class="max-h-64 overflow-y-auto">
+      <div class="max-h-64 min-h-[12rem] overflow-y-auto">
         <MarkdownEditor
           ref="markdownEditorRef"
           v-model="body"
