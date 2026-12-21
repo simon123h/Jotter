@@ -473,6 +473,7 @@ export const en = {
     title: 'Views',
     upcoming: 'Upcoming',
     recent: 'Recently added',
+    review: 'Review',
     save: 'Save this search as a view',
     saveTitle: 'Save view',
     editTitle: 'Edit view',
