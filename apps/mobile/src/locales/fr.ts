@@ -63,6 +63,7 @@ export const fr: Record<MessageKey, string> = {
   'nav.menu': 'Ouvrir le menu',
   'views.title': 'Vues',
   'views.scopeProject': 'Filtrer par le projet actuellement ouvert (au lieu de tous les projets)',
+  'views.all': 'Toutes les tâches',
   'views.upcoming': 'À venir',
   'views.recent': 'Ajoutées récemment',
   'views.save': 'Enregistrer la recherche comme vue',

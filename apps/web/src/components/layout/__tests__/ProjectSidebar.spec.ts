@@ -209,7 +209,7 @@ describe('ProjectSidebar.vue', () => {
       settingsStore.loaded = true;
       const wrapper = mount(ProjectSidebar, getMountOptions());
       await wrapper.vm.$nextTick();
-      expect(settingsStore.views.map((v: { id: string }) => v.id)).toEqual(['upcoming', 'recent']);
+      expect(settingsStore.views.map((v: { id: string }) => v.id)).toEqual(['all', 'upcoming', 'recent']);
 
       settingsStore.views = [];
       mount(ProjectSidebar, getMountOptions());

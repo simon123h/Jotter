@@ -254,7 +254,11 @@ export const useAppStore = defineStore('app', () => {
     if (offering) return;
     offering = true;
     try {
-      const examples = exampleViews({ upcoming: t('views.upcoming'), recent: t('views.recent') });
+      const examples = exampleViews({
+        all: t('views.all'),
+        upcoming: t('views.upcoming'),
+        recent: t('views.recent'),
+      });
       await repository().updateSettings((current) => (Array.isArray(current.views) ? null : { views: examples }));
       const written = (await repository().readSettings()).views;
       if (Array.isArray(written)) views.value = written.filter(isSavedView);

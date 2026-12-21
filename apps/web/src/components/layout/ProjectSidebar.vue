@@ -221,7 +221,13 @@ const viewIcon = (query: string) => VIEW_LAYOUT_ICONS[groupTermToLayout(query)];
 watch(
   () => settingsStore.loaded,
   (loaded) => {
-    if (loaded) settingsStore.offerExampleViews({ upcoming: t('savedViews.upcoming'), recent: t('savedViews.recent') });
+    if (loaded) {
+      settingsStore.offerExampleViews({
+        all: t('savedViews.all'),
+        upcoming: t('savedViews.upcoming'),
+        recent: t('savedViews.recent'),
+      });
+    }
   },
   { immediate: true }
 );

@@ -474,6 +474,7 @@ export const de = {
     scope: 'Bereich',
     scopeProject: 'Auf aktuell geöffnetes Projekt beschränken (statt alle Projekte)',
     title: 'Ansichten',
+    all: 'Alle Projekte',
     upcoming: 'Demnächst',
     recent: 'Zuletzt hinzugefügt',
     save: 'Diese Suche als Ansicht speichern',
