@@ -83,10 +83,11 @@ describe('Settings Store', () => {
 
   it('offers the example views only while the vault has never had a list of views', () => {
     const store = useSettingsStore();
-    const names = { upcoming: 'Upcoming', recent: 'Recent' };
+    const names = { all: 'All Projects', upcoming: 'Upcoming', recent: 'Recent' };
     store.offerExampleViews(names);
-    expect(store.views!.map((v) => v.id)).toEqual(['upcoming', 'recent']);
+    expect(store.views!.map((v) => v.id)).toEqual(['all', 'upcoming', 'recent']);
 
+    store.removeView('all');
     store.removeView('upcoming');
     store.removeView('recent');
     store.offerExampleViews(names);

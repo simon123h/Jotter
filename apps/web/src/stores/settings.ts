@@ -235,7 +235,7 @@ export const useSettingsStore = defineStore('settings', () => {
   };
 
   // Saved views. A vault that never had any gets the examples once; the list is the user's after that, also when empty.
-  const offerExampleViews = (names: { upcoming: string; recent: string }) => {
+  const offerExampleViews = (names: { all?: string; upcoming: string; recent: string }) => {
     if (!state.views) state.views = exampleViews(names);
   };
 
