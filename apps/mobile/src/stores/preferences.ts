@@ -1,4 +1,5 @@
 import { capacitorKeyValue as preferences } from '@/data/keyValue';
+import { toSort } from '@jotter/task-filter';
 import { VIEWS, type Hidden, type View } from '@/stores/columns';
 
 /**
@@ -11,6 +12,7 @@ const VIEW_KEY = 'jotter_lite_view';
 const HIDDEN_KEY = 'jotter_lite_hidden';
 const PINNED_KEY = 'jotter_lite_pinned';
 const LAYOUT_KEY = 'jotter_lite_layout';
+const SORT_KEY = 'jotter_lite_sort';
 const COLLAPSED_KEY = 'jotter_lite_collapsed';
 
 const save = (key: string, value: string) => void preferences.set(key, value).catch(() => undefined);
@@ -84,6 +86,16 @@ export const recallLayout = async (): Promise<Layout> => {
   }
 };
 export const rememberLayout = (layout: Layout) => save(LAYOUT_KEY, layout);
+
+/** How tasks are sorted within a column when the search query does not specify `sort:`. Empty string means default order. */
+export const recallTaskSort = async (): Promise<string> => {
+  try {
+    return toSort((await preferences.get(SORT_KEY)) ?? undefined) ?? '';
+  } catch {
+    return '';
+  }
+};
+export const rememberTaskSort = (sort: string) => save(SORT_KEY, sort);
 
 /** The sections the user collapsed or expanded in the list layout, by column key. A section not in it has its default. */
 export const recallCollapsed = async (vaultId: string): Promise<Record<string, boolean>> => {

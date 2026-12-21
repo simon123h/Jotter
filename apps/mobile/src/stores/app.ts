@@ -10,6 +10,7 @@ import {
   newViewId,
   parseQuery,
   today,
+  toSort,
   HORIZONS,
   type Horizon,
   type SavedView,
@@ -26,11 +27,13 @@ import {
   recallHidden,
   recallLayout,
   recallProject,
+  recallTaskSort,
   recallView,
   rememberCollapsed,
   rememberHidden,
   rememberLayout,
   rememberProject,
+  rememberTaskSort,
   rememberView,
   type Layout,
 } from '@/stores/preferences';
@@ -86,6 +89,8 @@ export const useAppStore = defineStore('app', () => {
   /** The horizon of the view in sight. */
   const horizon = computed(() => horizonOf(view.value));
   const layout = ref<Layout>('tabs');
+  /** How tasks are sorted within a column when the search query has no `sort:`. Empty string keeps the default order. */
+  const taskSort = ref('');
   const collapsed = ref<Record<string, boolean>>({});
   const buckets = ref<Bucket[]>([]);
   const allTasks = ref<Task[]>([]);
@@ -118,6 +123,8 @@ export const useAppStore = defineStore('app', () => {
   const query = ref('');
   const parsedFilter = computed(() => parseQuery(query.value));
   const isFiltering = computed(() => !isEmptyFilter(parsedFilter.value));
+  /** The sort in effect: an explicit `sort:` in the search query or saved view overrides the view preference. */
+  const effectiveSort = computed(() => parsedFilter.value.sort ?? (taskSort.value || undefined));
   const visibleTasks = computed(() => {
     let list = allTasks.value;
     // The search matches tasks, not projects: across all of them, `project:` narrows the tasks here
@@ -126,7 +133,7 @@ export const useAppStore = defineStore('app', () => {
       const titles = new Map(projects.value.map((p) => [p.id, p.title.toLowerCase()]));
       list = list.filter((task) => task.project_id.toLowerCase() === wanted || (titles.get(task.project_id) ?? '').includes(wanted));
     }
-    return filterTasks(list, { ...parsedFilter.value, project: undefined });
+    return filterTasks(list, { ...parsedFilter.value, project: undefined, sort: effectiveSort.value });
   });
   const allTags = computed(() => [...new Set(allTasks.value.flatMap((t) => t.tags))].sort());
 
@@ -142,7 +149,7 @@ export const useAppStore = defineStore('app', () => {
       const shown = visibleTasks.value.filter((task) => !isHiddenIn(task, hiding.value.board, horizonApplies.value));
       return [{ key: '__results', title: activeView.value?.name ?? '', bucket: null, tasks: shown }];
     }
-    const found = columnsFor(view.value, buckets.value, visibleTasks.value, hiding.value, horizonApplies.value, !!parsedFilter.value.sort);
+    const found = columnsFor(view.value, buckets.value, visibleTasks.value, hiding.value, horizonApplies.value, !!effectiveSort.value);
     // The projects of a view have columns of their own: a column of the board stands for no bucket to move tasks to
     return scoped.value ? found.map((column) => ({ ...column, bucket: null })) : found;
   });
@@ -279,6 +286,7 @@ export const useAppStore = defineStore('app', () => {
     view.value = await recallView(opened.id);
     hidden.value = await recallHidden(opened.id);
     layout.value = await recallLayout();
+    taskSort.value = await recallTaskSort();
     collapsed.value = await recallCollapsed(opened.id);
     await loadSettings();
     await loadProject();
@@ -381,6 +389,13 @@ export const useAppStore = defineStore('app', () => {
     layout.value = next;
     selection.value = [];
     rememberLayout(next);
+  }
+
+  /** Sets the default task sort order within columns. An explicit `sort:` in a search query or saved view overrides it. */
+  function setTaskSort(next: string) {
+    const normalized = toSort(next) ?? '';
+    taskSort.value = normalized;
+    rememberTaskSort(normalized);
   }
 
   /** Whether a section of the list layout is folded away. The finished columns start folded; empty ones and the hits of a search never are. */
@@ -773,6 +788,9 @@ export const useAppStore = defineStore('app', () => {
     hidden,
     layout,
     setLayout,
+    taskSort,
+    effectiveSort,
+    setTaskSort,
     isCollapsed,
     toggleCollapsed,
     toggleHidden,

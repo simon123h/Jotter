@@ -10,6 +10,7 @@ import ProjectSwitchSheet from '@/components/ProjectSwitchSheet.vue';
 import ColumnsSheet from '@/components/ColumnsSheet.vue';
 import VaultsSheet from '@/components/VaultsSheet.vue';
 import FilterSheet from '@/components/FilterSheet.vue';
+import SortSheet from '@/components/SortSheet.vue';
 import MoveSheet from '@/components/MoveSheet.vue';
 import PlannedSheet from '@/components/PlannedSheet.vue';
 import HorizonSheet from '@/components/HorizonSheet.vue';
@@ -132,6 +133,7 @@ function onToastPointerUp(e: PointerEvent) {
       <ColumnsSheet v-else-if="ui.sheet?.type === 'columns'" />
       <VaultsSheet v-else-if="ui.sheet?.type === 'vaults'" />
       <FilterSheet v-else-if="ui.sheet?.type === 'filter'" />
+      <SortSheet v-else-if="ui.sheet?.type === 'sort'" />
       <HorizonSheet v-else-if="ui.sheet?.type === 'horizon'" />
       <MoveSheet v-else-if="ui.sheet?.type === 'move'" :ids="ui.sheet.ids" />
       <PrioritySheet v-else-if="ui.sheet?.type === 'bulk-priority'" />

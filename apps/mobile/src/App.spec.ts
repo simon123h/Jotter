@@ -2993,3 +2993,48 @@ describe('saved views', () => {
     expect(find('app-bar-title').text()).not.toContain('Ahead');
   });
 });
+
+describe('sorting from the overflow menu', () => {
+  const vault = (f: MemoryFs) => {
+    f.put('Jotter/work/index.md', '---\ntitle: Work\nbuckets:\n  - name: todo\n    title: To Do\n---\n');
+    f.put('Jotter/work/a.md', '---\ntitle: Zebra\nstatus: todo\nposition: 1000\ndue_date: "2026-05-01"\n---\n');
+    f.put('Jotter/work/b.md', '---\ntitle: Alpha\nstatus: todo\nposition: 2000\ndue_date: "2026-02-01"\n---\n');
+  };
+  const titles = () => all('task-card').map((card) => card.text());
+  const setSort = async (option: string) => {
+    await find('view-menu').trigger('click');
+    await find('open-sort').trigger('click');
+    await find(`sort-${option || 'default'}`).trigger('click');
+    await settle();
+  };
+
+  it('sorts tasks within columns without showing the filter-active dot', async () => {
+    await start(vault);
+    expect(titles()[0]).toContain('Zebra');
+
+    await setSort('title');
+    expect(titles()[0]).toContain('Alpha');
+    expect(find('filter-active').exists()).toBe(false);
+
+    await find('view-menu').trigger('click');
+    expect(find('open-sort').text()).toContain('Title');
+  });
+
+  it('survives opening and closing search, and lets query sort override it while active', async () => {
+    const { app } = await start(vault);
+    await setSort('title');
+    expect(titles()[0]).toContain('Alpha');
+
+    await find('open-search').trigger('click');
+    app.query = 'sort:-title';
+    await settle();
+    expect(titles()[0]).toContain('Zebra');
+    expect(app.effectiveSort).toBe('-title');
+
+    await find('close-search').trigger('click');
+    await settle();
+    expect(app.taskSort).toBe('title');
+    expect(app.effectiveSort).toBe('title');
+    expect(titles()[0]).toContain('Alpha');
+  });
+});

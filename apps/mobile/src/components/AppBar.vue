@@ -13,9 +13,11 @@ import {
   ChevronDown,
   Calendar,
   Bookmark,
+  ArrowUpDown,
 } from '@lucide/vue';
 import { isEmptyFilter, scopedQuery } from '@jotter/task-filter';
 import { t, type MessageKey } from '@/i18n';
+import { taskSortLabel } from '@/sort';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
 import ColumnTargets from '@/components/ColumnTargets.vue';
@@ -60,6 +62,11 @@ const viewOptions = computed(() => [
   { id: 'done' as const, label: t('view.hideDone'), on: app.hidden[app.view].done },
   { id: 'archive' as const, label: t('view.hideArchived'), on: app.hidden[app.view].archive },
 ]);
+
+function openSort() {
+  menuOpen.value = false;
+  ui.open({ type: 'sort' });
+}
 
 function openHorizon() {
   menuOpen.value = false;
@@ -168,6 +175,18 @@ const iconButton = 'relative flex h-12 w-12 shrink-0 items-center justify-center
           >
             <Check class="h-5 w-5 shrink-0" :class="option.on ? 'text-accent' : 'text-transparent'" />
             <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
+          </button>
+          <button
+            class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-line"
+            role="menuitem"
+            data-testid="open-sort"
+            @click="openSort"
+          >
+            <ArrowUpDown class="h-5 w-5 shrink-0 text-muted" />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-base">{{ t('filter.sort') }}</span>
+              <span class="block truncate text-sm text-muted">{{ taskSortLabel(app.effectiveSort) }}</span>
+            </span>
           </button>
           <!-- The planning view looks ahead by nature: it has no horizon -->
           <button
