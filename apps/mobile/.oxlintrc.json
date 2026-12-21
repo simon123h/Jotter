@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "vue"],
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", "android/**", ".gradle/**"],
+  "rules": {
+    "no-unused-vars": "warn",
+    "typescript/no-explicit-any": "off"
+  }
+}
