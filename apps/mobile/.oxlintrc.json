@@ -3,7 +3,7 @@
   "plugins": ["typescript", "vue"],
   "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", "android/**", ".gradle/**"],
   "rules": {
-    "no-unused-vars": "warn",
+    "no-unused-vars": ["warn", { "ignoreRestSiblings": true }],
     "typescript/no-explicit-any": "off"
   }
 }
