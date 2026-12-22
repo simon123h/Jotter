@@ -9,7 +9,7 @@ import {
   type Project,
   type Bucket,
   taskSlug,
-  uniqueTaskName,
+  RESERVED_TASK_NAMES,
 } from '@jotter/vault-format';
 import { compareTitles, filterTasks, type TaskFilter } from '@jotter/task-filter';
 import { VaultDb, type CachedTask } from './db';
@@ -467,10 +467,18 @@ export class VaultRepository {
    * keys tasks by id alone (so do its time blocks), so a name that is free in this project but used in another one
    * would still collide there.
    */
-  private async newTaskName(title: string): Promise<string> {
+  private async reserveTaskName(title: string): Promise<string> {
     const { db } = this.current();
     const known = new Set((await db.tasks.toArray()).map((t) => t.id.toLowerCase()));
-    return uniqueTaskName(taskSlug(title), async (name) => known.has(name) || this.pendingTaskNames.has(name));
+    const base = taskSlug(title);
+    const isTaken = (name: string) => RESERVED_TASK_NAMES.has(name) || known.has(name) || this.pendingTaskNames.has(name);
+    // Reserve synchronously after the DB read so same-tick createTask() calls cannot collide
+    let candidate = base;
+    while (isTaken(candidate)) {
+      candidate = `${base}-${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
+    }
+    this.pendingTaskNames.add(candidate.toLowerCase());
+    return candidate;
   }
 
   async createTask(projectId: string, input: NewTask): Promise<Task> {
@@ -487,8 +495,7 @@ export class VaultRepository {
       .filter((t) => t.bucket === bucket)
       .toArray();
     const now = new Date().toISOString();
-    const id = await this.newTaskName(title);
-    this.pendingTaskNames.add(id.toLowerCase());
+    const id = await this.reserveTaskName(title);
 
     const task: Task = {
       id,
