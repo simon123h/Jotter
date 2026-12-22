@@ -107,12 +107,15 @@ export class VaultRepository {
     return this.registry.active();
   }
 
-  /** Opens the active vault and scans it. Returns null when there is no vault yet. */
-  async open(): Promise<Vault | null> {
+  /** Opens the active vault and scans it (or uses the existing cache when `backgroundSync` is true). */
+  async open(options: { backgroundSync?: boolean } = {}): Promise<Vault | null> {
     const vault = await this.registry.active();
     this.vault = vault;
     this.db = vault ? this.openDb(`jotter:${vault.id}`) : null;
-    if (vault) await this.sync();
+    if (vault) {
+      const hasCache = options.backgroundSync && (await this.db!.projects.count()) > 0;
+      if (!hasCache) await this.sync();
+    }
     return vault;
   }
 

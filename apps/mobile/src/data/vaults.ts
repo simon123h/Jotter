@@ -22,12 +22,13 @@ const slug = (text: string, fallback: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || fallback;
 
-/** Vaults are plain folders below the storage root; reject anything that could escape it. */
+/** Vaults are plain folders below the storage root or Android SAF tree URIs; reject anything that could escape the root. */
 export function normalizeVaultPath(path: string): string {
-  const clean = path
-    .trim()
-    .replace(/\\/g, '/')
-    .replace(/^\/+|\/+$/g, '');
+  const trimmed = path.trim();
+  if (trimmed.startsWith('content://')) {
+    return trimmed.replace(/\/+$/, '');
+  }
+  const clean = trimmed.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
   if (!clean) throw new Error('Vault folder cannot be empty');
   if (clean.split('/').some((seg) => seg === '..' || seg === '.' || seg === '')) {
     throw new Error('Vault folder must be a path inside Documents');

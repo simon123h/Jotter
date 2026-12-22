@@ -1,0 +1,495 @@
+package io.github.simon123h.jotter;
+
+import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.util.Base64;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Storage Access Framework (SAF) file access plugin using DocumentsContract cursors directly
+ * so directory listings take a single Binder IPC query per folder instead of N+1 DocumentFile calls.
+ */
+@CapacitorPlugin(name = "SafFs")
+public class SafFsPlugin extends Plugin {
+
+    private static final String[] CHILD_PROJECTION = new String[] {
+        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        DocumentsContract.Document.COLUMN_MIME_TYPE,
+        DocumentsContract.Document.COLUMN_SIZE,
+        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+    };
+
+    private static final String[] META_PROJECTION = new String[] {
+        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        DocumentsContract.Document.COLUMN_MIME_TYPE,
+        DocumentsContract.Document.COLUMN_SIZE,
+        DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+    };
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    @PluginMethod
+    public void pickFolder(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
+                Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+        );
+        startActivityForResult(call, intent, "handlePickFolderResult");
+    }
+
+    @ActivityCallback
+    private void handlePickFolderResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("cancelled");
+            return;
+        }
+        Uri treeUri = result.getData().getData();
+        int takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+        try {
+            getContext().getContentResolver().takePersistableUriPermission(treeUri, takeFlags);
+        } catch (SecurityException e) {
+            call.reject("Failed to persist folder permission: " + e.getMessage());
+            return;
+        }
+
+        String name = "Vault";
+        try {
+            String rootDocId = DocumentsContract.getTreeDocumentId(treeUri);
+            Uri rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocId);
+            Meta meta = queryMeta(getContext().getContentResolver(), rootUri);
+            if (meta != null && meta.name != null && !meta.name.isEmpty()) {
+                name = meta.name;
+            }
+        } catch (Exception ignored) {
+            // Fall back to default label
+        }
+
+        JSObject ret = new JSObject();
+        ret.put("treeUri", treeUri.toString());
+        ret.put("name", name);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void hasTreePermission(PluginCall call) {
+        String treeUriStr = call.getString("treeUri");
+        if (treeUriStr == null || treeUriStr.isEmpty()) {
+            call.resolve(new JSObject().put("granted", false));
+            return;
+        }
+        Uri target = Uri.parse(treeUriStr);
+        boolean granted = false;
+        for (android.content.UriPermission perm : getContext().getContentResolver().getPersistedUriPermissions()) {
+            if (perm.getUri().equals(target) && perm.isReadPermission() && perm.isWritePermission()) {
+                granted = true;
+                break;
+            }
+        }
+        call.resolve(new JSObject().put("granted", granted));
+    }
+
+    @PluginMethod
+    public void list(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            ContentResolver cr = getContext().getContentResolver();
+            String dirDocId = resolveDocId(cr, treeUri, path);
+            if (dirDocId == null) {
+                throw new FileNotFoundException("Folder not found: " + path);
+            }
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId);
+            JSArray files = new JSArray();
+            try (Cursor cursor = cr.query(childrenUri, CHILD_PROJECTION, null, null, null)) {
+                if (cursor == null) {
+                    throw new IOException("Cannot list folder: " + path);
+                }
+                while (cursor.moveToNext()) {
+                    String name = cursor.getString(1);
+                    String mime = cursor.getString(2);
+                    long size = cursor.isNull(3) ? 0L : cursor.getLong(3);
+                    long mtime = cursor.isNull(4) ? 0L : cursor.getLong(4);
+                    JSObject entry = new JSObject();
+                    entry.put("name", name == null ? "" : name);
+                    entry.put("type", DocumentsContract.Document.MIME_TYPE_DIR.equals(mime) ? "directory" : "file");
+                    entry.put("size", size);
+                    entry.put("mtime", mtime);
+                    files.put(entry);
+                }
+            }
+            JSObject ret = new JSObject();
+            ret.put("files", files);
+            call.resolve(ret);
+        });
+    }
+
+    @PluginMethod
+    public void stat(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            ContentResolver cr = getContext().getContentResolver();
+            String docId = resolveDocId(cr, treeUri, path);
+            if (docId == null) {
+                throw new FileNotFoundException("Not found: " + path);
+            }
+            Meta meta = queryMeta(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, docId));
+            if (meta == null) {
+                throw new FileNotFoundException("Not found: " + path);
+            }
+            JSObject ret = new JSObject();
+            ret.put("size", meta.size);
+            ret.put("mtime", meta.mtime);
+            ret.put("type", meta.isDir ? "directory" : "file");
+            call.resolve(ret);
+        });
+    }
+
+    @PluginMethod
+    public void readText(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            ContentResolver cr = getContext().getContentResolver();
+            String docId = resolveDocId(cr, treeUri, path);
+            if (docId == null) {
+                throw new FileNotFoundException("File not found: " + path);
+            }
+            Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+            String data = readStreamUtf8(cr, docUri);
+            call.resolve(new JSObject().put("data", data));
+        });
+    }
+
+    @PluginMethod
+    public void writeText(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            String data = call.getString("data", "");
+            writeBytes(treeUri, path, data.getBytes(StandardCharsets.UTF_8));
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void writeBase64(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            String data = call.getString("data", "");
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            writeBytes(treeUri, path, bytes);
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void rename(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String from = call.getString("from", "");
+            String to = call.getString("to", "");
+            ContentResolver cr = getContext().getContentResolver();
+
+            String srcDocId = resolveDocId(cr, treeUri, from);
+            if (srcDocId == null) {
+                throw new FileNotFoundException("Source not found: " + from);
+            }
+
+            List<String> fromSegs = segments(from);
+            List<String> toSegs = segments(to);
+            if (toSegs.isEmpty()) {
+                throw new IllegalArgumentException("Target path cannot be empty");
+            }
+            String srcParentDocId = resolveParentDocId(cr, treeUri, fromSegs, false);
+            String dstParentDocId = resolveParentDocId(cr, treeUri, toSegs, true);
+            String dstName = toSegs.get(toSegs.size() - 1);
+
+            // Remove an existing file at destination so rename/move behaves like overwrite
+            String existingDst = findChildDocId(cr, treeUri, dstParentDocId, dstName);
+            if (existingDst != null && !existingDst.equals(srcDocId)) {
+                try {
+                    DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, existingDst));
+                } catch (Exception ignored) {
+                    // Best-effort overwrite
+                }
+            }
+
+            Uri srcUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcDocId);
+            if (!srcParentDocId.equals(dstParentDocId)) {
+                Uri srcParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcParentDocId);
+                Uri dstParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dstParentDocId);
+                Uri moved = DocumentsContract.moveDocument(cr, srcUri, srcParentUri, dstParentUri);
+                if (moved == null) {
+                    throw new IOException("Failed to move " + from + " to " + to);
+                }
+                srcUri = moved;
+            }
+
+            String srcName = fromSegs.isEmpty() ? "" : fromSegs.get(fromSegs.size() - 1);
+            if (!srcName.equals(dstName)) {
+                Uri renamed = DocumentsContract.renameDocument(cr, srcUri, dstName);
+                if (renamed == null) {
+                    throw new IOException("Failed to rename " + from + " to " + to);
+                }
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void remove(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            ContentResolver cr = getContext().getContentResolver();
+            String docId = resolveDocId(cr, treeUri, path);
+            if (docId != null) {
+                try {
+                    DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, docId));
+                } catch (FileNotFoundException ignored) {
+                    // Already gone
+                }
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void removeDir(PluginCall call) {
+        remove(call);
+    }
+
+    @PluginMethod
+    public void mkdir(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            ContentResolver cr = getContext().getContentResolver();
+            ensureDir(cr, treeUri, segments(path));
+            call.resolve();
+        });
+    }
+
+    private void writeBytes(Uri treeUri, String path, byte[] bytes) throws IOException {
+        ContentResolver cr = getContext().getContentResolver();
+        List<String> segs = segments(path);
+        if (segs.isEmpty()) {
+            throw new IllegalArgumentException("File path cannot be empty");
+        }
+        String parentDocId = resolveParentDocId(cr, treeUri, segs, true);
+        String name = segs.get(segs.size() - 1);
+        String docId = findChildDocId(cr, treeUri, parentDocId, name);
+        Uri docUri;
+        if (docId != null) {
+            docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+        } else {
+            Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId);
+            docUri = DocumentsContract.createDocument(cr, parentUri, "application/octet-stream", name);
+            if (docUri == null) {
+                throw new IOException("Failed to create file: " + path);
+            }
+            // Some providers alter the filename when creating with generic MIME types; fix if needed
+            Meta meta = queryMeta(cr, docUri);
+            if (meta != null && meta.name != null && !meta.name.equals(name)) {
+                Uri renamed = DocumentsContract.renameDocument(cr, docUri, name);
+                if (renamed != null) docUri = renamed;
+            }
+        }
+
+        try (OutputStream out = openTruncatedOutput(cr, docUri)) {
+            if (out == null) {
+                throw new IOException("Cannot open file for writing: " + path);
+            }
+            out.write(bytes);
+            out.flush();
+        }
+    }
+
+    private OutputStream openTruncatedOutput(ContentResolver cr, Uri docUri) throws IOException {
+        try {
+            return cr.openOutputStream(docUri, "wt");
+        } catch (IllegalArgumentException | FileNotFoundException e) {
+            // Fallback for providers that don't support "wt": open rw and truncate to avoid trailing bytes
+            ParcelFileDescriptor pfd = cr.openFileDescriptor(docUri, "rw");
+            if (pfd != null) {
+                try {
+                    java.io.FileOutputStream fos = new ParcelFileDescriptor.AutoCloseOutputStream(pfd);
+                    fos.getChannel().truncate(0);
+                    return fos;
+                } catch (Exception ignored) {
+                    pfd.close();
+                }
+            }
+            return cr.openOutputStream(docUri, "w");
+        }
+    }
+
+    private String readStreamUtf8(ContentResolver cr, Uri docUri) throws IOException {
+        try (InputStream in = cr.openInputStream(docUri)) {
+            if (in == null) {
+                throw new IOException("Cannot open file for reading: " + docUri);
+            }
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int read;
+            while ((read = in.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
+            return buffer.toString(StandardCharsets.UTF_8.name());
+        }
+    }
+
+    private Uri requireTreeUri(PluginCall call) {
+        String treeUriStr = call.getString("treeUri");
+        if (treeUriStr == null || treeUriStr.isEmpty()) {
+            throw new IllegalArgumentException("treeUri is required");
+        }
+        return Uri.parse(treeUriStr);
+    }
+
+    private String resolveDocId(ContentResolver cr, Uri treeUri, String path) {
+        String current = DocumentsContract.getTreeDocumentId(treeUri);
+        for (String seg : segments(path)) {
+            current = findChildDocId(cr, treeUri, current, seg);
+            if (current == null) return null;
+        }
+        return current;
+    }
+
+    private String resolveParentDocId(ContentResolver cr, Uri treeUri, List<String> segs, boolean create) throws IOException {
+        List<String> parentSegs = segs.subList(0, segs.size() - 1);
+        if (create) {
+            return ensureDir(cr, treeUri, parentSegs);
+        }
+        String current = DocumentsContract.getTreeDocumentId(treeUri);
+        for (String seg : parentSegs) {
+            current = findChildDocId(cr, treeUri, current, seg);
+            if (current == null) {
+                throw new FileNotFoundException("Parent folder not found: " + seg);
+            }
+        }
+        return current;
+    }
+
+    private String ensureDir(ContentResolver cr, Uri treeUri, List<String> segs) throws IOException {
+        String current = DocumentsContract.getTreeDocumentId(treeUri);
+        for (String seg : segs) {
+            String next = findChildDocId(cr, treeUri, current, seg);
+            if (next == null) {
+                Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, current);
+                Uri created = DocumentsContract.createDocument(cr, parentUri, DocumentsContract.Document.MIME_TYPE_DIR, seg);
+                if (created == null) {
+                    throw new IOException("Failed to create folder: " + seg);
+                }
+                next = DocumentsContract.getDocumentId(created);
+            }
+            current = next;
+        }
+        return current;
+    }
+
+    private String findChildDocId(ContentResolver cr, Uri treeUri, String parentDocId, String name) {
+        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
+        String[] projection = new String[] {
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        };
+        try (Cursor cursor = cr.query(childrenUri, projection, null, null, null)) {
+            if (cursor == null) return null;
+            while (cursor.moveToNext()) {
+                if (name.equals(cursor.getString(1))) {
+                    return cursor.getString(0);
+                }
+            }
+        }
+        return null;
+    }
+
+    private Meta queryMeta(ContentResolver cr, Uri docUri) {
+        try (Cursor cursor = cr.query(docUri, META_PROJECTION, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                String mime = cursor.getString(1);
+                long size = cursor.isNull(2) ? 0L : cursor.getLong(2);
+                long mtime = cursor.isNull(3) ? 0L : cursor.getLong(3);
+                return new Meta(name, DocumentsContract.Document.MIME_TYPE_DIR.equals(mime), size, mtime);
+            }
+        }
+        return null;
+    }
+
+    private List<String> segments(String path) {
+        List<String> out = new ArrayList<>();
+        if (path == null || path.isEmpty()) return out;
+        for (String part : path.split("/")) {
+            if (!part.isEmpty() && !".".equals(part)) {
+                out.add(part);
+            }
+        }
+        return out;
+    }
+
+    @FunctionalInterface
+    private interface IoAction {
+        void run() throws Exception;
+    }
+
+    private void runAsync(PluginCall call, IoAction action) {
+        executor.execute(() -> {
+            try {
+                action.run();
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        });
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        executor.shutdownNow();
+        super.handleOnDestroy();
+    }
+
+    private static final class Meta {
+        final String name;
+        final boolean isDir;
+        final long size;
+        final long mtime;
+
+        Meta(String name, boolean isDir, long size, long mtime) {
+            this.name = name;
+            this.isDir = isDir;
+            this.size = size;
+            this.mtime = mtime;
+        }
+    }
+}

@@ -17,7 +17,6 @@ import {
 } from '@jotter/task-filter';
 import { t } from '@/i18n';
 import { getRepository, type VaultRepository, type Vault, type NewTask } from '@/data';
-import { ensureStoragePermission } from '@/data/storagePermission';
 import { armDelay, armReminders, localDateTime } from '@/reminders';
 import { useUiStore } from '@/stores/ui';
 import { columnsFor, isHiddenIn, type Column, type Hidden, type View } from '@/stores/columns';
@@ -298,9 +297,10 @@ export const useAppStore = defineStore('app', () => {
     status.value = 'loading';
     error.value = null;
     try {
-      if (!injected && !(await ensureStoragePermission())) throw new Error('storage');
       repo.value = injected ?? (await getRepository());
-      await afterOpen(await repo.value.open());
+      await afterOpen(await repo.value.open({ backgroundSync: !injected }));
+      // Refresh in the background so startup renders from the cache immediately
+      if (!injected) void refresh().catch(() => undefined);
     } catch (err) {
       error.value = message(err);
       status.value = 'error';
