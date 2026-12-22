@@ -85,6 +85,20 @@ async function submit() {
       <input v-model="name" :class="field" data-testid="vault-name" />
     </label>
     <p v-if="error" class="text-sm text-danger" data-testid="vault-error">{{ error }}</p>
+    <div v-if="busy && app.syncProgress" class="space-y-1.5" data-testid="vault-progress">
+      <div class="h-1.5 w-full overflow-hidden rounded-full bg-line/70">
+        <div
+          class="h-full rounded-full bg-accent transition-all duration-150"
+          :style="{
+            width:
+              app.syncProgress.total > 0 ? `${Math.min(100, Math.round((app.syncProgress.done / app.syncProgress.total) * 100))}%` : '15%',
+          }"
+        />
+      </div>
+      <p class="text-center text-xs text-muted">
+        {{ app.syncProgress.total > 0 ? `${app.syncProgress.done} / ${app.syncProgress.total}` : '…' }}
+      </p>
+    </div>
     <button
       type="submit"
       class="w-full rounded-xl bg-accent px-4 py-3 text-base font-semibold text-accent-ink disabled:opacity-40"

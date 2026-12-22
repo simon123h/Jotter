@@ -48,6 +48,7 @@ export const useAppStore = defineStore('app', () => {
   const repo = shallowRef<VaultRepository | null>(null);
   const status = ref<Status>('loading');
   const error = ref<string | null>(null);
+  const syncProgress = ref<{ done: number; total: number } | null>(null);
 
   const vault = ref<Vault | null>(null);
   const vaults = ref<Vault[]>([]);
@@ -344,10 +345,15 @@ export const useAppStore = defineStore('app', () => {
   async function addVault(input: { name: string; path: string; create?: boolean }) {
     const r = repository();
     const hadVault = vault.value !== null;
-    await r.addVault(input);
-    // The first vault opens by itself; later ones only join the list
-    if (hadVault) vaults.value = await r.listVaults();
-    else await afterOpen(await r.activeVault());
+    syncProgress.value = { done: 0, total: 0 };
+    try {
+      await r.addVault({ ...input, onProgress: (p) => (syncProgress.value = p) });
+      // The first vault opens by itself; later ones only join the list
+      if (hadVault) vaults.value = await r.listVaults();
+      else await afterOpen(await r.activeVault());
+    } finally {
+      syncProgress.value = null;
+    }
   }
 
   async function switchVault(id: string) {
@@ -779,6 +785,7 @@ export const useAppStore = defineStore('app', () => {
   return {
     status,
     error,
+    syncProgress,
     vault,
     vaults,
     needsRelink,

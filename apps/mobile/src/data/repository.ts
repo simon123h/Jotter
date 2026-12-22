@@ -32,6 +32,11 @@ export interface NewTask {
 
 export type TaskUpdate = Partial<Omit<Task, 'id' | 'project_id' | 'created_at' | 'updated_at' | 'extra_frontmatter'>>;
 
+export interface SyncProgress {
+  done: number;
+  total: number;
+}
+
 export interface SyncResult {
   /** Task files read (new or changed since the last scan). */
   read: number;
@@ -109,22 +114,22 @@ export class VaultRepository {
   }
 
   /** Opens the active vault and scans it (or uses the existing cache when `backgroundSync` is true). */
-  async open(options: { backgroundSync?: boolean } = {}): Promise<Vault | null> {
+  async open(options: { backgroundSync?: boolean; onProgress?: (progress: SyncProgress) => void } = {}): Promise<Vault | null> {
     const vault = await this.registry.active();
     this.vault = vault;
     this.db = vault ? this.openDb(`jotter:${vault.id}`) : null;
     if (vault) {
       if (isSafAvailable() && !isSafPath(vault.path)) return vault;
       const hasCache = options.backgroundSync && (await this.db!.projects.count()) > 0;
-      if (!hasCache) await this.sync();
+      if (!hasCache) await this.sync(options.onProgress);
     }
     return vault;
   }
 
-  async addVault(input: { name: string; path: string; create?: boolean }): Promise<Vault> {
+  async addVault(input: { name: string; path: string; create?: boolean; onProgress?: (progress: SyncProgress) => void }): Promise<Vault> {
     const hadActive = this.vault !== null;
-    const vault = await this.registry.add(input);
-    if (!hadActive) await this.open();
+    const vault = await this.registry.add({ name: input.name, path: input.path, create: input.create });
+    if (!hadActive) await this.open({ onProgress: input.onProgress });
     return vault;
   }
 
@@ -193,13 +198,14 @@ export class VaultRepository {
   // ==========================================
 
   /** Brings the cache in line with the files. Only files whose size or modification time changed are read. */
-  async sync(): Promise<SyncResult> {
+  async sync(onProgress?: (progress: SyncProgress) => void): Promise<SyncResult> {
     const { db, vault } = this.current();
     const result: SyncResult = { read: 0, unreadable: [], changed: false };
+    const progress: SyncProgress = { done: 0, total: 0 };
 
     const entries = await this.fs.list(vault.path);
     const projectIds = entries.filter((e) => e.type === 'directory' && !e.name.startsWith('.') && e.name !== 'tasks.db').map((e) => e.name);
-    for (const id of projectIds) await this.syncProject(id, result);
+    for (const id of projectIds) await this.syncProject(id, result, progress, onProgress);
 
     for (const cached of await db.projects.toArray()) {
       if (!projectIds.includes(cached.id)) {
@@ -217,10 +223,13 @@ export class VaultRepository {
     await db.projects.delete(id);
   }
 
-  private async syncProject(id: string, result: SyncResult) {
+  private async syncProject(id: string, result: SyncResult, progress: SyncProgress, onProgress?: (progress: SyncProgress) => void) {
     const { db } = this.current();
     const dir = this.projectDir(id);
     const entries = await this.fs.list(dir);
+    const taskEntries = entries.filter(isTaskFile);
+    progress.total += taskEntries.length;
+    onProgress?.({ ...progress });
 
     // The manifest: a missing one behaves like an empty one and is not written just for reading
     const index = entries.find((e) => e.type === 'file' && e.name === 'index.md');
@@ -235,11 +244,15 @@ export class VaultRepository {
     }
 
     const seen = new Set<string>();
-    for (const entry of entries.filter(isTaskFile)) {
+    for (const entry of taskEntries) {
       const file = entry.name.slice(0, -3);
       seen.add(file);
       const row = await db.tasks.where('[project_id+file]').equals([id, file]).first();
-      if (row && row.size === entry.size && row.mtime === entry.mtime) continue;
+      if (row && row.size === entry.size && row.mtime === entry.mtime) {
+        progress.done++;
+        onProgress?.({ ...progress });
+        continue;
+      }
       try {
         const task = parseTaskMarkdown(await this.fs.readText(`${dir}/${entry.name}`), id, entry.name);
         if (row && row.id !== task.id) await db.tasks.delete([id, row.id]);
@@ -253,6 +266,9 @@ export class VaultRepository {
           await db.tasks.delete([id, row.id]);
           result.changed = true;
         }
+      } finally {
+        progress.done++;
+        onProgress?.({ ...progress });
       }
     }
     const gone = await db.tasks

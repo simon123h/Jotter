@@ -25,6 +25,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -51,6 +52,8 @@ public class SafFsPlugin extends Plugin {
     };
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** Cache of (treeUri + "|" + normalizedRelPath) -> documentId to avoid O(N^2) directory scans on cold sync. */
+    private final ConcurrentHashMap<String, String> docIdCache = new ConcurrentHashMap<>();
 
     @PluginMethod
     public void pickFolder(PluginCall call) {
@@ -129,7 +132,8 @@ public class SafFsPlugin extends Plugin {
             Uri treeUri = requireTreeUri(call);
             String path = call.getString("path", "");
             ContentResolver cr = getContext().getContentResolver();
-            String dirDocId = resolveDocId(cr, treeUri, path);
+            String dirPath = normalizePath(path);
+            String dirDocId = resolveDocId(cr, treeUri, dirPath);
             if (dirDocId == null) {
                 throw new FileNotFoundException("Folder not found: " + path);
             }
@@ -140,12 +144,17 @@ public class SafFsPlugin extends Plugin {
                     throw new IOException("Cannot list folder: " + path);
                 }
                 while (cursor.moveToNext()) {
+                    String docId = cursor.getString(0);
                     String name = cursor.getString(1);
                     String mime = cursor.getString(2);
                     long size = cursor.isNull(3) ? 0L : cursor.getLong(3);
                     long mtime = cursor.isNull(4) ? 0L : cursor.getLong(4);
+                    String safeName = name == null ? "" : name;
+                    if (docId != null && !safeName.isEmpty()) {
+                        docIdCache.put(cacheKey(treeUri, joinPath(dirPath, safeName)), docId);
+                    }
                     JSObject entry = new JSObject();
-                    entry.put("name", name == null ? "" : name);
+                    entry.put("name", safeName);
                     entry.put("type", DocumentsContract.Document.MIME_TYPE_DIR.equals(mime) ? "directory" : "file");
                     entry.put("size", size);
                     entry.put("mtime", mtime);
@@ -170,6 +179,13 @@ public class SafFsPlugin extends Plugin {
             }
             Meta meta = queryMeta(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, docId));
             if (meta == null) {
+                evictCache(treeUri, path);
+                docId = resolveDocId(cr, treeUri, path);
+                if (docId != null) {
+                    meta = queryMeta(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, docId));
+                }
+            }
+            if (meta == null) {
                 throw new FileNotFoundException("Not found: " + path);
             }
             JSObject ret = new JSObject();
@@ -190,8 +206,16 @@ public class SafFsPlugin extends Plugin {
             if (docId == null) {
                 throw new FileNotFoundException("File not found: " + path);
             }
-            Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
-            String data = readStreamUtf8(cr, docUri);
+            String data;
+            try {
+                data = readStreamUtf8(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, docId));
+            } catch (FileNotFoundException stale) {
+                // Retry once in case a cached documentId went stale
+                evictCache(treeUri, path);
+                docId = resolveDocId(cr, treeUri, path);
+                if (docId == null) throw stale;
+                data = readStreamUtf8(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, docId));
+            }
             call.resolve(new JSObject().put("data", data));
         });
     }
@@ -268,7 +292,11 @@ public class SafFsPlugin extends Plugin {
                 if (renamed == null) {
                     throw new IOException("Failed to rename " + from + " to " + to);
                 }
+                srcUri = renamed;
             }
+            evictCache(treeUri, from);
+            evictCache(treeUri, to);
+            docIdCache.put(cacheKey(treeUri, normalizePath(to)), DocumentsContract.getDocumentId(srcUri));
             call.resolve();
         });
     }
@@ -287,6 +315,7 @@ public class SafFsPlugin extends Plugin {
                     // Already gone
                 }
             }
+            evictCache(treeUri, path);
             call.resolve();
         });
     }
@@ -331,6 +360,7 @@ public class SafFsPlugin extends Plugin {
                 Uri renamed = DocumentsContract.renameDocument(cr, docUri, name);
                 if (renamed != null) docUri = renamed;
             }
+            docIdCache.put(cacheKey(treeUri, normalizePath(path)), DocumentsContract.getDocumentId(docUri));
         }
 
         try (OutputStream out = openTruncatedOutput(cr, docUri)) {
@@ -385,10 +415,23 @@ public class SafFsPlugin extends Plugin {
     }
 
     private String resolveDocId(ContentResolver cr, Uri treeUri, String path) {
+        String norm = normalizePath(path);
+        if (norm.isEmpty()) return DocumentsContract.getTreeDocumentId(treeUri);
+        String cached = docIdCache.get(cacheKey(treeUri, norm));
+        if (cached != null) return cached;
+
         String current = DocumentsContract.getTreeDocumentId(treeUri);
-        for (String seg : segments(path)) {
+        String built = "";
+        for (String seg : segments(norm)) {
+            built = joinPath(built, seg);
+            String segCached = docIdCache.get(cacheKey(treeUri, built));
+            if (segCached != null) {
+                current = segCached;
+                continue;
+            }
             current = findChildDocId(cr, treeUri, current, seg);
             if (current == null) return null;
+            docIdCache.put(cacheKey(treeUri, built), current);
         }
         return current;
     }
@@ -410,7 +453,14 @@ public class SafFsPlugin extends Plugin {
 
     private String ensureDir(ContentResolver cr, Uri treeUri, List<String> segs) throws IOException {
         String current = DocumentsContract.getTreeDocumentId(treeUri);
+        String built = "";
         for (String seg : segs) {
+            built = joinPath(built, seg);
+            String cached = docIdCache.get(cacheKey(treeUri, built));
+            if (cached != null) {
+                current = cached;
+                continue;
+            }
             String next = findChildDocId(cr, treeUri, current, seg);
             if (next == null) {
                 Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, current);
@@ -420,6 +470,7 @@ public class SafFsPlugin extends Plugin {
                 }
                 next = DocumentsContract.getDocumentId(created);
             }
+            docIdCache.put(cacheKey(treeUri, built), next);
             current = next;
         }
         return current;
@@ -453,6 +504,31 @@ public class SafFsPlugin extends Plugin {
             }
         }
         return null;
+    }
+
+    private String cacheKey(Uri treeUri, String normalizedPath) {
+        return treeUri.toString() + "|" + normalizedPath;
+    }
+
+    private String normalizePath(String path) {
+        if (path == null || path.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String seg : segments(path)) {
+            if (sb.length() > 0) sb.append('/');
+            sb.append(seg);
+        }
+        return sb.toString();
+    }
+
+    private String joinPath(String parent, String child) {
+        return parent.isEmpty() ? child : parent + "/" + child;
+    }
+
+    private void evictCache(Uri treeUri, String path) {
+        String key = cacheKey(treeUri, normalizePath(path));
+        String prefix = key + "/";
+        docIdCache.remove(key);
+        docIdCache.keySet().removeIf((k) -> k.startsWith(prefix));
     }
 
     private List<String> segments(String path) {
