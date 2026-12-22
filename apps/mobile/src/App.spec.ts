@@ -1429,8 +1429,7 @@ describe('selecting tasks', () => {
     expect(find('selection-count').text()).toBe('2 selected');
     expect(row('Write report').find('[data-testid="task-card"]').attributes('data-selected')).toBe('true');
 
-    // While tasks are selected a tap on a row ticks it instead of opening it
-    await wait(450); // the click that ends a hold is ignored for a moment
+    // While tasks are selected a tap on another row ticks it at once instead of opening it
     await row('Ship release').find('[data-testid="task-card"]').trigger('click');
     await settle();
     expect(find('task-title').exists()).toBe(false);
@@ -1535,7 +1534,6 @@ describe('bulk actions on the selection', () => {
   it('selects instead of finishing when the circle is tapped during a selection', async () => {
     await start(desktopVault);
     await pick('Write report');
-    await wait(450); // the click that ends the long press is over
     await check('Book flights');
 
     expect(file('a')).toContain('status: todo');

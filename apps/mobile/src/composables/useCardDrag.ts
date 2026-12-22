@@ -42,6 +42,7 @@ export function useCardDrag(deps: DragDeps) {
   let pointer = { id: -1, x: 0, y: 0, startX: 0, startY: 0 };
   let pending: { task: Task; el: HTMLElement } | null = null;
   let suppressClickUntil = 0;
+  let suppressedTaskId: string | null = null;
 
   // Once the hold has fired the finger belongs to this code: if it moves, the browser must not turn it into a
   // scroll before the drag has had its first move.
@@ -133,8 +134,11 @@ export function useCardDrag(deps: DragDeps) {
     const held = holding.value;
     const drop = target.value;
     cleanup();
-    // The tap that ends a hold or a drag must not also open a row
-    if (held || task) suppressClickUntil = Date.now() + 400;
+    // The tap that ends a hold or a drag must not also open or untick that row
+    if (held || task) {
+      suppressClickUntil = Date.now() + 400;
+      suppressedTaskId = (held ?? task)!.id;
+    }
     if (held) return;
     if (!task) return;
     if (!drop) return;
@@ -154,6 +158,9 @@ export function useCardDrag(deps: DragDeps) {
   function onPointerDown(e: PointerEvent, task: Task) {
     if (busy.value || (e.pointerType === 'mouse' && e.button !== 0)) return;
     cleanup();
+    // A new press means any trailing click from a previous hold or drag is over
+    suppressClickUntil = 0;
+    suppressedTaskId = null;
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY };
     pending = { task, el: e.currentTarget as HTMLElement };
     window.addEventListener('pointermove', onMove);
@@ -162,8 +169,15 @@ export function useCardDrag(deps: DragDeps) {
     timer = setTimeout(hold, holdConfig.ms);
   }
 
-  /** True right after a hold or a drag ended, so the tap that ends the gesture does not also open the row. */
-  const consumeClick = () => Date.now() < suppressClickUntil;
+  /** True right after a hold or a drag ended on this task, so the click that ends the gesture does not also act on it. */
+  const consumeClick = (taskId: string) => {
+    if (Date.now() < suppressClickUntil && suppressedTaskId === taskId) {
+      suppressClickUntil = 0;
+      suppressedTaskId = null;
+      return true;
+    }
+    return false;
+  };
 
   // The listener has to exist before the finger lands: the browser decides at touch start whether it must wait
   // for the page before scrolling, so one added when the drag begins would come too late and the gesture would

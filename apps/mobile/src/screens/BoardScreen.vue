@@ -53,7 +53,7 @@ const dropIndex = (key: string) => (drag.target.value?.columnKey === key ? drag.
 
 /** A tap opens a task, or ticks it while others are selected. */
 function onTap(task: Task) {
-  if (drag.consumeClick()) return;
+  if (drag.consumeClick(task.id)) return;
   if (app.selectedCount > 0) app.toggleSelected(task.id);
   else ui.open({ type: 'task', id: task.id });
 }
