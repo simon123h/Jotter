@@ -17,7 +17,7 @@ import {
 } from '@jotter/task-filter';
 import { t } from '@/i18n';
 import { getRepository, type VaultRepository, type Vault, type NewTask } from '@/data';
-import { ensureStoragePermission } from '@/data/storagePermission';
+import { isSafAvailable, isSafPath, pickSafFolder } from '@/data/safFs';
 import { armDelay, armReminders, localDateTime } from '@/reminders';
 import { useUiStore } from '@/stores/ui';
 import { columnsFor, isHiddenIn, type Column, type Hidden, type View } from '@/stores/columns';
@@ -48,9 +48,12 @@ export const useAppStore = defineStore('app', () => {
   const repo = shallowRef<VaultRepository | null>(null);
   const status = ref<Status>('loading');
   const error = ref<string | null>(null);
+  const syncProgress = ref<{ done: number; total: number } | null>(null);
 
   const vault = ref<Vault | null>(null);
   const vaults = ref<Vault[]>([]);
+  /** True on Android when the active vault still uses a legacy Documents/ path and needs one-tap SAF folder re-linking. */
+  const needsRelink = computed(() => isSafAvailable() && !!vault.value && !isSafPath(vault.value.path));
   const projects = ref<Project[]>([]);
   const projectId = ref<string | null>(null);
   /** The order of the projects and how they are sorted. These are the vault's settings.json, as on the desktop. */
@@ -280,6 +283,10 @@ export const useAppStore = defineStore('app', () => {
       status.value = 'onboarding';
       return;
     }
+    if (isSafAvailable() && !isSafPath(opened.path)) {
+      status.value = 'ready';
+      return;
+    }
     projects.value = await r.listProjects();
     const remembered = await recallProject(opened.id);
     projectId.value = projects.value.find((p) => p.id === remembered && !p.archived)?.id ?? firstProject();
@@ -298,9 +305,10 @@ export const useAppStore = defineStore('app', () => {
     status.value = 'loading';
     error.value = null;
     try {
-      if (!injected && !(await ensureStoragePermission())) throw new Error('storage');
       repo.value = injected ?? (await getRepository());
-      await afterOpen(await repo.value.open());
+      await afterOpen(await repo.value.open({ backgroundSync: !injected }));
+      // Refresh in the background only when open() used the cache instead of running a full sync
+      if (!injected && !repo.value.lastOpenSynced) void refresh().catch(() => undefined);
     } catch (err) {
       error.value = message(err);
       status.value = 'error';
@@ -315,7 +323,7 @@ export const useAppStore = defineStore('app', () => {
    * redrawn when the scan found something, unless `force` is set (the Rescan button).
    */
   async function refresh(options: { force?: boolean } = {}) {
-    if (status.value !== 'ready' || scanning) return;
+    if (status.value !== 'ready' || needsRelink.value || scanning) return;
     // Also when nothing changed: arming that failed or was cut short is repeated here
     armRemindersSoon();
     scanning = true;
@@ -337,10 +345,15 @@ export const useAppStore = defineStore('app', () => {
   async function addVault(input: { name: string; path: string; create?: boolean }) {
     const r = repository();
     const hadVault = vault.value !== null;
-    await r.addVault(input);
-    // The first vault opens by itself; later ones only join the list
-    if (hadVault) vaults.value = await r.listVaults();
-    else await afterOpen(await r.activeVault());
+    syncProgress.value = { done: 0, total: 0 };
+    try {
+      await r.addVault({ ...input, onProgress: (p) => (syncProgress.value = p) });
+      // The first vault opens by itself; later ones only join the list
+      if (hadVault) vaults.value = await r.listVaults();
+      else await afterOpen(await r.activeVault());
+    } finally {
+      syncProgress.value = null;
+    }
   }
 
   async function switchVault(id: string) {
@@ -353,6 +366,18 @@ export const useAppStore = defineStore('app', () => {
   async function renameVault(id: string, name: string) {
     await repository().renameVault(id, name);
     vaults.value = await repository().listVaults();
+  }
+
+  async function relinkActiveVault() {
+    if (!vault.value) return;
+    const picked = await pickSafFolder(vault.value.path);
+    await repository().relinkVault(vault.value.id, picked.treeUri);
+    syncProgress.value = { done: 0, total: 0 };
+    try {
+      await afterOpen(await repository().open({ backgroundSync: true, onProgress: (p) => (syncProgress.value = p) }));
+    } finally {
+      syncProgress.value = null;
+    }
   }
 
   async function removeVault(id: string) {
@@ -646,19 +671,26 @@ export const useAppStore = defineStore('app', () => {
     await loadProject();
   }
 
+  /** Runs async task operations in small parallel batches to overlap SAF IPC latency. */
+  async function runBatched<T>(items: T[], fn: (item: T) => Promise<void>, batchSize = 4) {
+    for (let i = 0; i < items.length; i += batchSize) {
+      await Promise.all(items.slice(i, i + batchSize).map(fn));
+    }
+  }
+
   /** Puts tasks back where they were. */
   async function restoreMany(placements: Placement[]) {
-    for (const p of placements) {
+    await runBatched(placements, async (p) => {
       const task = taskById(p.id);
       const at = locate(p.id);
       if (p.rolled) {
         await repository().updateTask(at.project, at.id, p.rolled);
-        continue;
+        return;
       }
       if (task && (task.bucket !== p.bucket || task.position !== p.position)) {
         await repository().moveTask(at.project, at.id, p.bucket, p.position);
       }
-    }
+    });
     await loadProject();
   }
 
@@ -667,28 +699,33 @@ export const useAppStore = defineStore('app', () => {
    * it with `restoreFields`.
    */
   async function editMany(ids: string[], changes: (task: Task) => Partial<Task>): Promise<Array<{ id: string; previous: Partial<Task> }>> {
-    const before: Array<{ id: string; previous: Partial<Task> }> = [];
-    for (const id of ids) {
-      const task = taskById(id);
-      if (!task) continue;
-      const updates = changes(task);
-      before.push({ id, previous: Object.fromEntries(Object.keys(updates).map((key) => [key, task[key as keyof Task]])) as Partial<Task> });
+    const work = ids
+      .map((id) => {
+        const task = taskById(id);
+        if (!task) return null;
+        const updates = changes(task);
+        const previous = Object.fromEntries(Object.keys(updates).map((key) => [key, task[key as keyof Task]])) as Partial<Task>;
+        return { id, updates, previous };
+      })
+      .filter((w): w is NonNullable<typeof w> => w !== null);
+    await runBatched(work, async ({ id, updates }) => {
       const at = locate(id);
       await repository().updateTask(at.project, at.id, updates);
-    }
+    });
     await loadProject();
-    return before;
+    return work.map(({ id, previous }) => ({ id, previous }));
   }
 
   async function restoreFields(before: Array<{ id: string; previous: Partial<Task> }>) {
-    for (const { id, previous } of before) {
+    await runBatched(before, async ({ id, previous }) => {
       const at = locate(id);
       await repository().updateTask(at.project, at.id, previous);
-    }
+    });
     await loadProject();
   }
 
   async function moveManyToProject(ids: string[], targetProjectId: string) {
+    // Sequential so each task computes a distinct next position in the target project's bucket
     for (const id of ids) {
       const at = locate(id);
       await repository().moveToProject(at.project, at.id, targetProjectId);
@@ -697,10 +734,10 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function removeMany(ids: string[]) {
-    for (const id of ids) {
+    await runBatched(ids, async (id) => {
       const at = locate(id);
       await repository().deleteTask(at.project, at.id);
-    }
+    });
     await loadProject();
   }
 
@@ -765,8 +802,11 @@ export const useAppStore = defineStore('app', () => {
   return {
     status,
     error,
+    syncProgress,
     vault,
     vaults,
+    needsRelink,
+    relinkActiveVault,
     projects,
     archivedProjects,
     setProjectArchived,

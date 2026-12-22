@@ -300,6 +300,10 @@ export const en = {
   'settings.version': 'Version {version}',
   'error.title': 'Something went wrong',
   'error.storage': 'Jotter needs access to files to read your vault.',
+  'relink.title': 'Reconnect your vault folder',
+  'relink.body':
+    'Jotter now uses Android’s folder picker instead of All files access. Select {path} once to continue with your existing vault.',
+  'relink.action': 'Select folder',
 } as const;
 
 export type MessageKey = keyof typeof en;

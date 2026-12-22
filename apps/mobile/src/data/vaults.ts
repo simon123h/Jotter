@@ -22,12 +22,13 @@ const slug = (text: string, fallback: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || fallback;
 
-/** Vaults are plain folders below the storage root; reject anything that could escape it. */
+/** Vaults are plain folders below the storage root or Android SAF tree URIs; reject anything that could escape the root. */
 export function normalizeVaultPath(path: string): string {
-  const clean = path
-    .trim()
-    .replace(/\\/g, '/')
-    .replace(/^\/+|\/+$/g, '');
+  const trimmed = path.trim();
+  if (trimmed.startsWith('content://')) {
+    return trimmed.replace(/\/+$/, '');
+  }
+  const clean = trimmed.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
   if (!clean) throw new Error('Vault folder cannot be empty');
   if (clean.split('/').some((seg) => seg === '..' || seg === '.' || seg === '')) {
     throw new Error('Vault folder must be a path inside Documents');
@@ -106,6 +107,20 @@ export class VaultRegistry {
     const clean = name.trim();
     if (!clean) throw new Error('Vault name cannot be empty');
     vault.name = clean;
+    await this.save(registry);
+    return vault;
+  }
+
+  /** Updates a vault's folder path in place (keeping its id and cached index intact, e.g. when migrating to SAF). */
+  async relink(id: string, path: string): Promise<Vault> {
+    const registry = await this.load();
+    const vault = registry.vaults.find((v) => v.id === id);
+    if (!vault) throw new Error('Vault not found');
+    const normalized = normalizeVaultPath(path);
+    if (registry.vaults.some((v) => v.id !== id && v.path === normalized)) {
+      throw new Error('A vault for this folder already exists');
+    }
+    vault.path = normalized;
     await this.save(registry);
     return vault;
   }

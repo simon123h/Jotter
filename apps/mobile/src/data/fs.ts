@@ -20,8 +20,8 @@ export interface FsPort {
   stat(path: string): Promise<{ size: number; mtime: number }>;
   exists(path: string): Promise<boolean>;
   readText(path: string): Promise<string>;
-  /** Writes atomically and creates missing parent folders. */
-  writeText(path: string, data: string): Promise<void>;
+  /** Writes atomically and creates missing parent folders. Implementations may return the new file stamp. */
+  writeText(path: string, data: string): Promise<void | { size: number; mtime: number }>;
   /** Same as writeText for binary data given as base64. */
   writeBase64(path: string, data: string): Promise<void>;
   /** Moves a file or a folder. Missing parent folders of the target are created. */

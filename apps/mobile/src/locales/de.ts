@@ -304,4 +304,8 @@ export const de: Record<MessageKey, string> = {
   'settings.version': 'Version {version}',
   'error.title': 'Etwas ist schiefgelaufen',
   'error.storage': 'Jotter braucht Zugriff auf Dateien, um deinen Vault zu lesen.',
+  'relink.title': 'Vault-Ordner neu verbinden',
+  'relink.body':
+    'Jotter nutzt jetzt die Android-Ordnerauswahl statt Vollzugriff auf alle Dateien. Wähle {path} einmalig aus, um deinen Vault weiterzunutzen.',
+  'relink.action': 'Ordner auswählen',
 };

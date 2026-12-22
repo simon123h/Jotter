@@ -307,4 +307,8 @@ export const fr: Record<MessageKey, string> = {
   'settings.version': 'Version {version}',
   'error.title': 'Une erreur est survenue',
   'error.storage': 'Jotter a besoin d’accéder aux fichiers pour lire votre coffre.',
+  'relink.title': 'Reconnecter le dossier du coffre',
+  'relink.body':
+    'Jotter utilise désormais le sélecteur de dossiers Android au lieu de l’accès à tous les fichiers. Sélectionnez {path} une fois pour continuer.',
+  'relink.action': 'Sélectionner le dossier',
 };

@@ -422,3 +422,61 @@ describe('attachments', () => {
     expect(fs.files.has('Jotter/work/attachments/a/a.png')).toBe(false);
   });
 });
+
+describe('SAF performance and concurrency guards', () => {
+  beforeEach(async () => {
+    seedDesktopVault(fs);
+    await repo.addVault({ name: 'Jotter', path: 'Jotter' });
+  });
+
+  it('assigns distinct slugs to concurrent createTask calls with the same title', async () => {
+    const [first, second] = await Promise.all([
+      repo.createTask('work', { title: 'Buy milk', bucket: 'todo' }),
+      repo.createTask('work', { title: 'Buy milk', bucket: 'todo' }),
+    ]);
+
+    expect(first.id).not.toBe(second.id);
+    expect(fs.files.has(`Jotter/work/${first.id}.md`)).toBe(true);
+    expect(fs.files.has(`Jotter/work/${second.id}.md`)).toBe(true);
+  });
+
+  it('tracks lastOpenSynced and skips blocking sync when backgroundSync has a warm cache', async () => {
+    const syncSpy = vi.spyOn(repo, 'sync');
+
+    await repo.open({ backgroundSync: true });
+    expect(repo.lastOpenSynced).toBe(false);
+    expect(syncSpy).not.toHaveBeenCalled();
+
+    const freshKv = new MemoryKeyValue();
+    const freshRegistry = new VaultRegistry(fs, freshKv);
+    await freshRegistry.add({ name: 'Jotter', path: 'Jotter' });
+    const freshRepo = new VaultRepository(fs, freshRegistry, (name) => new VaultDb(`fresh-${++counter}:${name}`));
+    const freshSyncSpy = vi.spyOn(freshRepo, 'sync');
+    await freshRepo.open({ backgroundSync: true });
+    expect(freshRepo.lastOpenSynced).toBe(true);
+    expect(freshSyncSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips removeDir on deleteTask when a task has no attachments, and calls it when it does', async () => {
+    const removeDirSpy = vi.spyOn(fs, 'removeDir');
+
+    await repo.deleteTask('work', 'a');
+    expect(removeDirSpy).not.toHaveBeenCalled();
+
+    await repo.addAttachment('work', 'b', new File(['hi'], 'note.txt'));
+    await repo.deleteTask('work', 'b');
+    expect(removeDirSpy).toHaveBeenCalledWith('Jotter/work/attachments/b');
+  });
+
+  it('uses the stamp returned by writeText instead of calling fs.stat', async () => {
+    const realWrite = fs.writeText.bind(fs);
+    const statSpy = vi.spyOn(fs, 'stat');
+    vi.spyOn(fs, 'writeText').mockImplementation((async (path: string, data: string) => {
+      await realWrite(path, data);
+      return { size: data.length, mtime: 123456 };
+    }) as unknown as typeof fs.writeText);
+
+    await repo.updateTask('work', 'a', { title: 'Updated report' });
+    expect(statSpy).not.toHaveBeenCalled();
+  });
+});

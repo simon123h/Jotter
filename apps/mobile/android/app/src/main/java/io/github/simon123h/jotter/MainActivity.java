@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(StoragePermissionPlugin.class);
+        registerPlugin(SafFsPlugin.class);
         setIntent(asLink(getIntent()));
         super.onCreate(savedInstanceState);
     }

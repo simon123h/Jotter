@@ -25,7 +25,6 @@ import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
 import { useAutoRefresh } from '@/composables/useAutoRefresh';
-import { hasStoragePermission } from '@/data/storagePermission';
 import { runShortcut, openReminder } from '@/shortcuts';
 import { notifications } from '@/reminders';
 
@@ -34,6 +33,17 @@ const ui = useUiStore();
 
 const { scanNow } = useAutoRefresh();
 const listeners: Array<{ remove: () => Promise<void> }> = [];
+const relinkError = ref('');
+
+async function relink() {
+  relinkError.value = '';
+  try {
+    await app.relinkActiveVault();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg !== 'cancelled') relinkError.value = msg;
+  }
+}
 
 onMounted(async () => {
   try {
@@ -45,17 +55,10 @@ onMounted(async () => {
         else if (!canGoBack) void CapApp.exitApp();
       })
     );
-    // Coming back to the app: retry setup after granting file access, or pick up changes a sync tool made meanwhile
+    // Coming back to the app: pick up changes a sync tool made meanwhile
     listeners.push(
       await CapApp.addListener('appStateChange', ({ isActive }) => {
-        if (!isActive) return;
-        if (app.status === 'error' && app.error === 'storage') {
-          void hasStoragePermission().then((granted) => {
-            if (granted && app.status === 'error' && app.error === 'storage') void app.init();
-          });
-          return;
-        }
-        void scanNow();
+        if (isActive) void scanNow();
       })
     );
     // Launcher shortcuts: a link while the app runs, or the one that started it
@@ -123,6 +126,38 @@ function onToastPointerUp(e: PointerEvent) {
   </main>
 
   <OnboardingScreen v-else-if="app.status === 'onboarding'" />
+
+  <main
+    v-else-if="app.needsRelink"
+    class="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
+    data-testid="relink"
+  >
+    <h1 class="text-lg font-semibold">{{ t('relink.title') }}</h1>
+    <p class="text-sm leading-relaxed text-muted">{{ t('relink.body', { path: `Documents/${app.vault?.path ?? ''}` }) }}</p>
+    <p v-if="relinkError" class="text-sm text-danger">{{ relinkError }}</p>
+    <div v-if="app.syncProgress" class="w-full space-y-1.5" data-testid="relink-progress">
+      <div class="h-1.5 w-full overflow-hidden rounded-full bg-line/70">
+        <div
+          class="h-full rounded-full bg-accent transition-all duration-150"
+          :style="{
+            width:
+              app.syncProgress.total > 0 ? `${Math.min(100, Math.round((app.syncProgress.done / app.syncProgress.total) * 100))}%` : '15%',
+          }"
+        />
+      </div>
+      <p class="text-center text-xs text-muted">
+        {{ app.syncProgress.total > 0 ? `${app.syncProgress.done} / ${app.syncProgress.total}` : '…' }}
+      </p>
+    </div>
+    <button
+      class="rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink disabled:opacity-40"
+      :disabled="!!app.syncProgress"
+      data-testid="relink-button"
+      @click="relink"
+    >
+      {{ t('relink.action') }}
+    </button>
+  </main>
 
   <template v-else>
     <BoardScreen />
