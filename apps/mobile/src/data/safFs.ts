@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { FsEntry, FsPort } from './fs';
 
 export interface SafFsPluginInterface {
-  pickFolder(): Promise<{ treeUri: string; name: string }>;
+  pickFolder(options?: { initialPath?: string }): Promise<{ treeUri: string; name: string }>;
   hasTreePermission(options: { treeUri: string }): Promise<{ granted: boolean }>;
   list(options: { treeUri: string; path: string }): Promise<{ files: FsEntry[] }>;
   stat(options: { treeUri: string; path: string }): Promise<{ size: number; mtime: number; type: 'file' | 'directory' }>;
@@ -40,8 +40,8 @@ export function splitSafPath(fullPath: string): { treeUri: string; path: string 
 }
 
 /** Opens the Android system folder picker and persists read/write access to the chosen folder. */
-export function pickSafFolder(): Promise<{ treeUri: string; name: string }> {
-  return SafFsPlugin.pickFolder();
+export function pickSafFolder(initialPath?: string): Promise<{ treeUri: string; name: string }> {
+  return SafFsPlugin.pickFolder(initialPath ? { initialPath } : undefined);
 }
 
 /** Storage Access Framework implementation of FsPort backed by DocumentsContract cursors. */

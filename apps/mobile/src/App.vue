@@ -34,6 +34,17 @@ const ui = useUiStore();
 
 const { scanNow } = useAutoRefresh();
 const listeners: Array<{ remove: () => Promise<void> }> = [];
+const relinkError = ref('');
+
+async function relink() {
+  relinkError.value = '';
+  try {
+    await app.relinkActiveVault();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg !== 'cancelled') relinkError.value = msg;
+  }
+}
 
 onMounted(async () => {
   try {
@@ -123,6 +134,19 @@ function onToastPointerUp(e: PointerEvent) {
   </main>
 
   <OnboardingScreen v-else-if="app.status === 'onboarding'" />
+
+  <main
+    v-else-if="app.needsRelink"
+    class="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
+    data-testid="relink"
+  >
+    <h1 class="text-lg font-semibold">{{ t('relink.title') }}</h1>
+    <p class="text-sm leading-relaxed text-muted">{{ t('relink.body', { path: `Documents/${app.vault?.path ?? ''}` }) }}</p>
+    <p v-if="relinkError" class="text-sm text-danger">{{ relinkError }}</p>
+    <button class="rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink" data-testid="relink-button" @click="relink">
+      {{ t('relink.action') }}
+    </button>
+  </main>
 
   <template v-else>
     <BoardScreen />

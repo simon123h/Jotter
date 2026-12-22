@@ -303,4 +303,8 @@ export const es: Record<MessageKey, string> = {
   'settings.version': 'Versión {version}',
   'error.title': 'Algo salió mal',
   'error.storage': 'Jotter necesita acceso a los archivos para leer tu almacén.',
+  'relink.title': 'Reconectar la carpeta del almacén',
+  'relink.body':
+    'Jotter ahora usa el selector de carpetas de Android en lugar del acceso a todos los archivos. Selecciona {path} una vez para continuar.',
+  'relink.action': 'Seleccionar carpeta',
 };

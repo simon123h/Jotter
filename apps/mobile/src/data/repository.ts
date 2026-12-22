@@ -14,6 +14,7 @@ import {
 import { compareTitles, filterTasks, type TaskFilter } from '@jotter/task-filter';
 import { VaultDb, type CachedTask } from './db';
 import type { FsPort } from './fs';
+import { isSafAvailable, isSafPath } from './safFs';
 import { isoDay } from '@jotter/task-filter';
 import { VaultRegistry, type Vault } from './vaults';
 
@@ -113,6 +114,7 @@ export class VaultRepository {
     this.vault = vault;
     this.db = vault ? this.openDb(`jotter:${vault.id}`) : null;
     if (vault) {
+      if (isSafAvailable() && !isSafPath(vault.path)) return vault;
       const hasCache = options.backgroundSync && (await this.db!.projects.count()) > 0;
       if (!hasCache) await this.sync();
     }
@@ -128,6 +130,10 @@ export class VaultRepository {
 
   renameVault(id: string, name: string): Promise<Vault> {
     return this.registry.rename(id, name);
+  }
+
+  relinkVault(id: string, path: string): Promise<Vault> {
+    return this.registry.relink(id, path);
   }
 
   async switchVault(id: string): Promise<Vault> {

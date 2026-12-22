@@ -17,6 +17,7 @@ import {
 } from '@jotter/task-filter';
 import { t } from '@/i18n';
 import { getRepository, type VaultRepository, type Vault, type NewTask } from '@/data';
+import { isSafAvailable, isSafPath, pickSafFolder } from '@/data/safFs';
 import { armDelay, armReminders, localDateTime } from '@/reminders';
 import { useUiStore } from '@/stores/ui';
 import { columnsFor, isHiddenIn, type Column, type Hidden, type View } from '@/stores/columns';
@@ -50,6 +51,8 @@ export const useAppStore = defineStore('app', () => {
 
   const vault = ref<Vault | null>(null);
   const vaults = ref<Vault[]>([]);
+  /** True on Android when the active vault still uses a legacy Documents/ path and needs one-tap SAF folder re-linking. */
+  const needsRelink = computed(() => isSafAvailable() && !!vault.value && !isSafPath(vault.value.path));
   const projects = ref<Project[]>([]);
   const projectId = ref<string | null>(null);
   /** The order of the projects and how they are sorted. These are the vault's settings.json, as on the desktop. */
@@ -279,6 +282,10 @@ export const useAppStore = defineStore('app', () => {
       status.value = 'onboarding';
       return;
     }
+    if (isSafAvailable() && !isSafPath(opened.path)) {
+      status.value = 'ready';
+      return;
+    }
     projects.value = await r.listProjects();
     const remembered = await recallProject(opened.id);
     projectId.value = projects.value.find((p) => p.id === remembered && !p.archived)?.id ?? firstProject();
@@ -315,7 +322,7 @@ export const useAppStore = defineStore('app', () => {
    * redrawn when the scan found something, unless `force` is set (the Rescan button).
    */
   async function refresh(options: { force?: boolean } = {}) {
-    if (status.value !== 'ready' || scanning) return;
+    if (status.value !== 'ready' || needsRelink.value || scanning) return;
     // Also when nothing changed: arming that failed or was cut short is repeated here
     armRemindersSoon();
     scanning = true;
@@ -353,6 +360,13 @@ export const useAppStore = defineStore('app', () => {
   async function renameVault(id: string, name: string) {
     await repository().renameVault(id, name);
     vaults.value = await repository().listVaults();
+  }
+
+  async function relinkActiveVault() {
+    if (!vault.value) return;
+    const picked = await pickSafFolder(vault.value.path);
+    await repository().relinkVault(vault.value.id, picked.treeUri);
+    await afterOpen(await repository().open());
   }
 
   async function removeVault(id: string) {
@@ -767,6 +781,8 @@ export const useAppStore = defineStore('app', () => {
     error,
     vault,
     vaults,
+    needsRelink,
+    relinkActiveVault,
     projects,
     archivedProjects,
     setProjectArchived,

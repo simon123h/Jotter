@@ -111,6 +111,20 @@ export class VaultRegistry {
     return vault;
   }
 
+  /** Updates a vault's folder path in place (keeping its id and cached index intact, e.g. when migrating to SAF). */
+  async relink(id: string, path: string): Promise<Vault> {
+    const registry = await this.load();
+    const vault = registry.vaults.find((v) => v.id === id);
+    if (!vault) throw new Error('Vault not found');
+    const normalized = normalizeVaultPath(path);
+    if (registry.vaults.some((v) => v.id !== id && v.path === normalized)) {
+      throw new Error('A vault for this folder already exists');
+    }
+    vault.path = normalized;
+    await this.save(registry);
+    return vault;
+  }
+
   async activate(id: string): Promise<Vault> {
     const registry = await this.load();
     const vault = registry.vaults.find((v) => v.id === id);

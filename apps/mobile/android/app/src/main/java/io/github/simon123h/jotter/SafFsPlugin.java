@@ -5,6 +5,7 @@ import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.util.Base64;
@@ -60,6 +61,13 @@ public class SafFsPlugin extends Plugin {
                 Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
                 Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         );
+        String initialPath = call.getString("initialPath");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && initialPath != null && !initialPath.trim().isEmpty()) {
+            String clean = initialPath.trim().replaceAll("^/+|/+$", "");
+            String docId = "primary:Documents/" + clean;
+            Uri initialUri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", docId);
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri);
+        }
         startActivityForResult(call, intent, "handlePickFolderResult");
     }
 
