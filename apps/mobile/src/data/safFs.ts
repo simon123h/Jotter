@@ -7,7 +7,7 @@ export interface SafFsPluginInterface {
   list(options: { treeUri: string; path: string }): Promise<{ files: FsEntry[] }>;
   stat(options: { treeUri: string; path: string }): Promise<{ size: number; mtime: number; type: 'file' | 'directory' }>;
   readText(options: { treeUri: string; path: string }): Promise<{ data: string }>;
-  writeText(options: { treeUri: string; path: string; data: string }): Promise<void>;
+  writeText(options: { treeUri: string; path: string; data: string }): Promise<{ size: number; mtime: number } | void>;
   writeBase64(options: { treeUri: string; path: string; data: string }): Promise<void>;
   rename(options: { treeUri: string; from: string; to: string }): Promise<void>;
   remove(options: { treeUri: string; path: string }): Promise<void>;
@@ -73,9 +73,12 @@ export class SafFs implements FsPort {
     return data;
   }
 
-  async writeText(fullPath: string, data: string): Promise<void> {
+  async writeText(fullPath: string, data: string): Promise<void | { size: number; mtime: number }> {
     const { treeUri, path } = splitSafPath(fullPath);
-    await SafFsPlugin.writeText({ treeUri, path, data });
+    const res = await SafFsPlugin.writeText({ treeUri, path, data });
+    if (res && typeof res.size === 'number' && typeof res.mtime === 'number') {
+      return { size: res.size, mtime: res.mtime };
+    }
   }
 
   async writeBase64(fullPath: string, data: string): Promise<void> {

@@ -25,7 +25,6 @@ import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
 import { useAutoRefresh } from '@/composables/useAutoRefresh';
-import { hasStoragePermission } from '@/data/storagePermission';
 import { runShortcut, openReminder } from '@/shortcuts';
 import { notifications } from '@/reminders';
 
@@ -56,17 +55,10 @@ onMounted(async () => {
         else if (!canGoBack) void CapApp.exitApp();
       })
     );
-    // Coming back to the app: retry setup after granting file access, or pick up changes a sync tool made meanwhile
+    // Coming back to the app: pick up changes a sync tool made meanwhile
     listeners.push(
       await CapApp.addListener('appStateChange', ({ isActive }) => {
-        if (!isActive) return;
-        if (app.status === 'error' && app.error === 'storage') {
-          void hasStoragePermission().then((granted) => {
-            if (granted && app.status === 'error' && app.error === 'storage') void app.init();
-          });
-          return;
-        }
-        void scanNow();
+        if (isActive) void scanNow();
       })
     );
     // Launcher shortcuts: a link while the app runs, or the one that started it

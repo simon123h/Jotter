@@ -1,6 +1,6 @@
 # ADR 0025: Android Vaults Stay Inside Documents
 
-- **Status**: Accepted
+- **Status**: Superseded by [ADR 0027](./0027-android-saf.md)
 - **Date**: 2026-12-13
 - **Related**: [ADR 0017](./0017-mobile-app.md), issue #206
 

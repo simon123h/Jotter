@@ -523,7 +523,10 @@ export class VaultRepository {
   async deleteTask(projectId: string, id: string): Promise<void> {
     const row = await this.row(projectId, id);
     await this.fs.remove(`${this.projectDir(projectId)}/${row.file}.md`);
-    await this.fs.removeDir(`${this.projectDir(projectId)}/attachments/${id}`);
+    // Skip folder scan when the task has no attachments
+    if (row.attachments?.length) {
+      await this.fs.removeDir(`${this.projectDir(projectId)}/attachments/${id}`);
+    }
     await this.current().db.tasks.delete([projectId, id]);
   }
 
@@ -571,9 +574,10 @@ export class VaultRepository {
   private async writeTask(task: Task, file: string) {
     const { db } = this.current();
     const path = `${this.projectDir(task.project_id)}/${file}.md`;
-    await this.fs.writeText(path, dumpTaskMarkdown(task));
+    const written = await this.fs.writeText(path, dumpTaskMarkdown(task));
     // What is written is in the new form: the file is no longer one that the scan must read again
-    await db.tasks.put({ ...task, file, ...(await this.stamp(path)) });
+    const stamp = written ?? (await this.stamp(path));
+    await db.tasks.put({ ...task, file, ...stamp });
   }
 
   /**

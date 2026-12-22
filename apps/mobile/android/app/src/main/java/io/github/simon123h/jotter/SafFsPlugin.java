@@ -232,8 +232,14 @@ public class SafFsPlugin extends Plugin {
             Uri treeUri = requireTreeUri(call);
             String path = call.getString("path", "");
             String data = call.getString("data", "");
-            writeBytes(treeUri, path, data.getBytes(StandardCharsets.UTF_8));
-            call.resolve();
+            Uri docUri = writeBytes(treeUri, path, data.getBytes(StandardCharsets.UTF_8));
+            Meta meta = queryMeta(getContext().getContentResolver(), docUri);
+            JSObject ret = new JSObject();
+            if (meta != null) {
+                ret.put("size", meta.size);
+                ret.put("mtime", meta.mtime);
+            }
+            call.resolve(ret);
         });
     }
 
@@ -342,7 +348,7 @@ public class SafFsPlugin extends Plugin {
         });
     }
 
-    private void writeBytes(Uri treeUri, String path, byte[] bytes) throws IOException {
+    private Uri writeBytes(Uri treeUri, String path, byte[] bytes) throws IOException {
         ContentResolver cr = getContext().getContentResolver();
         List<String> segs = segments(path);
         if (segs.isEmpty()) {
@@ -352,9 +358,10 @@ public class SafFsPlugin extends Plugin {
         String key = cacheKey(treeUri, norm);
         String cachedDocId = docIdCache.get(key);
         if (cachedDocId != null) {
+            Uri cachedUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, cachedDocId);
             try {
-                writeToUri(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, cachedDocId), path, bytes);
-                return;
+                writeToUri(cr, cachedUri, path, bytes);
+                return cachedUri;
             } catch (FileNotFoundException stale) {
                 // Cached documentId is gone (e.g. replaced externally): evict and fall through to resolve/create
                 docIdCache.remove(key);
@@ -383,6 +390,7 @@ public class SafFsPlugin extends Plugin {
             docIdCache.put(key, DocumentsContract.getDocumentId(docUri));
         }
         writeToUri(cr, docUri, path, bytes);
+        return docUri;
     }
 
     private void writeToUri(ContentResolver cr, Uri docUri, String path, byte[] bytes) throws IOException {

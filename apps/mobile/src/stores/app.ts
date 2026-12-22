@@ -666,19 +666,26 @@ export const useAppStore = defineStore('app', () => {
     await loadProject();
   }
 
+  /** Runs async task operations in small parallel batches to overlap SAF IPC latency. */
+  async function runBatched<T>(items: T[], fn: (item: T) => Promise<void>, batchSize = 4) {
+    for (let i = 0; i < items.length; i += batchSize) {
+      await Promise.all(items.slice(i, i + batchSize).map(fn));
+    }
+  }
+
   /** Puts tasks back where they were. */
   async function restoreMany(placements: Placement[]) {
-    for (const p of placements) {
+    await runBatched(placements, async (p) => {
       const task = taskById(p.id);
       const at = locate(p.id);
       if (p.rolled) {
         await repository().updateTask(at.project, at.id, p.rolled);
-        continue;
+        return;
       }
       if (task && (task.bucket !== p.bucket || task.position !== p.position)) {
         await repository().moveTask(at.project, at.id, p.bucket, p.position);
       }
-    }
+    });
     await loadProject();
   }
 
@@ -687,40 +694,44 @@ export const useAppStore = defineStore('app', () => {
    * it with `restoreFields`.
    */
   async function editMany(ids: string[], changes: (task: Task) => Partial<Task>): Promise<Array<{ id: string; previous: Partial<Task> }>> {
-    const before: Array<{ id: string; previous: Partial<Task> }> = [];
-    for (const id of ids) {
-      const task = taskById(id);
-      if (!task) continue;
-      const updates = changes(task);
-      before.push({ id, previous: Object.fromEntries(Object.keys(updates).map((key) => [key, task[key as keyof Task]])) as Partial<Task> });
+    const work = ids
+      .map((id) => {
+        const task = taskById(id);
+        if (!task) return null;
+        const updates = changes(task);
+        const previous = Object.fromEntries(Object.keys(updates).map((key) => [key, task[key as keyof Task]])) as Partial<Task>;
+        return { id, updates, previous };
+      })
+      .filter((w): w is NonNullable<typeof w> => w !== null);
+    await runBatched(work, async ({ id, updates }) => {
       const at = locate(id);
       await repository().updateTask(at.project, at.id, updates);
-    }
+    });
     await loadProject();
-    return before;
+    return work.map(({ id, previous }) => ({ id, previous }));
   }
 
   async function restoreFields(before: Array<{ id: string; previous: Partial<Task> }>) {
-    for (const { id, previous } of before) {
+    await runBatched(before, async ({ id, previous }) => {
       const at = locate(id);
       await repository().updateTask(at.project, at.id, previous);
-    }
+    });
     await loadProject();
   }
 
   async function moveManyToProject(ids: string[], targetProjectId: string) {
-    for (const id of ids) {
+    await runBatched(ids, async (id) => {
       const at = locate(id);
       await repository().moveToProject(at.project, at.id, targetProjectId);
-    }
+    });
     await loadProject();
   }
 
   async function removeMany(ids: string[]) {
-    for (const id of ids) {
+    await runBatched(ids, async (id) => {
       const at = locate(id);
       await repository().deleteTask(at.project, at.id);
-    }
+    });
     await loadProject();
   }
 
