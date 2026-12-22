@@ -84,6 +84,10 @@ export class VaultRepository {
   private readonly fs: FsPort;
   private readonly registry: VaultRegistry;
   private readonly openDb: (name: string) => VaultDb;
+  /** True when the most recent `open()` ran a full `sync()`, so callers avoid an immediate duplicate sync. */
+  lastOpenSynced = false;
+  /** Slugs reserved by in-flight `createTask()` calls so rapid optimistic quick-adds never collide. */
+  private readonly pendingTaskNames = new Set<string>();
 
   constructor(fs: FsPort, registry: VaultRegistry, openDb: (name: string) => VaultDb = (name) => new VaultDb(name)) {
     this.fs = fs;
@@ -118,10 +122,14 @@ export class VaultRepository {
     const vault = await this.registry.active();
     this.vault = vault;
     this.db = vault ? this.openDb(`jotter:${vault.id}`) : null;
+    this.lastOpenSynced = false;
     if (vault) {
       if (isSafAvailable() && !isSafPath(vault.path)) return vault;
       const hasCache = options.backgroundSync && (await this.db!.projects.count()) > 0;
-      if (!hasCache) await this.sync(options.onProgress);
+      if (!hasCache) {
+        await this.sync(options.onProgress);
+        this.lastOpenSynced = true;
+      }
     }
     return vault;
   }
@@ -462,7 +470,7 @@ export class VaultRepository {
   private async newTaskName(title: string): Promise<string> {
     const { db } = this.current();
     const known = new Set((await db.tasks.toArray()).map((t) => t.id.toLowerCase()));
-    return uniqueTaskName(taskSlug(title), async (name) => known.has(name));
+    return uniqueTaskName(taskSlug(title), async (name) => known.has(name) || this.pendingTaskNames.has(name));
   }
 
   async createTask(projectId: string, input: NewTask): Promise<Task> {
@@ -480,6 +488,7 @@ export class VaultRepository {
       .toArray();
     const now = new Date().toISOString();
     const id = await this.newTaskName(title);
+    this.pendingTaskNames.add(id.toLowerCase());
 
     const task: Task = {
       id,
@@ -498,8 +507,12 @@ export class VaultRepository {
       updated_at: now,
       extra_frontmatter: {},
     };
-    await this.writeTask(task, id);
-    return task;
+    try {
+      await this.writeTask(task, id);
+      return task;
+    } finally {
+      this.pendingTaskNames.delete(id.toLowerCase());
+    }
   }
 
   async updateTask(projectId: string, id: string, updates: TaskUpdate): Promise<Task> {

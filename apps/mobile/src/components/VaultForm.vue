@@ -31,6 +31,7 @@ async function chooseFolder() {
 }
 
 async function submit() {
+  if (useSaf && !path.value.trim()) return;
   error.value = '';
   busy.value = true;
   try {

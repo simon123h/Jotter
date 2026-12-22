@@ -135,7 +135,26 @@ function onToastPointerUp(e: PointerEvent) {
     <h1 class="text-lg font-semibold">{{ t('relink.title') }}</h1>
     <p class="text-sm leading-relaxed text-muted">{{ t('relink.body', { path: `Documents/${app.vault?.path ?? ''}` }) }}</p>
     <p v-if="relinkError" class="text-sm text-danger">{{ relinkError }}</p>
-    <button class="rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink" data-testid="relink-button" @click="relink">
+    <div v-if="app.syncProgress" class="w-full space-y-1.5" data-testid="relink-progress">
+      <div class="h-1.5 w-full overflow-hidden rounded-full bg-line/70">
+        <div
+          class="h-full rounded-full bg-accent transition-all duration-150"
+          :style="{
+            width:
+              app.syncProgress.total > 0 ? `${Math.min(100, Math.round((app.syncProgress.done / app.syncProgress.total) * 100))}%` : '15%',
+          }"
+        />
+      </div>
+      <p class="text-center text-xs text-muted">
+        {{ app.syncProgress.total > 0 ? `${app.syncProgress.done} / ${app.syncProgress.total}` : '…' }}
+      </p>
+    </div>
+    <button
+      class="rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink disabled:opacity-40"
+      :disabled="!!app.syncProgress"
+      data-testid="relink-button"
+      @click="relink"
+    >
       {{ t('relink.action') }}
     </button>
   </main>

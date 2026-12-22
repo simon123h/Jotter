@@ -31,4 +31,6 @@ To keep SAF performance practical for one-file-per-task vaults:
 - Jotter's own `AndroidManifest.xml` requires zero storage permissions.
 - Users can pick any vault folder on internal storage or SD cards (closes #206).
 - Warm startups render immediately from IndexedDB; cold initial scans of large vaults take longer than raw `java.io.File` access but show progress (`done / total`).
-- We own and maintain `SafFsPlugin.java` (~400 lines) for Android SAF access.
+- **Write atomicity trade-off (relative to [ADR 0009](./0009-cross-platform-atomic-writes.md)):** Because SAF does not guarantee POSIX atomic rename-over-existing across providers, `SafFsPlugin.writeBytes()` writes directly into the existing document using `openOutputStream(docUri, "wt")` (with `rw` + `truncate(0)` fallback). A process kill or full disk mid-write could truncate a file. Overwrite renames in `SafFsPlugin.rename()` copy into the destination before deleting the source so a failed rename never deletes the destination.
+- **In-app attachment previews:** `SafFs.fileUrl()` returns `''` because `content://` URIs are not directly convertible via `Capacitor.convertFileSrc`.
+- We own and maintain `SafFsPlugin.java` (~600 lines) for Android SAF access.

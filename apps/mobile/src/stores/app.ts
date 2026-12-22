@@ -307,8 +307,8 @@ export const useAppStore = defineStore('app', () => {
     try {
       repo.value = injected ?? (await getRepository());
       await afterOpen(await repo.value.open({ backgroundSync: !injected }));
-      // Refresh in the background so startup renders from the cache immediately
-      if (!injected) void refresh().catch(() => undefined);
+      // Refresh in the background only when open() used the cache instead of running a full sync
+      if (!injected && !repo.value.lastOpenSynced) void refresh().catch(() => undefined);
     } catch (err) {
       error.value = message(err);
       status.value = 'error';
@@ -372,7 +372,12 @@ export const useAppStore = defineStore('app', () => {
     if (!vault.value) return;
     const picked = await pickSafFolder(vault.value.path);
     await repository().relinkVault(vault.value.id, picked.treeUri);
-    await afterOpen(await repository().open());
+    syncProgress.value = { done: 0, total: 0 };
+    try {
+      await afterOpen(await repository().open({ backgroundSync: true, onProgress: (p) => (syncProgress.value = p) }));
+    } finally {
+      syncProgress.value = null;
+    }
   }
 
   async function removeVault(id: string) {
@@ -720,10 +725,11 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function moveManyToProject(ids: string[], targetProjectId: string) {
-    await runBatched(ids, async (id) => {
+    // Sequential so each task computes a distinct next position in the target project's bucket
+    for (const id of ids) {
       const at = locate(id);
       await repository().moveToProject(at.project, at.id, targetProjectId);
-    });
+    }
     await loadProject();
   }
 

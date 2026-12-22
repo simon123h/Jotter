@@ -277,14 +277,22 @@ public class SafFsPlugin extends Plugin {
             String dstParentDocId = resolveParentDocId(cr, treeUri, toSegs, true);
             String dstName = toSegs.get(toSegs.size() - 1);
 
-            // Remove an existing file at destination so rename/move behaves like overwrite
+            // Remove an existing file at destination only via overwrite-after-copy so data is never lost on failure
             String existingDst = findChildDocId(cr, treeUri, dstParentDocId, dstName);
             if (existingDst != null && !existingDst.equals(srcDocId)) {
+                Uri srcUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcDocId);
+                Uri dstUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, existingDst);
+                byte[] bytes = readStreamBytes(cr, srcUri);
+                writeToUri(cr, dstUri, to, bytes);
                 try {
-                    DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, existingDst));
-                } catch (Exception ignored) {
-                    // Best-effort overwrite
+                    DocumentsContract.deleteDocument(cr, srcUri);
+                } catch (FileNotFoundException ignored) {
+                    // Already gone
                 }
+                evictCache(treeUri, from);
+                docIdCache.put(cacheKey(treeUri, normalizePath(to)), existingDst);
+                call.resolve();
+                return;
             }
 
             Uri srcUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcDocId);
@@ -406,8 +414,9 @@ public class SafFsPlugin extends Plugin {
     private OutputStream openTruncatedOutput(ContentResolver cr, Uri docUri) throws IOException {
         try {
             return cr.openOutputStream(docUri, "wt");
-        } catch (IllegalArgumentException | FileNotFoundException e) {
-            // Fallback for providers that don't support "wt": open rw and truncate to avoid trailing bytes
+        } catch (IllegalArgumentException | UnsupportedOperationException e) {
+            // Fallback for providers that don't support "wt": open rw and truncate to avoid trailing bytes.
+            // Intentionally let FileNotFoundException propagate so callers can evict stale docIdCache entries.
             ParcelFileDescriptor pfd = cr.openFileDescriptor(docUri, "rw");
             if (pfd != null) {
                 try {
@@ -422,7 +431,7 @@ public class SafFsPlugin extends Plugin {
         }
     }
 
-    private String readStreamUtf8(ContentResolver cr, Uri docUri) throws IOException {
+    private byte[] readStreamBytes(ContentResolver cr, Uri docUri) throws IOException {
         try (InputStream in = cr.openInputStream(docUri)) {
             if (in == null) {
                 throw new IOException("Cannot open file for reading: " + docUri);
@@ -433,8 +442,12 @@ public class SafFsPlugin extends Plugin {
             while ((read = in.read(chunk)) != -1) {
                 buffer.write(chunk, 0, read);
             }
-            return buffer.toString(StandardCharsets.UTF_8.name());
+            return buffer.toByteArray();
         }
+    }
+
+    private String readStreamUtf8(ContentResolver cr, Uri docUri) throws IOException {
+        return new String(readStreamBytes(cr, docUri), StandardCharsets.UTF_8);
     }
 
     private Uri requireTreeUri(PluginCall call) {
@@ -472,14 +485,12 @@ public class SafFsPlugin extends Plugin {
         if (create) {
             return ensureDir(cr, treeUri, parentSegs);
         }
-        String current = DocumentsContract.getTreeDocumentId(treeUri);
-        for (String seg : parentSegs) {
-            current = findChildDocId(cr, treeUri, current, seg);
-            if (current == null) {
-                throw new FileNotFoundException("Parent folder not found: " + seg);
-            }
+        String parentPath = String.join("/", parentSegs);
+        String resolved = resolveDocId(cr, treeUri, parentPath);
+        if (resolved == null) {
+            throw new FileNotFoundException("Parent folder not found: " + parentPath);
         }
-        return current;
+        return resolved;
     }
 
     private String ensureDir(ContentResolver cr, Uri treeUri, List<String> segs) throws IOException {

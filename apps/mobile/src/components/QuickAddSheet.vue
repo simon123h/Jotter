@@ -78,7 +78,6 @@ watch(
 const smart = useSmartTitle(title, () => app.buckets);
 /** What is left of the title once dates, priority, tags and column are taken out. */
 const finalTitle = computed(() => smart.resolve().title);
-const busy = ref(false);
 /** A task of this project that already holds the address being typed or pasted. */
 const duplicate = computed(() => duplicateOf(`${title.value}\n${draftBody ?? ''}`, app.allTasks));
 // What was added in this sheet, so the next capture can follow without leaving. A tap on one opens its details.
@@ -109,12 +108,14 @@ const notifyAhead = useAheadNotice();
 async function submit() {
   const found = smart.resolve();
   const clean = found.title;
-  if (!clean || busy.value) return;
+  if (!clean) return;
 
   const column = here.value;
   // Where the user is looking sets the defaults; what the title says wins
   const viewTag = app.view === 'tags' && column?.value ? [column.value] : [];
   const viewPlanned = app.view === 'planning' && column?.value ? column.value : undefined;
+  const rawTitle = title.value;
+  const rawBody = draftBody;
   const payload = {
     title: clean,
     bucket: found.bucket ?? picked.value ?? column?.bucket ?? undefined,
@@ -122,7 +123,7 @@ async function submit() {
     due_date: found.due_date ?? undefined,
     planned_date: found.planned_date ?? viewPlanned,
     priority: found.priority ?? undefined,
-    body: draftBody,
+    body: rawBody,
   };
 
   // Clear the input right away so rapid capture feels instant while the file writes in the background
@@ -142,6 +143,8 @@ async function submit() {
   } catch (err) {
     const idx = added.value.findIndex((item) => item.key === entry.key);
     if (idx >= 0) added.value.splice(idx, 1);
+    if (!title.value) title.value = rawTitle;
+    if (!draftBody && rawBody) draftBody = rawBody;
     ui.showToast(err instanceof Error ? err.message : String(err));
   }
 }
@@ -239,7 +242,7 @@ async function submit() {
       <button
         type="submit"
         class="rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink disabled:opacity-40"
-        :disabled="!finalTitle || busy"
+        :disabled="!finalTitle"
         @pointerdown.prevent
         data-testid="quick-add-submit"
       >
