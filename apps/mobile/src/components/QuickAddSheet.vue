@@ -82,7 +82,8 @@ const busy = ref(false);
 /** A task of this project that already holds the address being typed or pasted. */
 const duplicate = computed(() => duplicateOf(`${title.value}\n${draftBody ?? ''}`, app.allTasks));
 // What was added in this sheet, so the next capture can follow without leaving. A tap on one opens its details.
-const added = ref<{ id: string; title: string }[]>([]);
+let addedSeq = 0;
+const added = ref<{ key: number; id: string; title: string }[]>([]);
 
 onMounted(() => input.value?.focus());
 
@@ -109,32 +110,39 @@ async function submit() {
   const found = smart.resolve();
   const clean = found.title;
   if (!clean || busy.value) return;
-  busy.value = true;
+
+  const column = here.value;
+  // Where the user is looking sets the defaults; what the title says wins
+  const viewTag = app.view === 'tags' && column?.value ? [column.value] : [];
+  const viewPlanned = app.view === 'planning' && column?.value ? column.value : undefined;
+  const payload = {
+    title: clean,
+    bucket: found.bucket ?? picked.value ?? column?.bucket ?? undefined,
+    tags: [...new Set([...viewTag, ...found.tags])],
+    due_date: found.due_date ?? undefined,
+    planned_date: found.planned_date ?? viewPlanned,
+    priority: found.priority ?? undefined,
+    body: draftBody,
+  };
+
+  // Clear the input right away so rapid capture feels instant while the file writes in the background
+  draftBody = undefined;
+  title.value = '';
+  smart.reset();
+  notifyAhead(payload.planned_date);
+  input.value?.focus();
+
+  const entry = { key: ++addedSeq, id: '', title: clean };
+  added.value.unshift(entry);
+
   try {
-    const column = here.value;
-    // Where the user is looking sets the defaults; what the title says wins
-    const viewTag = app.view === 'tags' && column?.value ? [column.value] : [];
-    const viewPlanned = app.view === 'planning' && column?.value ? column.value : undefined;
-    const task = await app.addTask({
-      title: clean,
-      bucket: found.bucket ?? picked.value ?? column?.bucket ?? undefined,
-      tags: [...new Set([...viewTag, ...found.tags])],
-      due_date: found.due_date ?? undefined,
-      planned_date: found.planned_date ?? viewPlanned,
-      priority: found.priority ?? undefined,
-      body: draftBody,
-    });
-    draftBody = undefined;
-    title.value = '';
-    smart.reset();
-    added.value.unshift({ id: task.id, title: clean });
-    notifyAhead(task.planned_date);
-    // Stay open for the next one: quick capture is the point of this sheet
-    input.value?.focus();
+    const task = await app.addTask(payload);
+    const idx = added.value.findIndex((item) => item.key === entry.key);
+    if (idx >= 0) added.value[idx]!.id = task.id;
   } catch (err) {
+    const idx = added.value.findIndex((item) => item.key === entry.key);
+    if (idx >= 0) added.value.splice(idx, 1);
     ui.showToast(err instanceof Error ? err.message : String(err));
-  } finally {
-    busy.value = false;
   }
 }
 </script>
@@ -239,12 +247,13 @@ async function submit() {
       </button>
     </form>
     <ul v-if="added.length" class="space-y-1 pb-2" data-testid="quick-add-added">
-      <li v-for="item in added" :key="item.id">
+      <li v-for="item in added" :key="item.key">
         <button
           type="button"
           class="flex w-full items-center gap-2 py-1 text-left text-sm text-muted active:opacity-70"
+          :disabled="!item.id"
           data-testid="quick-add-added-task"
-          @click="ui.open({ type: 'task', id: item.id })"
+          @click="item.id && ui.open({ type: 'task', id: item.id })"
         >
           <Check class="h-4 w-4 shrink-0 text-accent" /><span class="truncate">{{ item.title }}</span>
         </button>

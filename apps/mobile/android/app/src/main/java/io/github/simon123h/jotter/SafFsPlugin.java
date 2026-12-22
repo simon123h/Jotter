@@ -51,7 +51,7 @@ public class SafFsPlugin extends Plugin {
         DocumentsContract.Document.COLUMN_LAST_MODIFIED,
     };
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
     /** Cache of (treeUri + "|" + normalizedRelPath) -> documentId to avoid O(N^2) directory scans on cold sync. */
     private final ConcurrentHashMap<String, String> docIdCache = new ConcurrentHashMap<>();
 
@@ -139,6 +139,7 @@ public class SafFsPlugin extends Plugin {
             }
             Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId);
             JSArray files = new JSArray();
+            java.util.HashSet<String> presentKeys = new java.util.HashSet<>();
             try (Cursor cursor = cr.query(childrenUri, CHILD_PROJECTION, null, null, null)) {
                 if (cursor == null) {
                     throw new IOException("Cannot list folder: " + path);
@@ -151,7 +152,9 @@ public class SafFsPlugin extends Plugin {
                     long mtime = cursor.isNull(4) ? 0L : cursor.getLong(4);
                     String safeName = name == null ? "" : name;
                     if (docId != null && !safeName.isEmpty()) {
-                        docIdCache.put(cacheKey(treeUri, joinPath(dirPath, safeName)), docId);
+                        String childKey = cacheKey(treeUri, joinPath(dirPath, safeName));
+                        docIdCache.put(childKey, docId);
+                        presentKeys.add(childKey);
                     }
                     JSObject entry = new JSObject();
                     entry.put("name", safeName);
@@ -161,6 +164,9 @@ public class SafFsPlugin extends Plugin {
                     files.put(entry);
                 }
             }
+            // Prune cached direct children that disappeared (e.g. deleted by Syncthing)
+            String dirPrefix = cacheKey(treeUri, dirPath) + (dirPath.isEmpty() ? "" : "/");
+            docIdCache.keySet().removeIf((k) -> k.startsWith(dirPrefix) && k.indexOf('/', dirPrefix.length()) == -1 && !presentKeys.contains(k));
             JSObject ret = new JSObject();
             ret.put("files", files);
             call.resolve(ret);

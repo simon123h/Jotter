@@ -244,32 +244,44 @@ export class VaultRepository {
     }
 
     const seen = new Set<string>();
+    const toRead: Array<{ entry: (typeof taskEntries)[number]; file: string; row: CachedTask | undefined }> = [];
     for (const entry of taskEntries) {
       const file = entry.name.slice(0, -3);
       seen.add(file);
       const row = await db.tasks.where('[project_id+file]').equals([id, file]).first();
       if (row && row.size === entry.size && row.mtime === entry.mtime) {
         progress.done++;
-        onProgress?.({ ...progress });
         continue;
       }
-      try {
-        const task = parseTaskMarkdown(await this.fs.readText(`${dir}/${entry.name}`), id, entry.name);
-        if (row && row.id !== task.id) await db.tasks.delete([id, row.id]);
-        await db.tasks.put({ ...task, file, size: entry.size, mtime: entry.mtime });
-        result.read++;
-        result.changed = true;
-      } catch {
-        // Unreadable (invalid YAML, say): never cached, so it can never be edited and overwritten
-        result.unreadable.push(`${dir}/${entry.name}`);
-        if (row) {
-          await db.tasks.delete([id, row.id]);
-          result.changed = true;
-        }
-      } finally {
-        progress.done++;
-        onProgress?.({ ...progress });
-      }
+      toRead.push({ entry, file, row });
+    }
+    onProgress?.({ ...progress });
+
+    // Read changed files in small parallel batches to overlap Binder IPC latency during cold sync
+    const BATCH = 4;
+    for (let i = 0; i < toRead.length; i += BATCH) {
+      const batch = toRead.slice(i, i + BATCH);
+      await Promise.all(
+        batch.map(async ({ entry, file, row }) => {
+          try {
+            const task = parseTaskMarkdown(await this.fs.readText(`${dir}/${entry.name}`), id, entry.name);
+            if (row && row.id !== task.id) await db.tasks.delete([id, row.id]);
+            await db.tasks.put({ ...task, file, size: entry.size, mtime: entry.mtime });
+            result.read++;
+            result.changed = true;
+          } catch {
+            // Unreadable (invalid YAML, say): never cached, so it can never be edited and overwritten
+            result.unreadable.push(`${dir}/${entry.name}`);
+            if (row) {
+              await db.tasks.delete([id, row.id]);
+              result.changed = true;
+            }
+          } finally {
+            progress.done++;
+            onProgress?.({ ...progress });
+          }
+        })
+      );
     }
     const gone = await db.tasks
       .where('project_id')
@@ -447,13 +459,10 @@ export class VaultRepository {
    * keys tasks by id alone (so do its time blocks), so a name that is free in this project but used in another one
    * would still collide there.
    */
-  private async newTaskName(projectId: string, title: string): Promise<string> {
+  private async newTaskName(title: string): Promise<string> {
     const { db } = this.current();
     const known = new Set((await db.tasks.toArray()).map((t) => t.id.toLowerCase()));
-    return uniqueTaskName(
-      taskSlug(title),
-      async (name) => known.has(name) || (await this.fs.exists(`${this.projectDir(projectId)}/${name}.md`))
-    );
+    return uniqueTaskName(taskSlug(title), async (name) => known.has(name));
   }
 
   async createTask(projectId: string, input: NewTask): Promise<Task> {
@@ -470,7 +479,7 @@ export class VaultRepository {
       .filter((t) => t.bucket === bucket)
       .toArray();
     const now = new Date().toISOString();
-    const id = await this.newTaskName(projectId, title);
+    const id = await this.newTaskName(title);
 
     const task: Task = {
       id,
