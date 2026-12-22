@@ -348,12 +348,26 @@ public class SafFsPlugin extends Plugin {
         if (segs.isEmpty()) {
             throw new IllegalArgumentException("File path cannot be empty");
         }
+        String norm = normalizePath(path);
+        String key = cacheKey(treeUri, norm);
+        String cachedDocId = docIdCache.get(key);
+        if (cachedDocId != null) {
+            try {
+                writeToUri(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, cachedDocId), path, bytes);
+                return;
+            } catch (FileNotFoundException stale) {
+                // Cached documentId is gone (e.g. replaced externally): evict and fall through to resolve/create
+                docIdCache.remove(key);
+            }
+        }
+
         String parentDocId = resolveParentDocId(cr, treeUri, segs, true);
         String name = segs.get(segs.size() - 1);
         String docId = findChildDocId(cr, treeUri, parentDocId, name);
         Uri docUri;
         if (docId != null) {
             docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+            docIdCache.put(key, docId);
         } else {
             Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId);
             docUri = DocumentsContract.createDocument(cr, parentUri, "application/octet-stream", name);
@@ -366,9 +380,12 @@ public class SafFsPlugin extends Plugin {
                 Uri renamed = DocumentsContract.renameDocument(cr, docUri, name);
                 if (renamed != null) docUri = renamed;
             }
-            docIdCache.put(cacheKey(treeUri, normalizePath(path)), DocumentsContract.getDocumentId(docUri));
+            docIdCache.put(key, DocumentsContract.getDocumentId(docUri));
         }
+        writeToUri(cr, docUri, path, bytes);
+    }
 
+    private void writeToUri(ContentResolver cr, Uri docUri, String path, byte[] bytes) throws IOException {
         try (OutputStream out = openTruncatedOutput(cr, docUri)) {
             if (out == null) {
                 throw new IOException("Cannot open file for writing: " + path);
