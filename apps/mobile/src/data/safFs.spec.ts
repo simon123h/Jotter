@@ -32,10 +32,12 @@ describe('SAF paths', () => {
     expect(normalizeVaultPath('Jotter')).toBe('Jotter');
   });
 
-  it('relinks an existing vault path in place without changing its id', async () => {
+  it('relinks an existing vault path without mutating the previous object', async () => {
     const registry = new VaultRegistry(new MemoryFs(), new MemoryKeyValue());
     const created = await registry.add({ name: 'Work', path: 'Jotter', create: true });
     const relinked = await registry.relink(created.id, tree);
+    expect(relinked).not.toBe(created);
+    expect(created.path).toBe('Jotter');
     expect(relinked.id).toBe(created.id);
     expect(relinked.name).toBe('Work');
     expect(relinked.path).toBe(tree);

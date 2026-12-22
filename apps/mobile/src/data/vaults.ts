@@ -111,7 +111,7 @@ export class VaultRegistry {
     return vault;
   }
 
-  /** Updates a vault's folder path in place (keeping its id and cached index intact, e.g. when migrating to SAF). */
+  /** Updates a vault's folder path without mutating the previous object (so Vue reactivity always updates). */
   async relink(id: string, path: string): Promise<Vault> {
     const registry = await this.load();
     const vault = registry.vaults.find((v) => v.id === id);
@@ -120,9 +120,10 @@ export class VaultRegistry {
     if (registry.vaults.some((v) => v.id !== id && v.path === normalized)) {
       throw new Error('A vault for this folder already exists');
     }
-    vault.path = normalized;
+    const updated: Vault = { ...vault, path: normalized };
+    registry.vaults = registry.vaults.map((v) => (v.id === id ? updated : v));
     await this.save(registry);
-    return vault;
+    return updated;
   }
 
   async activate(id: string): Promise<Vault> {
