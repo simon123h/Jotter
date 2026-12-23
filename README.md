@@ -151,7 +151,7 @@ Alternatively, you can refer to the raw Markdown source files in the `docs/` fol
   - [Data Safety & Recovery](docs/user/safety.md)
 - **Developer Reference**:
   - [Architectural Design (arc42)](docs/developer/architecture.md)
-  - [API Documentation (Interactive OpenAPI/Swagger)](http://localhost:58271/docs) _(Available when running the server)_
+  - API Documentation (Interactive OpenAPI/Swagger): `http://localhost:58271/docs` _(Available when running the server)_
   - [Contributing Guidelines](CONTRIBUTING.md)
 
 ---
