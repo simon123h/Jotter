@@ -312,7 +312,12 @@ jobs:
         run: |
           cd apps/mobile/android
           chmod +x gradlew
-          ./gradlew assembleRelease
+          if [[ "$TAG" =~ (alpha|beta|rc|dev|[0-9]+[ab][0-9]+) ]]; then
+            echo "Building beta variant (applicationId suffix .beta)..."
+            ./gradlew assembleBeta
+          else
+            ./gradlew assembleRelease
+          fi
 
       - name: Sign Android APK
         shell: bash
@@ -332,7 +337,7 @@ jobs:
               -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -dname "CN=Jotter, OU=Mobile, O=Jotter, L=Local, ST=Local, C=DE"
           fi
           
-          APK_RAW=$(find apps/mobile/android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          APK_RAW=$(find apps/mobile/android/app/build/outputs/apk \( -path "*/release/*.apk" -o -path "*/beta/*.apk" \) -name "*.apk" | head -n 1)
           SIGNED_APK="jotter-${TAG}-android.apk"
           
           # Align & Sign APK using Android Build-Tools apksigner
