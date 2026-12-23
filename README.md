@@ -166,7 +166,7 @@ Jotter is not the only app following this philosophy and users interested in Jot
 - [KamKan](https://dayeggpi.github.io/kamkan/):  
   Desktop app for Windows and Mac with Kanban board backed by Markdown files (one file per board). Closed source.
 - [ordna.sh](https://ordna.sh/):  
-  Free CLI or web-based tool for rendering a Kanban board from .md files (one per task). Intended for use within a git repo. Distributed via npm.
+  Free TUI (terminal UI) and local web app for rendering a Kanban board from `.md` files (one per task inside `.ordna/`). Intended for use within a Git repo. Distributed via npm.
 - [Obsidian Kanban Plugin](https://publish.obsidian.md/kanban/Obsidian+Kanban+Plugin):  
   Kanban task management as plugin to the Obsidian knowledge management app (free). One .md file per Kanban board.
 - [Tasks.md](https://github.com/baldissaramatheus/tasks.md):  
@@ -174,4 +174,4 @@ Jotter is not the only app following this philosophy and users interested in Jot
 - [TasksMD](https://tasks.md/):  
   Cloud-hosted web-app working with Markdown-file-based storage _locally_ on your device. More like a checklist than a Kanban board. One .md file per project.
 - [Brisqi](https://brisqi.com/):  
-  Kanban board desktop app, but without Markdown-backed storage.
+  Offline-first Kanban desktop app (with companion mobile apps). Supports Markdown formatting inside cards, but storage is not Markdown-backed.
