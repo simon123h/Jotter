@@ -49,6 +49,8 @@ export const useAppStore = defineStore('app', () => {
   const status = ref<Status>('loading');
   const error = ref<string | null>(null);
   const syncProgress = ref<{ done: number; total: number } | null>(null);
+  /** Folder returned by Capacitor's `appRestoredResult` after Android killed the app while the SAF picker was open. */
+  const restoredFolder = ref<{ treeUri: string; name: string } | null>(null);
 
   const vault = ref<Vault | null>(null);
   const vaults = ref<Vault[]>([]);
@@ -368,16 +370,21 @@ export const useAppStore = defineStore('app', () => {
     vaults.value = await repository().listVaults();
   }
 
-  async function relinkActiveVault() {
+  async function applyRelinkFolder(treeUri: string) {
     if (!vault.value) return;
-    const picked = await pickSafFolder(vault.value.path);
-    await repository().relinkVault(vault.value.id, picked.treeUri);
+    await repository().relinkVault(vault.value.id, treeUri);
     syncProgress.value = { done: 0, total: 0 };
     try {
       await afterOpen(await repository().open({ backgroundSync: true, onProgress: (p) => (syncProgress.value = p) }));
     } finally {
       syncProgress.value = null;
     }
+  }
+
+  async function relinkActiveVault() {
+    if (!vault.value) return;
+    const picked = await pickSafFolder(vault.value.path);
+    await applyRelinkFolder(picked.treeUri);
   }
 
   async function removeVault(id: string) {
@@ -803,9 +810,11 @@ export const useAppStore = defineStore('app', () => {
     status,
     error,
     syncProgress,
+    restoredFolder,
     vault,
     vaults,
     needsRelink,
+    applyRelinkFolder,
     relinkActiveVault,
     projects,
     archivedProjects,

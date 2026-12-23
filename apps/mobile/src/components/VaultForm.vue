@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { isSafAvailable, pickSafFolder } from '@/data/safFs';
@@ -17,13 +17,27 @@ const error = ref('');
 const busy = ref(false);
 const field = 'w-full rounded-xl border border-line bg-surface px-3 py-3 text-base outline-none focus:border-accent';
 
+function applyFolder(picked: { treeUri: string; name: string }) {
+  path.value = picked.treeUri;
+  folderLabel.value = picked.name;
+  if (!name.value.trim()) name.value = picked.name;
+}
+
+// Recover a folder picked before Android killed the app process
+watch(
+  () => app.restoredFolder,
+  (folder) => {
+    if (!folder) return;
+    applyFolder(folder);
+    app.restoredFolder = null;
+  },
+  { immediate: true }
+);
+
 async function chooseFolder() {
   error.value = '';
   try {
-    const picked = await pickSafFolder();
-    path.value = picked.treeUri;
-    folderLabel.value = picked.name;
-    if (!name.value.trim()) name.value = picked.name;
+    applyFolder(await pickSafFolder());
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg !== 'cancelled') error.value = msg;

@@ -61,6 +61,18 @@ onMounted(async () => {
         if (isActive) void scanNow();
       })
     );
+    // Recover a SAF folder selection if Android killed the process while the system picker was open
+    listeners.push(
+      await CapApp.addListener('appRestoredResult', (event) => {
+        if (event.pluginId !== 'SafFs' || event.methodName !== 'pickFolder' || !event.success) return;
+        const data = event.data as { treeUri?: unknown; name?: unknown } | undefined;
+        if (typeof data?.treeUri !== 'string' || !data.treeUri) return;
+        app.restoredFolder = {
+          treeUri: data.treeUri,
+          name: typeof data.name === 'string' && data.name ? data.name : 'Vault',
+        };
+      })
+    );
     // Launcher shortcuts: a link while the app runs, or the one that started it
     listeners.push(await CapApp.addListener('appUrlOpen', ({ url }) => void runShortcut(url)));
     const launch = await CapApp.getLaunchUrl();
@@ -78,6 +90,23 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => listeners.forEach((l) => void l.remove()));
+
+// If a folder selection was restored after process death while on the legacy re-link screen, apply it automatically
+watch(
+  [() => app.needsRelink, () => app.restoredFolder],
+  async ([needsRelink, folder]) => {
+    if (!needsRelink || !folder) return;
+    app.restoredFolder = null;
+    relinkError.value = '';
+    try {
+      await app.applyRelinkFolder(folder.treeUri);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg !== 'cancelled') relinkError.value = msg;
+    }
+  },
+  { immediate: true }
+);
 
 // Opening another vault or project must not leave a sheet for a task that is no longer there
 watch(
