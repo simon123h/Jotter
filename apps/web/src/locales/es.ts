@@ -473,6 +473,7 @@ export const es = {
     scope: 'Alcance',
     scopeProject: 'Filtrar por el proyecto abierto actualmente (en lugar de todos los proyectos)',
     title: 'Vistas',
+    all: 'Todos los proyectos',
     upcoming: 'Próximas',
     recent: 'Añadidas recientemente',
     save: 'Guardar esta búsqueda como vista',

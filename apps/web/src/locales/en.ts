@@ -471,6 +471,7 @@ export const en = {
     scope: 'Scope',
     scopeProject: 'Filter by currently open project (instead of all projects)',
     title: 'Views',
+    all: 'All Projects',
     upcoming: 'Upcoming',
     recent: 'Recently added',
     save: 'Save this search as a view',

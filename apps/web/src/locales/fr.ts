@@ -474,6 +474,7 @@ export const fr = {
     scope: 'Portée',
     scopeProject: 'Filtrer par le projet actuellement ouvert (au lieu de tous les projets)',
     title: 'Vues',
+    all: 'Tous les projets',
     upcoming: 'À venir',
     recent: 'Récemment ajoutées',
     save: 'Enregistrer cette recherche comme vue',
