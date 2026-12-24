@@ -114,12 +114,15 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: '.nvmrc'
 
       - name: Install Build Tools & Dependencies
         run: |
           pip install build
-          npm run install:all
+          npm ci
+          npm --prefix apps/web ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Build Bundled Python Package (Wheel & Sdist)
         env:
@@ -240,7 +243,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: '.nvmrc'
 
       - name: Install Dependencies & PyInstaller
         shell: bash
@@ -249,7 +252,10 @@ jobs:
         run: |
           export SETUPTOOLS_SCM_PRETEND_VERSION="${TAG#v}"
           pip install pyinstaller .
-          npm run install:all
+          npm ci
+          npm --prefix apps/web ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Build Frontend
         shell: bash
@@ -301,13 +307,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: '.nvmrc'
 
       - name: Install Jotter Dependencies
         run: |
-          (cd packages/vault-format && npm install)
-          cd apps/mobile
-          npm install
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Build Web Assets & Sync Capacitor
         run: |
@@ -397,7 +402,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: '.nvmrc'
 
       - name: Install AppImageTool
         run: |

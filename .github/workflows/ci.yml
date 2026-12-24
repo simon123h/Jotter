@@ -41,7 +41,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - name: Cache Node Modules
         uses: actions/cache@v6
@@ -58,7 +58,10 @@ jobs:
       - name: Install All Dependencies
         run: |
           pip install -e .[dev]
-          npm run install:all
+          npm ci
+          npm --prefix apps/web ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Check Formatting
         run: |
@@ -88,7 +91,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - name: Cache Node Modules
         uses: actions/cache@v6
@@ -105,7 +108,10 @@ jobs:
       - name: Install All Dependencies
         run: |
           pip install -e .[dev]
-          npm run install:all
+          npm ci
+          npm --prefix apps/web ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Run Backend Tests with Coverage
         run: |
@@ -185,7 +191,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - name: Cache Node Modules
         uses: actions/cache@v6
@@ -202,7 +208,10 @@ jobs:
       - name: Install All Dependencies
         run: |
           pip install -e .[dev]
-          npm run install:all
+          npm ci
+          npm --prefix apps/web ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Cache Playwright Binaries
         uses: actions/cache@v6
@@ -246,12 +255,15 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - name: Install Dependencies
         run: |
           pip install build
-          npm run install:all
+          npm ci
+          npm --prefix apps/web ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Build Frontend & Python Distribution
         run: |
