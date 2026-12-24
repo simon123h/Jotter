@@ -79,9 +79,9 @@ jobs:
         run: |
           npm run typecheck
 
-  unit-tests:
+  unit-tests-backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,6 +91,30 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
+
+      - name: Install Python Dependencies
+        run: pip install -e .[dev]
+
+      - name: Run Backend Tests with Coverage
+        run: |
+          python3 -m pytest --cov=src/jotter --cov-branch --cov-report=xml --cov-report=term tests/
+
+      - name: Upload Backend Coverage to Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.xml
+          flags: backend
+          disable_search: true
+          # A failed upload fails the run on main; pull requests from forks have no token
+          fail_ci_if_error: ${{ github.ref == 'refs/heads/main' }}
+
+  unit-tests-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -104,30 +128,64 @@ jobs:
           path: |
             node_modules
             apps/web/node_modules
-            apps/mobile/node_modules
-            packages/vault-format/node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json', 'apps/web/package-lock.json', 'apps/mobile/package-lock.json', 'packages/vault-format/package-lock.json') }}
+          key: ${{ runner.os }}-node-e2e-${{ hashFiles('package-lock.json', 'apps/web/package-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-node-
+            ${{ runner.os }}-node-e2e-
 
-      - name: Install Python Dependencies
-        run: pip install -e .[dev]
-
-      - name: Install Node Dependencies
+      - name: Install Web Dependencies
         if: steps.node-cache.outputs.cache-hit != 'true'
         run: |
           npm ci
           npm --prefix apps/web ci
-          npm --prefix packages/vault-format ci
-          npm --prefix apps/mobile ci
-
-      - name: Run Backend Tests with Coverage
-        run: |
-          python3 -m pytest --cov=src/jotter --cov-branch --cov-report=xml --cov-report=term tests/
 
       - name: Run Web Tests with Coverage
         run: |
           cd apps/web && npm run test:coverage
+
+      - name: Make Coverage Paths Relative to the Repository
+        run: |
+          node scripts/lcov-paths.mjs apps/web apps/web/coverage/lcov.info
+
+      - name: Upload Web Coverage to Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: apps/web/coverage/lcov.info
+          flags: web
+          disable_search: true
+          # A failed upload fails the run on main; pull requests from forks have no token
+          fail_ci_if_error: ${{ github.ref == 'refs/heads/main' }}
+
+  unit-tests-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Cache Node Modules
+        id: node-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules
+            apps/mobile/node_modules
+            packages/vault-format/node_modules
+          key: ${{ runner.os }}-node-mobile-${{ hashFiles('package-lock.json', 'apps/mobile/package-lock.json', 'packages/vault-format/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-mobile-
+
+      - name: Install Mobile & Package Dependencies
+        if: steps.node-cache.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
       - name: Run Mobile Tests with Coverage
         run: |
@@ -139,29 +197,8 @@ jobs:
 
       - name: Make Coverage Paths Relative to the Repository
         run: |
-          node scripts/lcov-paths.mjs apps/web apps/web/coverage/lcov.info
           node scripts/lcov-paths.mjs apps/mobile apps/mobile/coverage/lcov.info
           node scripts/lcov-paths.mjs packages/vault-format packages/vault-format/coverage/lcov.info
-
-      - name: Upload Backend Coverage to Codecov
-        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: coverage.xml
-          flags: backend
-          disable_search: true
-          # A failed upload fails the run on main; pull requests from forks have no token
-          fail_ci_if_error: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Upload Web Coverage to Codecov
-        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: apps/web/coverage/lcov.info
-          flags: web
-          disable_search: true
-          # A failed upload fails the run on main; pull requests from forks have no token
-          fail_ci_if_error: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Upload Mobile Coverage to Codecov
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
