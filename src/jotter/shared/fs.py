@@ -18,11 +18,11 @@ def resolve_within(base: Path | str, *parts: str) -> Path:
 
     Raises ``ValidationError`` if any segment escapes ``base`` (e.g. ``..`` or absolute paths).
     """
-    base_resolved = Path(base).resolve()
-    target = base_resolved.joinpath(*parts).resolve()
-    if not target.is_relative_to(base_resolved):
+    base_str = os.path.realpath(base)
+    candidate = os.path.realpath(os.path.join(base_str, *parts))
+    if candidate != base_str and not candidate.startswith(base_str + os.sep):
         raise ValidationError("Path escapes its base directory")
-    return target
+    return Path(candidate)
 
 
 # Writes slower than this are logged at debug level (slow disks and antivirus on Windows)
