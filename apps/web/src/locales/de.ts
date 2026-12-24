@@ -476,6 +476,7 @@ export const de = {
     title: 'Ansichten',
     upcoming: 'Demnächst',
     recent: 'Zuletzt hinzugefügt',
+    review: 'Rückblick',
     save: 'Diese Suche als Ansicht speichern',
     saveTitle: 'Ansicht speichern',
     editTitle: 'Ansicht bearbeiten',

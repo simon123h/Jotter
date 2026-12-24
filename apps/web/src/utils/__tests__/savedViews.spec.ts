@@ -13,6 +13,16 @@ describe('saved views', () => {
     for (const view of views) expect(parseQuery(view.query)).not.toEqual({});
   });
 
+  it('includes the optional review example view when named', () => {
+    const views = exampleViews({ upcoming: 'Upcoming', recent: 'Recent', review: 'Review' });
+    expect(views.map((v) => [v.id, v.name, v.query])).toEqual([
+      ['upcoming', 'Upcoming', 'planned:after:today sort:planned group:planned'],
+      ['recent', 'Recent', 'created:after:-7d sort:-created'],
+      ['review', 'Review', 'bucket:done updated:after:-7d sort:-updated'],
+    ]);
+    for (const view of views) expect(parseQuery(view.query)).not.toEqual({});
+  });
+
   it('makes an id from the name, with a number when it is taken', () => {
     const taken = [{ id: 'my-view', name: 'x', query: '' }];
     expect(newViewId('Über uns!', [])).toBe('uber-uns');

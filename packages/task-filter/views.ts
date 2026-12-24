@@ -13,11 +13,15 @@ export interface SavedView {
 }
 
 /** The views a vault starts with, until the user has a list of their own. The names come from the app, in its language. */
-export function exampleViews(names: { upcoming: string; recent: string }): SavedView[] {
-  return [
+export function exampleViews(names: { upcoming: string; recent: string; review?: string }): SavedView[] {
+  const views: SavedView[] = [
     { id: "upcoming", name: names.upcoming, query: "planned:after:today sort:planned group:planned" },
     { id: "recent", name: names.recent, query: "created:after:-7d sort:-created" },
   ];
+  if (names.review) {
+    views.push({ id: "review", name: names.review, query: "bucket:done updated:after:-7d sort:-updated" });
+  }
+  return views;
 }
 
 /** An id for a new view: the name as a slug, with a number when another view has it. */

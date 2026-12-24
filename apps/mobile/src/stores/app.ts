@@ -89,7 +89,7 @@ export const useAppStore = defineStore('app', () => {
       archive: hidden.value[v].archive && !named.includes('archive'),
       horizon: horizonOf(v),
     });
-    return { board: of('board'), tags: of('tags'), planning: of('planning'), review: of('review') };
+    return { board: of('board'), tags: of('tags'), planning: of('planning') };
   });
   /** The horizon of the view in sight. */
   const horizon = computed(() => horizonOf(view.value));
@@ -256,7 +256,11 @@ export const useAppStore = defineStore('app', () => {
     if (offering) return;
     offering = true;
     try {
-      const examples = exampleViews({ upcoming: t('views.upcoming'), recent: t('views.recent') });
+      const examples = exampleViews({
+        upcoming: t('views.upcoming'),
+        recent: t('views.recent'),
+        review: t('views.review'),
+      });
       await repository().updateSettings((current) => (Array.isArray(current.views) ? null : { views: examples }));
       const written = (await repository().readSettings()).views;
       if (Array.isArray(written)) views.value = written.filter(isSavedView);

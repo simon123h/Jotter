@@ -475,6 +475,7 @@ export const es = {
     title: 'Vistas',
     upcoming: 'Próximas',
     recent: 'Añadidas recientemente',
+    review: 'Revisión',
     save: 'Guardar esta búsqueda como vista',
     saveTitle: 'Guardar vista',
     editTitle: 'Editar vista',

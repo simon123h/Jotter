@@ -2876,8 +2876,8 @@ describe('saved views', () => {
 
   it('offers the example views once, and keeps them deleted', async () => {
     const { app } = await start((f) => projects(f));
-    expect(app.views.map((v) => v.id)).toEqual(['upcoming', 'recent']);
-    expect(JSON.parse(await fs.readText('Jotter/settings.json')).views).toHaveLength(2);
+    expect(app.views.map((v) => v.id)).toEqual(['upcoming', 'recent', 'review']);
+    expect(JSON.parse(await fs.readText('Jotter/settings.json')).views).toHaveLength(3);
 
     await openDrawer();
     await all('drawer-view-edit')[0]!.trigger('click');
@@ -2885,7 +2885,7 @@ describe('saved views', () => {
     await find('view-delete').trigger('click');
     await settle();
     await app.refresh({ force: true });
-    expect(app.views.map((v) => v.id)).toEqual(['recent']);
+    expect(app.views.map((v) => v.id)).toEqual(['recent', 'review']);
   });
 
   it('shows the tasks of all projects in the layout of the grouping, in the order of the search', async () => {

@@ -476,6 +476,7 @@ export const fr = {
     title: 'Vues',
     upcoming: 'À venir',
     recent: 'Récemment ajoutées',
+    review: 'Bilan',
     save: 'Enregistrer cette recherche comme vue',
     saveTitle: 'Enregistrer la vue',
     editTitle: 'Modifier la vue',
