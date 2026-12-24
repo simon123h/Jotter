@@ -24,13 +24,13 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
-permissions:
-  contents: write
-  id-token: write  # Required for PyPI Trusted Publishing (OIDC)
+permissions: {}
 
 jobs:
   tag-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       tag: ${{ steps.resolve_tag.outputs.tag }}
     steps:
@@ -90,6 +90,9 @@ jobs:
   build-and-publish-pypi:
     needs: tag-release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write  # Required for PyPI Trusted Publishing (OIDC)
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -215,6 +218,8 @@ jobs:
   build-standalone-windows-exe:
     needs: [tag-release, build-and-publish-pypi]
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -273,6 +278,8 @@ jobs:
     # Jotter, the mobile app (apps/mobile/). It replaces the APK that used to be built from apps/web/.
     needs: [tag-release, build-and-publish-pypi]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -366,6 +373,8 @@ jobs:
   build-linux-appimage:
     needs: [tag-release, build-and-publish-pypi]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
