@@ -86,3 +86,23 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # Maintain Gradle dependencies for the Android app
+  - package-ecosystem: "gradle"
+    directory: "/apps/mobile/android"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "android"
+    groups:
+      gradle-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
