@@ -87,12 +87,11 @@ jobs:
 
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-  build-and-publish-pypi:
+  build-python:
     needs: tag-release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      id-token: write  # Required for PyPI Trusted Publishing (OIDC)
+      contents: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -128,16 +127,12 @@ jobs:
           echo "Building package for release version: $SETUPTOOLS_SCM_PRETEND_VERSION"
           npm run build:package
 
-      - name: Create GitHub Release
+      - name: Generate Release Notes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.tag-release.outputs.tag }}
         run: |
-          EXTRA_FLAGS=()
-
           # If the tag contains alpha, beta, rc, or dev -> mark as GitHub pre-release
           if [[ "$TAG" =~ (alpha|beta|rc|dev|[0-9]+[ab][0-9]+) ]]; then
-            EXTRA_FLAGS+=(--prerelease)
             START_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
           else
             # For a stable release, find the most recent previous STABLE tag (ignoring alpha/beta/rc tags)
@@ -153,7 +148,7 @@ jobs:
           fi
 
           REPO_URL="https://github.com/${{ github.repository }}"
-          NOTES_FILE="/tmp/release_notes.md"
+          NOTES_FILE="release_notes.md"
           echo "## What's Changed" > "$NOTES_FILE"
           echo "" >> "$NOTES_FILE"
 
@@ -201,25 +196,27 @@ jobs:
             echo "**Full Changelog**: $REPO_URL/compare/${START_TAG}...${TAG}" >> "$NOTES_FILE"
           fi
 
-          gh release create "$TAG" dist/* \
-            --title "$TAG" \
-            --notes-file "$NOTES_FILE" \
-            "${EXTRA_FLAGS[@]}"
-
-      - name: Publish to PyPI
-        if: "!contains(needs.tag-release.outputs.tag, '-')"
-        uses: pypa/gh-action-pypi-publish@release/v1
-        continue-on-error: true  # Allow release to succeed if PyPI credentials/Trusted Publishing are not yet configured
+      - name: Upload Python Distribution Artifact
+        uses: actions/upload-artifact@v7
         with:
-          packages-dir: dist/
-          skip-existing: true
-          print-hash: true
+          name: python-dist
+          path: dist/*
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload Release Notes Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release_notes.md
+          retention-days: 1
+          if-no-files-found: error
 
   build-standalone-windows-exe:
-    needs: [tag-release, build-and-publish-pypi]
+    needs: tag-release
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -264,22 +261,26 @@ jobs:
           export SETUPTOOLS_SCM_PRETEND_VERSION="${TAG#v}"
           pyinstaller jotter.spec --clean --distpath dist-bin
 
-      - name: Archive and Upload Windows Binary to GitHub Release
+      - name: Archive Windows Binary
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.tag-release.outputs.tag }}
         run: |
           cd dist-bin
           7z a "jotter-server-windows-amd64.zip" "jotter-server.exe"
-          gh release upload "$TAG" "jotter-server-windows-amd64.zip" --clobber
+
+      - name: Upload Windows Binary Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-binary
+          path: dist-bin/jotter-server-windows-amd64.zip
+          retention-days: 1
+          if-no-files-found: error
 
   build-android-apk:
     # Jotter, the mobile app (apps/mobile/). It replaces the APK that used to be built from apps/web/.
-    needs: [tag-release, build-and-publish-pypi]
+    needs: tag-release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -357,24 +358,20 @@ jobs:
           "$BUILD_TOOLS_BIN/apksigner" verify "$SIGNED_APK"
           echo "SIGNED_APK=$SIGNED_APK" >> "$GITHUB_ENV"
 
-      - name: Upload Signed APK to GitHub Release
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.tag-release.outputs.tag }}
-        run: |
-          if [ -f "$SIGNED_APK" ]; then
-            gh release upload "$TAG" "$SIGNED_APK" --clobber
-          else
-            echo "Warning: No signed APK found to upload."
-          fi
+      - name: Upload Signed APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: ${{ env.SIGNED_APK }}
+          retention-days: 1
+          if-no-files-found: error
 
 
   build-linux-appimage:
-    needs: [tag-release, build-and-publish-pypi]
+    needs: tag-release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -407,8 +404,79 @@ jobs:
           VERSION: ${{ needs.tag-release.outputs.tag }}
         run: ./scripts/build-appimage.sh
 
-      - name: Upload AppImage to GitHub Release
+      - name: Upload Linux AppImage Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-appimage
+          path: dist/Jotter-${{ needs.tag-release.outputs.tag }}-x86_64.AppImage
+          retention-days: 1
+          if-no-files-found: error
+
+  publish-release:
+    needs:
+      - tag-release
+      - build-python
+      - build-standalone-windows-exe
+      - build-android-apk
+      - build-linux-appimage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write  # Required for PyPI Trusted Publishing (OIDC)
+    steps:
+      - name: Download Python Distribution
+        uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: python-dist
+
+      - name: Download Release Notes
+        uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: .
+
+      - name: Download Windows Binary
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-binary
+          path: release-assets
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v8
+        with:
+          name: android-apk
+          path: release-assets
+
+      - name: Download Linux AppImage
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-appimage
+          path: release-assets
+
+      - name: Create Draft GitHub Release and Publish Atomically
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.tag-release.outputs.tag }}
-        run: gh release upload "$TAG" "dist/Jotter-${TAG}-x86_64.AppImage" --clobber
+        run: |
+          EXTRA_FLAGS=(--draft)
+          if [[ "$TAG" =~ (alpha|beta|rc|dev|[0-9]+[ab][0-9]+) ]]; then
+            EXTRA_FLAGS+=(--prerelease)
+          fi
+
+          gh release create "$TAG" python-dist/* release-assets/* \
+            --title "$TAG" \
+            --notes-file release_notes.md \
+            "${EXTRA_FLAGS[@]}"
+
+          gh release edit "$TAG" --draft=false
+
+      - name: Publish to PyPI
+        if: "!contains(needs.tag-release.outputs.tag, '-')"
+        uses: pypa/gh-action-pypi-publish@release/v1
+        continue-on-error: true  # Allow release to succeed if PyPI credentials/Trusted Publishing are not yet configured
+        with:
+          packages-dir: python-dist/
+          skip-existing: true
+          print-hash: true
