@@ -121,3 +121,43 @@ def test_update_bucket_keeps_the_colour_and_the_limit_a_request_does_not_name(te
         "default", "review", BucketUpdate.model_validate({"color": None, "max_tasks": None})
     )
     assert (cleared.color, cleared.max_tasks) == (None, None)
+
+
+def test_bucket_repo_edge_cases(temp_dir, test_env):
+    from jotter.features.buckets.repo import BucketRepository
+    from jotter.shared.exceptions import EntityNotFoundError
+
+    conn = create_sqlite_connection(str(Path(temp_dir) / "tasks.db"))
+    repo = BucketRepository(temp_dir, conn)
+
+    # Invalid / sentinel project ids
+    assert repo.get_project_dir("null") is None
+    assert repo.get_project_dir("  ") is None
+    assert repo.get_all("undefined") == []
+    with pytest.raises(EntityNotFoundError):
+        repo.get("null", "todo")
+    with pytest.raises(EntityNotFoundError):
+        repo.get("default", "does-not-exist")
+
+    assert repo.project_exists("default") is True
+    assert repo.project_exists("missing") is False
+
+    # Empty data_dir repository guards
+    empty_repo = BucketRepository("", conn)
+    assert empty_repo.sync_buckets_file("default") is None
+    assert len(empty_repo.load_buckets_file("default")) > 0
+    assert empty_repo.write_buckets_file("default", []) is None
+
+    # write/load buckets file for an existing project and an unknown project id
+    repo.write_buckets_file(
+        "default",
+        [{"name": "todo", "title": "To Do", "position": 1000, "is_default": True}],
+    )
+    loaded = repo.load_buckets_file("default")
+    assert [b["name"] for b in loaded] == ["todo"]
+
+    repo.write_buckets_file(
+        "ghost",
+        [{"name": "inbox", "title": "Inbox", "position": 1000}],
+    )
+    assert [b["name"] for b in repo.load_buckets_file("ghost")] == ["inbox"]
