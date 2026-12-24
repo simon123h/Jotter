@@ -1,5 +1,6 @@
 """FastAPI routes for Tasks and Attachments."""
 
+import os
 import sqlite3
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
@@ -16,8 +17,6 @@ from jotter.features.tasks.schemas import (
 )
 from jotter.features.tasks.service import TaskApplicationService
 from jotter.shared.deps import get_data_dir, get_db_conn
-from jotter.shared.exceptions import ValidationError
-from jotter.shared.fs import resolve_within
 
 router = APIRouter(tags=["tasks"])
 
@@ -188,10 +187,10 @@ def serve_task_attachment(
     filename: str,
     data_dir: str = Depends(get_data_dir),
 ) -> FileResponse:
-    try:
-        path = resolve_within(data_dir, project_id, "attachments", task_id, filename)
-    except ValidationError:
-        raise HTTPException(status_code=400, detail="Invalid attachment path") from None
-    if not path.is_file():
+    base_str = os.path.realpath(data_dir)
+    fullpath = os.path.realpath(os.path.join(base_str, project_id, "attachments", task_id, filename))
+    if not fullpath.startswith(base_str + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid attachment path")
+    if not os.path.isfile(fullpath):
         raise HTTPException(status_code=404, detail="Attachment file not found")
-    return FileResponse(path)
+    return FileResponse(fullpath)

@@ -473,13 +473,10 @@ async function createTask(
   return newTask;
 }
 
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const assertSafeKey = (key: string) => {
-  if (UNSAFE_KEYS.has(key)) throw new Error('Invalid key');
-};
-
 async function updateTask(projectId: string, id: string, task: Partial<Task>): Promise<Task> {
-  assertSafeKey(projectId);
+  if (projectId === '__proto__' || projectId === 'constructor' || projectId === 'prototype') {
+    throw new Error('Invalid key');
+  }
   const tasksMap = getDemoTasksMap();
   const list = tasksMap[projectId] || [];
   const idx = list.findIndex((t) => t.id === id);
@@ -585,7 +582,9 @@ async function createBucket(
 }
 
 async function updateBucket(projectId: string, name: string, bucketUpdates: Partial<Bucket>): Promise<Bucket> {
-  assertSafeKey(projectId);
+  if (projectId === '__proto__' || projectId === 'constructor' || projectId === 'prototype') {
+    throw new Error('Invalid key');
+  }
   const bucketsMap = getDemoBucketsMap();
   const list = bucketsMap[projectId] || [];
   const idx = list.findIndex((b) => b.name === name);
