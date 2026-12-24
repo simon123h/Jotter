@@ -11,8 +11,7 @@ def slugify(text: str) -> str:
     text = text.lower().strip()
     text = re.sub(r"[^\w\s-]", "", text)
     text = re.sub(r"[\s_-]+", "-", text)
-    text = re.sub(r"^-+|-+$", "", text)
-    return text
+    return text.strip("-")
 
 
 # Letters that do not decompose into a base letter and a mark (spec/FORMAT.md, "File names of new tasks")

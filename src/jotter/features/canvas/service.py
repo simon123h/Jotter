@@ -7,7 +7,7 @@ from pathlib import Path
 
 from jotter.features.canvas.schemas import CanvasDocument, CanvasMeta
 from jotter.shared.exceptions import EntityNotFoundError, ValidationError
-from jotter.shared.fs import atomic_write
+from jotter.shared.fs import atomic_write, resolve_within
 from jotter.shared.slug import slugify
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ class CanvasApplicationService:
         self.data_dir = Path(data_dir)
 
     def _get_project_dir(self, project_id: str) -> Path:
-        proj_dir = self.data_dir / project_id
+        proj_dir = resolve_within(self.data_dir, project_id)
         if not proj_dir.is_dir():
             raise EntityNotFoundError(f"Project '{project_id}' not found")
         return proj_dir
@@ -53,7 +53,7 @@ class CanvasApplicationService:
     def get_canvas(self, project_id: str, canvas_id: str) -> CanvasDocument:
         proj_dir = self._get_project_dir(project_id)
         filename = self._resolve_canvas_filename(canvas_id)
-        file_path = proj_dir / filename
+        file_path = resolve_within(proj_dir, filename)
 
         if not file_path.is_file():
             # If requesting "default" or "main" and none exists, return an empty document
@@ -75,7 +75,7 @@ class CanvasApplicationService:
         proj_dir = self._get_project_dir(project_id)
         slug = slugify(canvas_id) or "canvas"
         filename = f"{slug}.canvas"
-        file_path = proj_dir / filename
+        file_path = resolve_within(proj_dir, filename)
 
         content = doc.model_dump_json(indent=2, exclude_none=True)
         atomic_write(file_path, content, encoding="utf-8", prefix=f".{slug}_", suffix=".tmp")
@@ -84,7 +84,7 @@ class CanvasApplicationService:
     def delete_canvas(self, project_id: str, canvas_id: str) -> None:
         proj_dir = self._get_project_dir(project_id)
         filename = self._resolve_canvas_filename(canvas_id)
-        file_path = proj_dir / filename
+        file_path = resolve_within(proj_dir, filename)
         if not file_path.is_file():
             raise EntityNotFoundError(f"Canvas '{canvas_id}' not found in project '{project_id}'")
         file_path.unlink()

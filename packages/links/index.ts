@@ -4,20 +4,26 @@
  */
 
 const URL_PATTERN = /https?:\/\/[^\s<>"]+/gi;
-const TRAILING = /[.,;:!?'"*_]+$/;
+const TRAILING_CHARS = new Set(`.,;:!?'"*_`);
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_eid|igshid|ref_src)$/i;
 
 const OPENING: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
 const count = (text: string, char: string) => text.split(char).length - 1;
 
+function stripTrailing(text: string): string {
+  let end = text.length;
+  while (end > 0 && TRAILING_CHARS.has(text[end - 1])) end--;
+  return end === text.length ? text : text.slice(0, end);
+}
+
 /** Takes the punctuation of a sentence, and a closing bracket without an opening one, off the end of a match. */
 function trimUrl(raw: string): string {
-  let url = raw.replace(TRAILING, "");
+  let url = stripTrailing(raw);
   for (;;) {
     const last = url.slice(-1);
     const open = OPENING[last];
     if (!open || count(url, open) >= count(url, last)) return url;
-    url = url.slice(0, -1).replace(TRAILING, "");
+    url = stripTrailing(url.slice(0, -1));
   }
 }
 

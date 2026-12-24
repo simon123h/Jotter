@@ -63,7 +63,9 @@ export interface FilterableTask {
  * The tags in a text or a list: tags are separated by commas, semicolons, bars, line breaks or spaces (a tag has no space,
  * spec/FORMAT.md). They lose a leading #, are lower-cased, and each one appears once, in the order it came.
  */
-export function parseTags(input: string | readonly string[] | null | undefined): string[] {
+export function parseTags(
+  input: string | readonly string[] | null | undefined,
+): string[] {
   if (!input) return [];
   const parts = typeof input === "string" ? [input] : input;
   const tags = parts
@@ -80,15 +82,26 @@ const quoted = (value: string) => (value.includes(" ") ? `"${value}"` : value);
 /** `before:2026-12-31` or `after:-7d` (in any case) as its kind and its day. */
 function boundary(raw: string): ["before" | "after", string] | null {
   const match = /^(before|after):(.*)$/i.exec(raw);
-  return match ? [match[1].toLowerCase() as "before" | "after", match[2]] : null;
+  return match
+    ? [match[1].toLowerCase() as "before" | "after", match[2]]
+    : null;
 }
 
-const SORT_KEYS = ["created", "updated", "due", "planned", "priority", "title"] as const;
+const SORT_KEYS = [
+  "created",
+  "updated",
+  "due",
+  "planned",
+  "priority",
+  "title",
+] as const;
 type SortKey = (typeof SORT_KEYS)[number];
 
 /** A sort is a key, with one `-` in front to reverse it. */
 export const isSortKey = (sort: string) =>
-  (SORT_KEYS as readonly string[]).includes(sort.startsWith("-") ? sort.slice(1) : sort);
+  (SORT_KEYS as readonly string[]).includes(
+    sort.startsWith("-") ? sort.slice(1) : sort,
+  );
 
 const GROUPS = ["planned", "tag", "bucket"] as const;
 
@@ -125,15 +138,89 @@ export function parseQuery(query: string): TaskFilter {
   const filter: TaskFilter = {};
   const searchTerms: string[] = [];
 
-  // key:"quoted value", key:value, #tag, "quoted text" or a plain word
-  const regex =
-    /(-?\w+):(?:"([^"]+)"|([^\s]+))|#([^\s]+)|(?:"([^"]+)"|([^\s]+))/g;
-  let match;
+  // Linear tokenizer for: key:"quoted value", key:value, #tag, "quoted text" or a plain word
+  interface QueryToken {
+    key?: string;
+    quotedVal?: string;
+    unquotedVal?: string;
+    hashTag?: string;
+    quotedText?: string;
+    unquotedText?: string;
+  }
+  const isWordChar = (ch: string) =>
+    (ch >= "a" && ch <= "z") ||
+    (ch >= "A" && ch <= "Z") ||
+    (ch >= "0" && ch <= "9") ||
+    ch === "_";
+  const isSpace = (ch: string) => /\s/.test(ch);
+  const tokens: QueryToken[] = [];
+  let pos = 0;
+  while (pos < query.length) {
+    while (pos < query.length && isSpace(query[pos])) pos++;
+    if (pos >= query.length) break;
+
+    if (
+      query[pos] === "#" &&
+      pos + 1 < query.length &&
+      !isSpace(query[pos + 1])
+    ) {
+      let end = pos + 1;
+      while (end < query.length && !isSpace(query[end])) end++;
+      tokens.push({ hashTag: query.slice(pos + 1, end) });
+      pos = end;
+      continue;
+    }
+
+    // Try key:value (where key matches -?\w+)
+    let keyEnd = query[pos] === "-" ? pos + 1 : pos;
+    const keyStart = keyEnd;
+    while (keyEnd < query.length && isWordChar(query[keyEnd])) keyEnd++;
+    if (
+      keyEnd > keyStart &&
+      query[keyEnd] === ":" &&
+      keyEnd + 1 < query.length &&
+      !isSpace(query[keyEnd + 1])
+    ) {
+      const tokenKey = query.slice(pos, keyEnd);
+      const valStart = keyEnd + 1;
+      if (query[valStart] === '"') {
+        const closeQuote = query.indexOf('"', valStart + 1);
+        if (closeQuote > valStart + 1) {
+          tokens.push({
+            key: tokenKey,
+            quotedVal: query.slice(valStart + 1, closeQuote),
+          });
+          pos = closeQuote + 1;
+          continue;
+        }
+      }
+      let end = valStart;
+      while (end < query.length && !isSpace(query[end])) end++;
+      tokens.push({ key: tokenKey, unquotedVal: query.slice(valStart, end) });
+      pos = end;
+      continue;
+    }
+
+    if (query[pos] === '"') {
+      const closeQuote = query.indexOf('"', pos + 1);
+      if (closeQuote > pos + 1) {
+        tokens.push({ quotedText: query.slice(pos + 1, closeQuote) });
+        pos = closeQuote + 1;
+        continue;
+      }
+    }
+
+    let end = pos;
+    while (end < query.length && !isSpace(query[end])) end++;
+    tokens.push({ unquotedText: query.slice(pos, end) });
+    pos = end;
+  }
+
   let afterHashTag = false;
 
-  while ((match = regex.exec(query)) !== null) {
-    const [, key, quotedVal, unquotedVal, hashTag, quotedText, unquotedText] =
-      match;
+  for (const token of tokens) {
+    const { key, quotedVal, unquotedVal, hashTag, quotedText, unquotedText } =
+      token;
 
     if (hashTag) {
       // the tags of a run of #tokens add up; a tag: token before it is replaced
@@ -225,7 +312,8 @@ export function stringifyQuery(filter: TaskFilter): string {
       `tags:${quoted(filter.tags.split(",").join(filter.tag_mode === "all" ? "+" : ","))}`,
     );
   if (filter.planned_date) parts.push(`planned:${quoted(filter.planned_date)}`);
-  if (filter.planned_before) parts.push(`planned:before:${filter.planned_before}`);
+  if (filter.planned_before)
+    parts.push(`planned:before:${filter.planned_before}`);
   if (filter.planned_after) parts.push(`planned:after:${filter.planned_after}`);
   if (filter.has_due_date !== undefined && filter.has_due_date !== null)
     parts.push(`due:${filter.has_due_date ? "has" : "none"}`);
@@ -263,7 +351,11 @@ const list = (value: string | undefined) =>
 
 /** A day as YYYY-MM-DD in the local calendar, `offset` days from today. */
 export function isoDay(offset = 0, now: Date = new Date()): string {
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const day = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + offset,
+  );
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }
@@ -287,7 +379,10 @@ function resolveDay(value: string, day: string): string {
   if (word === "tomorrow") return resolveDay("+1d", day);
   const match = /^([+-])(\d+)([dw])$/i.exec(value);
   if (!match) return value;
-  const days = Number(match[2]) * (match[3].toLowerCase() === "w" ? 7 : 1) * (match[1] === "-" ? -1 : 1);
+  const days =
+    Number(match[2]) *
+    (match[3].toLowerCase() === "w" ? 7 : 1) *
+    (match[1] === "-" ? -1 : 1);
   const [year, month, date] = day.split("-").map(Number);
   return isoDay(days, new Date(year, month - 1, date));
 }
@@ -312,10 +407,7 @@ export function matchesFilter(
   if (filter.bucket) {
     if (bucket !== filter.bucket.toLowerCase()) return false;
   } else if (buckets.length && !buckets.includes(bucket)) return false;
-  if (
-    filter.exclude_bucket &&
-    bucket === filter.exclude_bucket.toLowerCase()
-  )
+  if (filter.exclude_bucket && bucket === filter.exclude_bucket.toLowerCase())
     return false;
   if (list(filter.exclude_buckets).includes(bucket)) return false;
 
@@ -341,7 +433,8 @@ export function matchesFilter(
       return false;
   }
 
-  const resolve = (value: string | undefined) => (value ? resolveDay(value, day) : value);
+  const resolve = (value: string | undefined) =>
+    value ? resolveDay(value, day) : value;
   const dueBefore = resolve(filter.due_before);
   const dueAfter = resolve(filter.due_after);
   const createdBefore = resolve(filter.created_before);
@@ -395,7 +488,12 @@ export function matchesFilter(
   return true;
 }
 
-const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+const PRIORITY_RANK: Record<string, number> = {
+  urgent: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+};
 
 /** The title as `sort:title` compares it: no symbols or emojis in front, no accents, lower case (spec/README.md, Search fixtures). */
 const titleKey = (title: string) =>
@@ -435,7 +533,10 @@ function sortValue(task: FilterableTask, key: SortKey): string | number | null {
 }
 
 /** The tasks in the order a `sort` asks for (see TaskFilter.sort); equal ones keep theirs. A sort that is none leaves it. */
-export function sortTasks<T extends FilterableTask>(tasks: T[], sort: string | undefined): T[] {
+export function sortTasks<T extends FilterableTask>(
+  tasks: T[],
+  sort: string | undefined,
+): T[] {
   const normalized = toSort(sort);
   if (!normalized) return tasks;
   const key = normalized.replace(/^-/, "") as SortKey;
@@ -445,8 +546,18 @@ export function sortTasks<T extends FilterableTask>(tasks: T[], sort: string | u
     const x = values.get(a)!;
     const y = values.get(b)!;
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-    if (typeof x === "number" || typeof y === "number") return sign * ((x as number) - (y as number));
-    return sign * (key === "title" ? compareCodePoints(x as string, y as string) : x < y ? -1 : x > y ? 1 : 0);
+    if (typeof x === "number" || typeof y === "number")
+      return sign * ((x as number) - (y as number));
+    return (
+      sign *
+      (key === "title"
+        ? compareCodePoints(x as string, y as string)
+        : x < y
+          ? -1
+          : x > y
+            ? 1
+            : 0)
+    );
   });
 }
 

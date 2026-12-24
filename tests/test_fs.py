@@ -1,7 +1,10 @@
 from pathlib import Path
 from unittest.mock import patch
 
-from jotter.shared.fs import atomic_replace, atomic_write
+import pytest
+
+from jotter.shared.exceptions import ValidationError
+from jotter.shared.fs import atomic_replace, atomic_write, resolve_within
 
 
 def test_atomic_write_creates_file(tmp_path):
@@ -81,3 +84,14 @@ def test_slow_write_is_logged_with_its_phases(tmp_path, caplog, monkeypatch):
     messages = [r.message for r in caplog.records]
     assert any("Slow write of" in m and "fsync" in m for m in messages)
     assert (tmp_path / "task.md").read_text(encoding="utf-8") == "content"
+
+
+def test_resolve_within_allows_nested_paths(tmp_path):
+    target = resolve_within(tmp_path, "inbox", "attachments", "task-1", "note.txt")
+    assert target == (tmp_path / "inbox" / "attachments" / "task-1" / "note.txt").resolve()
+
+
+@pytest.mark.parametrize("parts", [("..", "etc", "passwd"), ("inbox", "..", "..", "secret"), ("/etc/passwd",)])
+def test_resolve_within_rejects_traversal(tmp_path, parts):
+    with pytest.raises(ValidationError):
+        resolve_within(tmp_path, *parts)
