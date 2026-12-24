@@ -12,6 +12,7 @@ from jotter.features.tasks.domain import DueDate, Priority, RepeatRule, Tag, Tas
 from jotter.features.tasks.planned import canonical_planned
 from jotter.shared.exceptions import EntityNotFoundError, ValidationError
 from jotter.shared.frontmatter import split_frontmatter
+from jotter.shared.fs import resolve_within
 from jotter.shared.yaml_io import safe_load
 
 logger = logging.getLogger(__name__)
@@ -51,10 +52,10 @@ class DiskTaskRepository:
     def get_project_dir(self, project_id: str) -> Path:
         # Pure path lookup: reads must never (re)create a project folder, otherwise a late request
         # for a deleted project resurrects it. Writers create the folder themselves.
-        return self.data_dir / project_id
+        return resolve_within(self.data_dir, project_id)
 
     def get_task_file_path(self, project_id: str, task_id: str) -> Path:
-        return self.get_project_dir(project_id) / f"{task_id}.md"
+        return resolve_within(self.get_project_dir(project_id), f"{task_id}.md")
 
     def exists(self, project_id: str, task_id: str) -> bool:
         return self.get_task_file_path(project_id, task_id).is_file()

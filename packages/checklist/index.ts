@@ -103,7 +103,7 @@ export function toggleChecklistItem(
 /** Adds an unchecked item at the end of the body, right after the last item when that is where the body ends. */
 export function appendChecklistItem(source: string, label: string): string {
   const item = `- [ ] ${label.trim().replace(/\s+/g, " ")}`;
-  const body = source.replace(/\s+$/, "");
+  const body = source.trimEnd();
   if (!body) return `${item}\n`;
   const lastLine = body.slice(body.lastIndexOf("\n") + 1);
   return `${body}${ITEM.test(lastLine) ? "\n" : "\n\n"}${item}\n`;

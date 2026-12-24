@@ -114,10 +114,12 @@ class ProjectRepository:
         )
 
     def delete(self, project_id: str) -> None:
+        from jotter.shared.fs import resolve_within
+
         cursor = self.conn.cursor()
         cursor.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         if self.data_dir:
-            proj_dir = self.data_dir / project_id
+            proj_dir = resolve_within(self.data_dir, project_id)
             if proj_dir.is_dir():
                 shutil.rmtree(proj_dir, ignore_errors=True)
 

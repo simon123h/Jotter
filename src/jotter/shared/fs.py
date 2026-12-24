@@ -8,7 +8,22 @@ import tempfile
 import time
 from pathlib import Path
 
+from jotter.shared.exceptions import ValidationError
+
 logger = logging.getLogger(__name__)
+
+
+def resolve_within(base: Path | str, *parts: str) -> Path:
+    """Resolve ``base / parts`` and ensure the result stays inside ``base``.
+
+    Raises ``ValidationError`` if any segment escapes ``base`` (e.g. ``..`` or absolute paths).
+    """
+    base_resolved = Path(base).resolve()
+    target = base_resolved.joinpath(*parts).resolve()
+    if not target.is_relative_to(base_resolved):
+        raise ValidationError("Path escapes its base directory")
+    return target
+
 
 # Writes slower than this are logged at debug level (slow disks and antivirus on Windows)
 SLOW_WRITE_SECONDS = 0.2

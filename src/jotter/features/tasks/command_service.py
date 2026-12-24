@@ -22,6 +22,7 @@ from jotter.features.tasks.schemas import (
     to_repeat_schema,
 )
 from jotter.shared.exceptions import EntityNotFoundError, TaskOperationError
+from jotter.shared.fs import resolve_within
 from jotter.shared.slug import task_slug, unique_task_name
 from jotter.shared.unset import UNSET
 
@@ -174,9 +175,11 @@ class TaskCommandService:
             self.disk_repo.save(task)
 
             # 2. Move attachments directory to target project
-            old_attach_dir = self.disk_repo.get_project_dir(project_id) / "attachments" / task_id
+            old_attach_dir = resolve_within(self.disk_repo.get_project_dir(project_id), "attachments", task_id)
             if old_attach_dir.is_dir():
-                new_attach_dir = self.disk_repo.get_project_dir(target_project_id) / "attachments" / task_id
+                new_attach_dir = resolve_within(
+                    self.disk_repo.get_project_dir(target_project_id), "attachments", task_id
+                )
                 new_attach_dir.parent.mkdir(parents=True, exist_ok=True)
                 if new_attach_dir.exists():
                     shutil.rmtree(new_attach_dir)
@@ -231,9 +234,9 @@ class TaskCommandService:
         task = self.disk_repo.get_task(project_id, task_id)
 
         # Write attachment file to project attachments folder
-        attach_dir = self.disk_repo.get_project_dir(project_id) / "attachments" / task_id
+        attach_dir = resolve_within(self.disk_repo.get_project_dir(project_id), "attachments", task_id)
         attach_dir.mkdir(parents=True, exist_ok=True)
-        file_path = attach_dir / filename
+        file_path = resolve_within(attach_dir, filename)
         file_path.write_bytes(content_bytes)
 
         task.add_attachment(filename)
@@ -246,7 +249,7 @@ class TaskCommandService:
     def remove_attachment(self, project_id: str, task_id: str, filename: str) -> TaskResponse:
         task = self.disk_repo.get_task(project_id, task_id)
 
-        attach_path = self.disk_repo.get_project_dir(project_id) / "attachments" / task_id / filename
+        attach_path = resolve_within(self.disk_repo.get_project_dir(project_id), "attachments", task_id, filename)
         if attach_path.is_file():
             attach_path.unlink()
 
