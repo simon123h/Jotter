@@ -227,3 +227,56 @@ def test_done_tasks_removed_from_timeblocks(test_env):
     assert get_tb.status_code == 200
     assert len(get_tb.json()["tasks"]) == 0
     assert task_id not in get_tb.json()["task_ids"]
+
+
+def test_timeblock_recurrence_variants_and_edge_cases(test_env):
+    import pytest
+
+    from jotter.features.timeblock.repo import TimeblockDiskRepo
+    from jotter.features.timeblock.schemas import TimeblockCreate, TimeblockUpdate
+    from jotter.features.timeblock.service import TimeblockApplicationService, _matches_date
+    from jotter.shared.exceptions import EntityNotFoundError, ValidationError
+
+    _client, data_dir = test_env
+    svc = TimeblockApplicationService(repo=TimeblockDiskRepo(data_dir), task_repo=None)
+
+    # _matches_date edge cases
+    assert _matches_date({"recurrence": "daily", "date": ""}, datetime.date(2026, 9, 1)) is False
+    assert _matches_date({"recurrence": "daily", "date": "not-a-date"}, datetime.date(2026, 9, 1)) is False
+    assert _matches_date({"recurrence": "monthly", "date": "2026-09-01"}, datetime.date(2026, 9, 1)) is False
+    assert _matches_date({"recurrence": "weekly", "date": "2026-09-01"}, datetime.date(2026, 9, 8)) is True
+    assert _matches_date({"recurrence": "weekly", "date": "2026-09-01"}, datetime.date(2026, 9, 9)) is False
+    assert _matches_date({"recurrence": "bi-weekly", "date": "2026-09-01"}, datetime.date(2026, 9, 15)) is True
+    assert _matches_date({"recurrence": "bi-weekly", "date": "2026-09-01"}, datetime.date(2026, 9, 8)) is False
+
+    # Validation errors on create/update
+    with pytest.raises(ValidationError):
+        svc.create_timeblock(TimeblockCreate(title="Bad", date="2026-09-01", start_time="11:00", end_time="10:00"))
+
+    tb1 = svc.create_timeblock(
+        TimeblockCreate(title="A", date="2026-09-01", start_time="09:00", end_time="10:00", task_ids=["t1"])
+    )
+    tb2 = svc.create_timeblock(TimeblockCreate(title="B", date="2026-09-01", start_time="10:00", end_time="11:00"))
+    with pytest.raises(ValidationError):
+        svc.update_timeblock(tb1["id"], TimeblockUpdate(start_time="12:00", end_time="10:00"))
+
+    # Not found errors
+    with pytest.raises(EntityNotFoundError):
+        svc.get_timeblock("tb_missing")
+    with pytest.raises(EntityNotFoundError):
+        svc.delete_timeblock("tb_missing")
+    with pytest.raises(EntityNotFoundError):
+        svc.allocate_task("tb_missing", "t1", "add")
+
+    # Moving a task from tb1 to tb2 removes it from tb1
+    moved = svc.allocate_task(tb2["id"], "t1", "add")
+    assert moved["task_ids"] == ["t1"]
+    assert svc.get_timeblock(tb1["id"])["task_ids"] == []
+
+    # Invalid date filter returns empty list; end_date-only filter works
+    assert svc.list_timeblocks(start_date="invalid") == []
+    svc.create_timeblock(
+        TimeblockCreate(title="Daily", date="2026-09-01", start_time="08:00", end_time="08:30", recurrence="daily")
+    )
+    end_only = svc.list_timeblocks(end_date="2026-09-02")
+    assert [tb["title"] for tb in end_only] == ["Daily"]

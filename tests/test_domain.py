@@ -151,3 +151,98 @@ def test_project_entity():
     p.update_details(name="Mobile App (Native)", done_clean_period=30)
     assert p.name == "Mobile App (Native)"
     assert p.done_clean_period == 30
+
+
+def test_due_date_helpers_and_edge_cases():
+    from datetime import date
+
+    assert DueDate.from_str("2026-08-30T14:30:00Z").value == "2026-08-30"
+    assert DueDate.from_str("   ").value is None
+    with pytest.raises(ValidationError):
+        DueDate.from_str("2026-02-30")
+
+    d = DueDate("2026-08-30")
+    assert d.as_date == date(2026, 8, 30)
+    assert d.is_overdue(date(2026, 8, 31)) is True
+    assert d.is_overdue(date(2026, 8, 30)) is False
+    assert d.is_today(date(2026, 8, 30)) is True
+    assert d.is_today(date(2026, 8, 31)) is False
+    assert str(d) == "2026-08-30"
+
+    empty = DueDate(None)
+    assert empty.as_date is None
+    assert empty.is_overdue(date(2026, 8, 30)) is False
+    assert empty.is_today(date(2026, 8, 30)) is False
+    assert str(empty) == ""
+
+    bad = DueDate("not-a-date")
+    assert bad.as_date is None
+
+
+def test_repeat_rule_and_clean_reminders():
+    from datetime import UTC, datetime
+
+    from jotter.features.tasks.domain import RepeatRule, clean_reminders
+
+    assert RepeatRule.from_raw("bad") is None
+    assert RepeatRule.from_raw({"every": True, "unit": "day"}) is None
+    assert RepeatRule.from_raw({"every": 0, "unit": "day"}) is None
+    assert RepeatRule.from_raw({"every": 2, "unit": "century"}) is None
+    assert RepeatRule.from_raw({"every": 2, "unit": "day", "from": "invalid"}) is None
+
+    parsed = RepeatRule.from_raw({"every": "2", "unit": "weeks", "weekdays": ["fri", "mon", "invalid"]})
+    assert parsed is not None
+    assert parsed.to_dict() == {"every": 2, "unit": "week", "from": "completion", "weekdays": ["mon", "fri"]}
+
+    assert clean_reminders(None) == []
+    assert clean_reminders("") == []
+    assert clean_reminders("2026-09-01 09:30:45") == ["2026-09-01T09:30"]
+    assert clean_reminders(
+        [
+            datetime(2026, 9, 2, 8, 15),
+            datetime(2026, 9, 2, 8, 15, tzinfo=UTC),
+            "2026-02-30T10:00",
+            "garbage",
+            "2026-09-01T09:30",
+            "2026-09-01T09:30",
+        ]
+    ) == ["2026-09-01T09:30", "2026-09-02T08:15"]
+
+
+def test_task_validation_and_mutation_edge_cases():
+    from jotter.features.tasks.domain import RepeatRule
+
+    with pytest.raises(ValidationError):
+        Task.create(project_id="", title="T")
+    with pytest.raises(ValidationError):
+        Task.create(project_id="default", title="   ")
+    with pytest.raises(ValidationError):
+        Task(id=TaskId("t1"), project_id="default", title="T", bucket="   ", position=0.0)
+
+    task = Task.create(project_id="default", title="Initial")
+    with pytest.raises(ValidationError):
+        task.move("   ", 10.0)
+    with pytest.raises(ValidationError):
+        task.update_details(title="   ")
+    with pytest.raises(ValidationError):
+        task.add_attachment("   ")
+
+    task.update_details(
+        title="Updated",
+        body="Notes",
+        priority="low",
+        due_date="2026-09-10",
+        color=" blue ",
+        repeat=RepeatRule(every=1, unit="day"),
+        reminders=["2026-09-09T09:00"],
+        tags=["#one"],
+    )
+    assert task.color == "blue"
+    assert task.reminders == ["2026-09-09T09:00"]
+    assert [t.value for t in task.tags] == ["one"]
+
+    task.add_attachment("a.txt")
+    task.add_attachment("a.txt")
+    assert task.attachments == ["a.txt"]
+    task.remove_attachment("missing.txt")
+    assert task.attachments == ["a.txt"]
