@@ -17,6 +17,16 @@ export type { Project, Bucket, BucketName, RepeatRule } from '@jotter/vault-form
 /** The backend sends `repeat: null` for a task that does not repeat, and does not pass on the keys it does not know. */
 export type Task = Omit<VaultTask, 'repeat' | 'extra_frontmatter'> & { repeat?: RepeatRule | null };
 
+/** A reminder that has not come yet, with what a notification shows. */
+export interface UpcomingReminder {
+  project_id: string;
+  project_title: string;
+  task_id: string;
+  title: string;
+  /** Local date-time, `YYYY-MM-DDTHH:mm`. */
+  at: string;
+}
+
 /** What a search query asks for; defined with the query language in packages/task-filter. */
 export type { TaskFilter as TaskFilterParams } from '@jotter/task-filter';
 
