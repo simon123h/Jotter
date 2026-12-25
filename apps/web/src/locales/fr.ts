@@ -101,6 +101,8 @@ export const fr = {
     remindersLabel: 'Rappels',
     addReminder: 'Ajouter un rappel',
     removeReminder: 'Supprimer le rappel',
+    remindersDenied:
+      'Les notifications sont bloquées pour Jotter dans ce navigateur, les rappels ne s’afficheront donc pas. Autorisez-les dans les paramètres du site.',
     attachmentsLabel: 'Pièces jointes',
     addAttachment: 'Ajouter un fichier',
     uploading: 'Envoi...',

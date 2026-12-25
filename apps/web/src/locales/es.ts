@@ -100,6 +100,8 @@ export const es = {
     remindersLabel: 'Recordatorios',
     addReminder: 'Añadir recordatorio',
     removeReminder: 'Eliminar recordatorio',
+    remindersDenied:
+      'Las notificaciones están bloqueadas para Jotter en este navegador, por lo que los recordatorios no se mostrarán. Permítelas en la configuración del sitio.',
     attachmentsLabel: 'Archivos adjuntos',
     addAttachment: 'Añadir archivo',
     uploading: 'Subiendo...',
