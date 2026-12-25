@@ -2,6 +2,8 @@
 import { ref, computed } from 'vue';
 import { ClipboardList, Split, Plus, X } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
+import { useToast } from '@/composables/useToast';
+import { ensureNotificationPermission } from '@/composables/useReminderNotifications';
 import type { Task, Bucket } from '@/types';
 import { repeatLabel, REPEAT_UNITS, WEEKDAYS } from '@/utils/repeat';
 import { useTaskEditorContext } from '../composables/useTaskEditor';
@@ -30,6 +32,13 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n();
 const editor = useTaskEditorContext();
+const toast = useToast();
+
+/** Adds a reminder. The first one asks the browser for permission to notify, and says so when it is refused. */
+const addReminder = async () => {
+  editor.addReminder();
+  if (!(await ensureNotificationPermission())) toast.warning(t('form.remindersDenied'));
+};
 const attachmentsRef = ref<InstanceType<typeof TaskAttachments> | null>(null);
 const formFieldsRef = ref<InstanceType<typeof TaskFormFields> | null>(null);
 
@@ -304,7 +313,7 @@ defineExpose({
               type="button"
               class="flex items-center gap-1.5 rounded border border-dashed border-theme-border px-3 py-1.5 text-sm text-theme-text-muted hover:text-theme-text-main hover:border-theme-primary transition-colors cursor-pointer"
               data-testid="reminder-add"
-              @click="editor.addReminder"
+              @click="addReminder"
             >
               <Plus class="w-4 h-4 shrink-0" />{{ t('form.addReminder') }}
             </button>
