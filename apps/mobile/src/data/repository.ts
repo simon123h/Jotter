@@ -525,7 +525,17 @@ export class VaultRepository {
   async updateTask(projectId: string, id: string, updates: TaskUpdate): Promise<Task> {
     const row = await this.row(projectId, id);
     if (updates.title !== undefined && !updates.title.trim()) throw new Error('Task title cannot be empty');
-    const current = toTask(row);
+    let current = toTask(row);
+    // If another app (e.g. Syncthing) modified the file since our last scan, re-read it first so we don't clobber its changes
+    const path = `${this.projectDir(projectId)}/${row.file}.md`;
+    try {
+      const live = await this.fs.stat(path);
+      if (row.size !== NO_INDEX && (live.size !== row.size || live.mtime !== row.mtime)) {
+        current = parseTaskMarkdown(await this.fs.readText(path), projectId, `${row.file}.md`);
+      }
+    } catch {
+      // File missing or unreadable: keep the cached copy
+    }
     const edited: Task = { ...current, ...updates, updated_at: new Date().toISOString() };
     // Moving a recurring task into Done rolls it over instead: it stays where it is and comes back on its next day
     const completes = !!current.repeat && updates.bucket === 'done' && current.bucket !== 'done';

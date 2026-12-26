@@ -103,7 +103,7 @@ describe('scan', () => {
   });
 
   it('saves a task even when the file cannot be statted right after the write, and reads it again at the next scan', async () => {
-    vi.spyOn(fs, 'stat').mockRejectedValueOnce(new Error("'stat' failed because file does not exist."));
+    vi.spyOn(fs, 'stat').mockRejectedValue(new Error("'stat' failed because file does not exist."));
 
     await expect(repo.updateTask('work', 'a', { title: 'Alpha, edited' })).resolves.toMatchObject({ title: 'Alpha, edited' });
 
@@ -477,6 +477,19 @@ describe('SAF performance and concurrency guards', () => {
     }) as unknown as typeof fs.writeText);
 
     await repo.updateTask('work', 'a', { title: 'Updated report' });
-    expect(statSpy).not.toHaveBeenCalled();
+    // Only the pre-write freshness check calls stat(); the post-write stamp comes from writeText()
+    expect(statSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-reads externally modified task files before writing in updateTask', async () => {
+    const path = 'Jotter/work/a.md';
+    const current = fs.files.get(path)!;
+    const externalBody = `${current.data}Added externally by Syncthing\n`;
+    fs.put(path, externalBody);
+
+    const updated = await repo.updateTask('work', 'a', { bucket: 'done' });
+    expect(updated.body).toContain('Added externally by Syncthing');
+    expect(fs.files.get(path)?.data).toContain('Added externally by Syncthing');
+    expect(fs.files.get(path)?.data).toContain('status: done');
   });
 });
