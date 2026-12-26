@@ -1,7 +1,22 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { capacitorKeyValue } from '@/data/keyValue';
+
+const localNotificationsMock = vi.hoisted(() => ({
+  getPending: vi.fn(),
+  cancel: vi.fn(),
+  createChannel: vi.fn(),
+  checkExactNotificationSetting: vi.fn(),
+  schedule: vi.fn(),
+}));
+
+vi.mock('@capacitor/local-notifications', () => ({
+  LocalNotifications: localNotificationsMock,
+}));
+
 import {
   MemoryNotifications,
   armReminders,
+  capacitorNotifications,
   forgetArmedReminders,
   localDateTime,
   notifications,
@@ -114,5 +129,41 @@ describe('arming reminders', () => {
     port.replaceAll = MemoryNotifications.prototype.replaceAll.bind(port);
     await armReminders(async () => [reminder('a', '2030-05-01T09:00')]);
     expect(port.armed).toHaveLength(1);
+  });
+});
+
+describe('exact alarm prompt behavior', () => {
+  beforeEach(async () => {
+    await capacitorKeyValue.remove('jotter_lite_exact_alarm_asked');
+    localNotificationsMock.getPending.mockReset().mockResolvedValue({ notifications: [] });
+    localNotificationsMock.cancel.mockReset().mockResolvedValue(undefined);
+    localNotificationsMock.createChannel.mockReset().mockResolvedValue(undefined);
+    localNotificationsMock.checkExactNotificationSetting.mockReset();
+    localNotificationsMock.schedule.mockReset().mockResolvedValue({ notifications: [] });
+  });
+
+  it('prompts for exact alarms only once when not granted, then falls back to inexact', async () => {
+    localNotificationsMock.checkExactNotificationSetting.mockResolvedValue({ exact_alarm: 'denied' });
+
+    await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.schedule.mock.calls[0]![0].notifications[0]).toMatchObject({ isExactNotification: true });
+    expect(await capacitorKeyValue.get('jotter_lite_exact_alarm_asked')).toBe('1');
+
+    await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.schedule.mock.calls[1]![0].notifications[0]).toMatchObject({ isExactNotification: false });
+  });
+
+  it('uses exact alarms when permission is granted', async () => {
+    localNotificationsMock.checkExactNotificationSetting.mockResolvedValue({ exact_alarm: 'granted' });
+
+    await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.schedule.mock.calls[0]![0].notifications[0]).toMatchObject({ isExactNotification: true });
+  });
+
+  it('falls back to inexact alarms if checking exact alarm setting fails', async () => {
+    localNotificationsMock.checkExactNotificationSetting.mockRejectedValue(new Error('unsupported'));
+
+    await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.schedule.mock.calls[0]![0].notifications[0]).toMatchObject({ isExactNotification: false });
   });
 });
