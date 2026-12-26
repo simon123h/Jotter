@@ -658,6 +658,10 @@ export class VaultRepository {
   attachmentUrl(projectId: string, taskId: string, name: string): string {
     return this.fs.fileUrl(this.attachmentPath(projectId, taskId, name));
   }
+
+  fullAttachmentPath(projectId: string, taskId: string, name: string): string {
+    return this.attachmentPath(projectId, taskId, name);
+  }
 }
 
 function readAsBase64(file: File): Promise<string> {
