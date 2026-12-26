@@ -333,7 +333,8 @@ jobs:
             echo "Building beta variant (applicationId suffix .beta)..."
             ./gradlew assembleBeta
           else
-            ./gradlew assembleRelease
+            echo "Building legacy GitHub release variant (io.github.simon123h.jotter_lite)..."
+            ./gradlew assembleRelease -PlegacyAppId=true
           fi
 
       - name: Sign Android APK
