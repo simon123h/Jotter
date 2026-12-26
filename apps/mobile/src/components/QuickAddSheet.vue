@@ -123,6 +123,7 @@ async function submit() {
     due_date: found.due_date ?? undefined,
     planned_date: found.planned_date ?? viewPlanned,
     priority: found.priority ?? undefined,
+    repeat: found.repeat ?? undefined,
     body: rawBody,
   };
 

@@ -94,6 +94,12 @@ function commitTitle() {
     if (found.due_date !== null) d.due = found.due_date;
     else if (found.planned_date !== null) d.planned = found.planned_date;
     if (found.tags.length) d.tags = [...new Set([...parseTags(d.tags), ...found.tags])].join(', ');
+    if (found.repeat) {
+      d.repeatEvery = found.repeat.every;
+      d.repeatUnit = found.repeat.unit;
+      d.repeatFrom = found.repeat.from;
+      d.repeatWeekdays = [...(found.repeat.weekdays ?? [])];
+    }
   }
   titleEdited.value = false;
   smart.reset();
