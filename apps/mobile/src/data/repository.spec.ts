@@ -492,4 +492,8 @@ describe('SAF performance and concurrency guards', () => {
     expect(fs.files.get(path)?.data).toContain('Added externally by Syncthing');
     expect(fs.files.get(path)?.data).toContain('status: done');
   });
+
+  it('exposes the full attachment path for SAF preview and opening', () => {
+    expect(repo.fullAttachmentPath('work', 'a', 'photo.png')).toBe('Jotter/work/attachments/a/photo.png');
+  });
 });

@@ -9,7 +9,9 @@ import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.util.Base64;
+import android.webkit.MimeTypeMap;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -18,7 +20,9 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -356,6 +360,101 @@ public class SafFsPlugin extends Plugin {
         });
     }
 
+    @PluginMethod
+    public void copyToCache(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            File cached = copyDocumentToCache(treeUri, path);
+            call.resolve(new JSObject().put("uri", "file://" + cached.getAbsolutePath()));
+        });
+    }
+
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        runAsync(call, () -> {
+            Uri treeUri = requireTreeUri(call);
+            String path = call.getString("path", "");
+            File cached = copyDocumentToCache(treeUri, path);
+            String authority = getContext().getPackageName() + ".fileprovider";
+            Uri contentUri = FileProvider.getUriForFile(getContext(), authority, cached);
+            String mime = guessMimeType(cached.getName());
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(contentUri, mime);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            android.app.Activity activity = getActivity();
+            if (activity == null) {
+                call.reject("Activity is no longer available");
+                return;
+            }
+            activity.runOnUiThread(() -> {
+                try {
+                    activity.startActivity(intent);
+                    call.resolve();
+                } catch (Exception e) {
+                    call.reject("No app found to open this file: " + e.getMessage());
+                }
+            });
+        });
+    }
+
+    private File copyDocumentToCache(Uri treeUri, String path) throws IOException {
+        ContentResolver cr = getContext().getContentResolver();
+        String docId = resolveDocId(cr, treeUri, path);
+        if (docId == null) {
+            throw new FileNotFoundException("File not found: " + path);
+        }
+
+        List<String> segs = segments(path);
+        String name = segs.isEmpty() ? "attachment" : segs.get(segs.size() - 1);
+        String folderHash = Integer.toHexString((treeUri.toString() + "|" + normalizePath(path)).hashCode());
+        File dir = new File(new File(getContext().getCacheDir(), "attachments"), folderHash);
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IOException("Failed to create cache directory");
+        }
+        File outFile = new File(dir, name);
+        if (!outFile.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+            throw new IOException("Invalid attachment path: " + path);
+        }
+
+        Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+        try {
+            streamDocumentToFile(cr, docUri, outFile);
+        } catch (FileNotFoundException stale) {
+            evictCache(treeUri, path);
+            docId = resolveDocId(cr, treeUri, path);
+            if (docId == null) throw stale;
+            streamDocumentToFile(cr, DocumentsContract.buildDocumentUriUsingTree(treeUri, docId), outFile);
+        }
+        return outFile;
+    }
+
+    private void streamDocumentToFile(ContentResolver cr, Uri docUri, File outFile) throws IOException {
+        try (InputStream in = cr.openInputStream(docUri)) {
+            if (in == null) {
+                throw new IOException("Cannot open file for reading: " + docUri);
+            }
+            try (FileOutputStream out = new FileOutputStream(outFile)) {
+                byte[] chunk = new byte[8192];
+                int read;
+                while ((read = in.read(chunk)) != -1) {
+                    out.write(chunk, 0, read);
+                }
+                out.flush();
+            }
+        }
+    }
+
+    private String guessMimeType(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        if (dot >= 0 && dot < fileName.length() - 1) {
+            String ext = fileName.substring(dot + 1).toLowerCase();
+            String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+            if (mime != null && !mime.isEmpty()) return mime;
+        }
+        return "*/*";
+    }
+
     private Uri writeBytes(Uri treeUri, String path, byte[] bytes) throws IOException {
         ContentResolver cr = getContext().getContentResolver();
         List<String> segs = segments(path);
@@ -577,7 +676,7 @@ public class SafFsPlugin extends Plugin {
         List<String> out = new ArrayList<>();
         if (path == null || path.isEmpty()) return out;
         for (String part : path.split("/")) {
-            if (!part.isEmpty() && !".".equals(part)) {
+            if (!part.isEmpty() && !".".equals(part) && !"..".equals(part)) {
                 out.add(part);
             }
         }
