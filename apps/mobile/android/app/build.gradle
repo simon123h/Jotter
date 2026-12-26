@@ -1,10 +1,12 @@
 apply plugin: 'com.android.application'
 
+def useLegacyAppId = project.findProperty('legacyAppId')?.toString()?.toBoolean() ?: false
+
 android {
     namespace = "io.github.simon123h.jotter"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.simon123h.jotter"
+        applicationId useLegacyAppId ? "io.github.simon123h.jotter_lite" : "io.github.simon123h.jotter"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 70302
@@ -26,6 +28,51 @@ android {
             applicationIdSuffix ".beta"
             matchingFallbacks = ['release']
         }
+    }
+}
+
+abstract class GenerateAppIdResourcesTask extends DefaultTask {
+    @Input
+    abstract Property<String> getApplicationId()
+
+    @InputFile
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract RegularFileProperty getShortcutsTemplate()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void generate() {
+        def appId = applicationId.get()
+        def outDir = outputDir.get().asFile
+
+        def xmlDir = new File(outDir, 'xml')
+        xmlDir.mkdirs()
+        def shortcuts = shortcutsTemplate.get().asFile.getText('UTF-8')
+            .replace('@APPLICATION_ID@', appId)
+        new File(xmlDir, 'shortcuts.xml').setText(shortcuts, 'UTF-8')
+
+        def valuesDir = new File(outDir, 'values')
+        valuesDir.mkdirs()
+        def appIdStrings = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="package_name">${appId}</string>
+    <string name="custom_url_scheme">${appId}</string>
+</resources>
+"""
+        new File(valuesDir, 'app_id.xml').setText(appIdStrings, 'UTF-8')
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def variantCap = variant.name.capitalize()
+        def generateTask = tasks.register("generate${variantCap}AppIdResources", GenerateAppIdResourcesTask) {
+            applicationId.set(variant.applicationId)
+            shortcutsTemplate.set(layout.projectDirectory.file('src/main/res-templates/xml/shortcuts.xml'))
+        }
+        variant.sources.res.addGeneratedSourceDirectory(generateTask) { it.outputDir }
     }
 }
 
