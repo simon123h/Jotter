@@ -13,6 +13,8 @@ export interface SafFsPluginInterface {
   remove(options: { treeUri: string; path: string }): Promise<void>;
   removeDir(options: { treeUri: string; path: string }): Promise<void>;
   mkdir(options: { treeUri: string; path: string }): Promise<void>;
+  copyToCache(options: { treeUri: string; path: string }): Promise<{ uri: string }>;
+  openFile(options: { treeUri: string; path: string }): Promise<void>;
 }
 
 export const SafFsPlugin = registerPlugin<SafFsPluginInterface>('SafFs');
@@ -42,6 +44,19 @@ export function splitSafPath(fullPath: string): { treeUri: string; path: string 
 /** Opens the Android system folder picker and persists read/write access to the chosen folder. */
 export function pickSafFolder(initialPath?: string): Promise<{ treeUri: string; name: string }> {
   return SafFsPlugin.pickFolder(initialPath ? { initialPath } : undefined);
+}
+
+/** Copies a SAF attachment into the app cache and returns a WebView-loadable URL for previews. */
+export async function cacheSafAttachmentUrl(fullPath: string): Promise<string> {
+  const { treeUri, path } = splitSafPath(fullPath);
+  const { uri } = await SafFsPlugin.copyToCache({ treeUri, path });
+  return Capacitor.convertFileSrc(uri);
+}
+
+/** Opens a SAF attachment with Android's default viewer app via FileProvider. */
+export async function openSafAttachment(fullPath: string): Promise<void> {
+  const { treeUri, path } = splitSafPath(fullPath);
+  await SafFsPlugin.openFile({ treeUri, path });
 }
 
 /** Storage Access Framework implementation of FsPort backed by DocumentsContract cursors. */

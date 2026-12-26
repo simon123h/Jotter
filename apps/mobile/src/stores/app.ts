@@ -789,6 +789,11 @@ export const useAppStore = defineStore('app', () => {
     return repository().attachmentUrl(at.project, at.id, name);
   }
 
+  function fullAttachmentPath(id: string, name: string) {
+    const at = locate(id);
+    return repository().fullAttachmentPath(at.project, at.id, name);
+  }
+
   /** Positions of the tasks in a bucket, in order, optionally without one task. */
   function positionsIn(bucket: string, excludeId?: string): number[] {
     return allTasks.value
@@ -897,6 +902,7 @@ export const useAppStore = defineStore('app', () => {
     addAttachment,
     removeAttachment,
     attachmentUrl,
+    fullAttachmentPath,
     taskById,
     positionsIn,
     resetFilter,

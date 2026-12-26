@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onBeforeUnmount } from 'vue';
+import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue';
 import {
   ArrowLeft,
   EllipsisVertical,
@@ -40,6 +40,7 @@ import { isoDay, parseTags } from '@jotter/task-filter';
 import type { RepeatRule } from '@jotter/vault-format';
 import TitleHints from './TitleHints.vue';
 import { useSmartTitle } from '@/composables/useSmartTitle';
+import { cacheSafAttachmentUrl, isSafAvailable, openSafAttachment } from '@/data/safFs';
 
 const props = defineProps<{ id: string }>();
 const app = useAppStore();
@@ -94,6 +95,12 @@ function commitTitle() {
     if (found.due_date !== null) d.due = found.due_date;
     else if (found.planned_date !== null) d.planned = found.planned_date;
     if (found.tags.length) d.tags = [...new Set([...parseTags(d.tags), ...found.tags])].join(', ');
+    if (found.repeat) {
+      d.repeatEvery = found.repeat.every;
+      d.repeatUnit = found.repeat.unit;
+      d.repeatFrom = found.repeat.from;
+      d.repeatWeekdays = [...(found.repeat.weekdays ?? [])];
+    }
   }
   titleEdited.value = false;
   smart.reset();
@@ -319,6 +326,38 @@ async function addItem() {
 }
 
 const isImage = (name: string) => /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name);
+const safAttachments = isSafAvailable();
+const cachedAttachmentUrls = ref<Record<string, string>>({});
+
+function previewUrl(name: string): string {
+  return app.attachmentUrl(props.id, name) || cachedAttachmentUrls.value[name] || '';
+}
+
+watch(
+  () => task.value?.attachments ?? [],
+  (names) => {
+    if (!safAttachments) return;
+    for (const name of names) {
+      if (!isImage(name) || app.attachmentUrl(props.id, name) || cachedAttachmentUrls.value[name]) continue;
+      void cacheSafAttachmentUrl(app.fullAttachmentPath(props.id, name))
+        .then((url) => {
+          cachedAttachmentUrls.value = { ...cachedAttachmentUrls.value, [name]: url };
+        })
+        .catch(() => undefined);
+    }
+  },
+  { immediate: true }
+);
+
+async function openAttachment(name: string, event: Event) {
+  if (!safAttachments) return;
+  event.preventDefault();
+  try {
+    await openSafAttachment(app.fullAttachmentPath(props.id, name));
+  } catch (err) {
+    fail(err);
+  }
+}
 
 async function addFiles(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -493,10 +532,20 @@ async function removeAttachment(name: string) {
               class="flex items-center gap-3 rounded-xl bg-surface p-2"
               data-testid="attachment-row"
             >
-              <img v-if="isImage(name)" :src="app.attachmentUrl(id, name)" :alt="name" class="h-12 w-12 shrink-0 rounded-lg object-cover" />
-              <a :href="app.attachmentUrl(id, name)" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate text-sm text-accent">{{
-                name
-              }}</a>
+              <img
+                v-if="isImage(name) && previewUrl(name)"
+                :src="previewUrl(name)"
+                :alt="name"
+                class="h-12 w-12 shrink-0 rounded-lg object-cover"
+              />
+              <a
+                :href="previewUrl(name) || '#'"
+                :target="safAttachments ? undefined : '_blank'"
+                :rel="safAttachments ? undefined : 'noopener'"
+                class="min-w-0 flex-1 truncate text-sm text-accent"
+                @click="openAttachment(name, $event)"
+                >{{ name }}</a
+              >
               <button
                 class="rounded-full p-2 text-muted active:bg-line"
                 :aria-label="t('task.removeAttachment')"

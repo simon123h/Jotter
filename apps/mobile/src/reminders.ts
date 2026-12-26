@@ -58,6 +58,8 @@ const nothing: NotificationPort = {
   onTap: async () => () => undefined,
 };
 
+const EXACT_ALARM_ASKED_KEY = 'jotter.exactAlarmAsked';
+
 const capacitorNotifications: NotificationPort = {
   async permission() {
     const { display } = await LocalNotifications.checkPermissions();
@@ -71,6 +73,20 @@ const capacitorNotifications: NotificationPort = {
     if (pending.length) await LocalNotifications.cancel({ notifications: pending.map(({ id }) => ({ id })) });
     if (!reminders.length) return;
     await LocalNotifications.createChannel({ id: CHANNEL, name: t('reminders.channel'), importance: 4 });
+
+    // Only prompt for Android's "Alarms & reminders" setting once; afterwards fall back to inexact alarms silently
+    let isExactNotification = true;
+    try {
+      const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
+      if (exact_alarm !== 'granted') {
+        const alreadyAsked = typeof localStorage !== 'undefined' && localStorage.getItem(EXACT_ALARM_ASKED_KEY) === '1';
+        if (alreadyAsked) isExactNotification = false;
+        else if (typeof localStorage !== 'undefined') localStorage.setItem(EXACT_ALARM_ASKED_KEY, '1');
+      }
+    } catch {
+      isExactNotification = false;
+    }
+
     await LocalNotifications.schedule({
       notifications: reminders.map((r) => ({
         id: r.id,
@@ -78,6 +94,7 @@ const capacitorNotifications: NotificationPort = {
         body: r.projectTitle,
         channelId: CHANNEL,
         schedule: { at: reminderDate(r.at), allowWhileIdle: true },
+        isExactNotification,
         extra: { projectId: r.projectId, taskId: r.taskId },
       })),
     });

@@ -8,6 +8,7 @@ import {
   type Task,
   type Project,
   type Bucket,
+  type RepeatRule,
   taskSlug,
   RESERVED_TASK_NAMES,
 } from '@jotter/vault-format';
@@ -28,6 +29,7 @@ export interface NewTask {
   planned_date?: string;
   priority?: string;
   color?: string | null;
+  repeat?: RepeatRule;
 }
 
 export type TaskUpdate = Partial<Omit<Task, 'id' | 'project_id' | 'created_at' | 'updated_at' | 'extra_frontmatter'>>;
@@ -510,6 +512,7 @@ export class VaultRepository {
       planned_date: input.planned_date,
       priority: input.priority,
       color: input.color ?? undefined,
+      repeat: input.repeat,
       created_at: now,
       updated_at: now,
       extra_frontmatter: {},
@@ -525,7 +528,17 @@ export class VaultRepository {
   async updateTask(projectId: string, id: string, updates: TaskUpdate): Promise<Task> {
     const row = await this.row(projectId, id);
     if (updates.title !== undefined && !updates.title.trim()) throw new Error('Task title cannot be empty');
-    const current = toTask(row);
+    let current = toTask(row);
+    // If another app (e.g. Syncthing) modified the file since our last scan, re-read it first so we don't clobber its changes
+    const path = `${this.projectDir(projectId)}/${row.file}.md`;
+    try {
+      const live = await this.fs.stat(path);
+      if (row.size !== NO_INDEX && (live.size !== row.size || live.mtime !== row.mtime)) {
+        current = parseTaskMarkdown(await this.fs.readText(path), projectId, `${row.file}.md`);
+      }
+    } catch {
+      // File missing or unreadable: keep the cached copy
+    }
     const edited: Task = { ...current, ...updates, updated_at: new Date().toISOString() };
     // Moving a recurring task into Done rolls it over instead: it stays where it is and comes back on its next day
     const completes = !!current.repeat && updates.bucket === 'done' && current.bucket !== 'done';
@@ -644,6 +657,10 @@ export class VaultRepository {
 
   attachmentUrl(projectId: string, taskId: string, name: string): string {
     return this.fs.fileUrl(this.attachmentPath(projectId, taskId, name));
+  }
+
+  fullAttachmentPath(projectId: string, taskId: string, name: string): string {
+    return this.attachmentPath(projectId, taskId, name);
   }
 }
 
