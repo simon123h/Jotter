@@ -8,6 +8,7 @@ import {
   type Task,
   type Project,
   type Bucket,
+  type RepeatRule,
   taskSlug,
   RESERVED_TASK_NAMES,
 } from '@jotter/vault-format';
@@ -28,6 +29,7 @@ export interface NewTask {
   planned_date?: string;
   priority?: string;
   color?: string | null;
+  repeat?: RepeatRule;
 }
 
 export type TaskUpdate = Partial<Omit<Task, 'id' | 'project_id' | 'created_at' | 'updated_at' | 'extra_frontmatter'>>;
@@ -510,6 +512,7 @@ export class VaultRepository {
       planned_date: input.planned_date,
       priority: input.priority,
       color: input.color ?? undefined,
+      repeat: input.repeat,
       created_at: now,
       updated_at: now,
       extra_frontmatter: {},
