@@ -20,7 +20,7 @@ The classification below is a **proposal** for the maintainer to correct. Move a
 | :-- | :-: | :-: | --: | :-- | :-- |
 | Vaults: a folder of Markdown files, several vaults | yes | yes | ~1.2k | Core | `features/vaults`, `VaultManageModal`; mobile has its own vault repository |
 | Projects and columns (buckets), pinned projects | yes | yes | ~2.5k | Core | `features/projects`, `features/buckets`, `ProjectSidebar`, `ColumnEditModal` |
-| Tasks with all attributes: notes, checklist, tags, priority, due, planned, colour, attachments | yes | yes | ~6k | Core | `features/tasks`, `features/task-editor`, task card |
+| Tasks with all attributes: notes, checklist, tags, priority, due, planned, colour, attachments | yes | yes | ~6k | Core | `features/tasks`, `features/task-editor`, `packages/checklist` (shared), task card |
 | Board view | yes | yes | ~0.5k | Core | `BoardView` |
 | Lower pane of the board: dock a large column (Backlog, Inbox) across the bottom, resizable | yes | n/a | ~0.3k | Optional | `BoardView`, `ColumnEditModal` (the checkbox), `ui` store (`dockedColumns`, `dockHeight`); a browser setting, not in the vault, desktop widths only |
 | Search and filters (query language) | yes | yes | ~1.5k | Core | `packages/task-filter` (shared), `FilterModal`; fixtures run against Python |
@@ -32,7 +32,7 @@ The classification below is a **proposal** for the maintainer to correct. Move a
 | Indexing and periodic scan | yes | own | ~1.8k | Core | `features/sync` (SQLite index, ADR 0014/0015); mobile scans through its repository |
 | Planned date (a day, a week or a month) and the planning horizon: planned tasks beyond it stay in their column, hidden | yes | yes | ~0.6k | Core | `spec/FORMAT.md` (*Dates and times*), ADR 0024; `packages/task-filter/planned.ts` (shared), `useTasksWithinHorizon`, `HorizonSheet` |
 | Saved views: a named search in the sidebar (`views` in `settings.json`), with `sort:` and `planned:before/after` in the query | yes | yes | ~1k | Core | `packages/task-filter/views.ts`, issue #168; `ProjectSidebar`, `SavedViewModal` |
-| Migration of vaults from before 5.0 (planning keywords, `postponed_until`), a one-off script; the readers no longer know the old values | no | yes | ~0.2k | Optional | `scripts/migrate_planned.py`, ADR 0024; remove when no vault is left to convert |
+| Migration of vaults from before 5.0 (planning keywords, `postponed_until`), a one-off script; the readers no longer know the old values | yes | no | ~0.2k | Optional | `scripts/migrate_planned.py`, ADR 0024; remove when no vault is left to convert |
 | Recurring tasks: `repeat` rule, rolled over in place on completion | yes | yes | ~0.8k | Core | `spec/FORMAT.md` (*Recurring tasks*), ADR 0019, 0024 |
 | Readable file names: new tasks are named after their title (`grocery-shopping.md`) | yes | yes | ~0.3k | Core | `spec/FORMAT.md` (*File names of new tasks*), ADR 0020; the slug is written twice (`shared/slug.py`, `packages/vault-format/src/taskName.ts`) and checked by `spec/fixtures/filenames/slug.json` |
 | Archiving projects: a project is put away with `archived: true`, out of the lists, the "all" view, reminders and the MCP server | yes | yes | ~0.5k | Optional | `spec/FORMAT.md` (*Project manifest*), ADR 0021; the flag lives in `index.md`, so it syncs |
