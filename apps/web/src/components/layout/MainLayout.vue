@@ -190,15 +190,6 @@ const handleEnableGit = async () => {
   }
 };
 
-useEventListener(window, 'focus', () => {
-  projectStore.invalidate();
-});
-useEventListener(document, 'visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    projectStore.invalidate();
-  }
-});
-
 const handleMoveTasksToProject = ({ taskIds, projectId: targetProjectId }: { taskIds: string[]; projectId: string }) => {
   modalStore.openMoveTasksConfirm(taskIds, targetProjectId);
 };
@@ -234,20 +225,19 @@ onMounted(async () => {
   const debouncedRevalidate = useDebounceFn(() => {
     if (document.visibilityState === 'visible') {
       projectStore.invalidate().catch(() => {});
-      timeblockStore.fetchTimeblocks().catch(() => {});
     }
   }, 150);
 
   const handleWindowFocus = () => {
     debouncedRevalidate();
   };
-  window.addEventListener('visibilitychange', handleWindowFocus);
+  document.addEventListener('visibilitychange', handleWindowFocus);
   window.addEventListener('focus', handleWindowFocus);
 
   const prevCleanup = unsubscribeCrossTab;
   unsubscribeCrossTab = () => {
     if (prevCleanup) prevCleanup();
-    window.removeEventListener('visibilitychange', handleWindowFocus);
+    document.removeEventListener('visibilitychange', handleWindowFocus);
     window.removeEventListener('focus', handleWindowFocus);
   };
 });

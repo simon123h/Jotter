@@ -196,6 +196,44 @@ describe('project store', () => {
       expect(store.loading).toBe(false);
     });
 
+    it('drops a same-query background refresh when a mutation is in flight or started during it', async () => {
+      const store = useProjectStore();
+      vi.mocked(api.getTasks).mockResolvedValueOnce([createMockTask({ id: 'a', bucket: 'todo' })]);
+      await store.fetchTasks({ projectId: 'work', excludeBuckets: '' });
+
+      // Simulate optimistic move while refresh is in flight
+      let resolveRefresh: (tasks: ReturnType<typeof createMockTask>[]) => void = () => undefined;
+      vi.mocked(api.getTasks).mockImplementationOnce(() => new Promise((r) => (resolveRefresh = r)));
+      const refresh = store.fetchTasks({ projectId: 'work', excludeBuckets: '' }, true);
+
+      store.beginMutation();
+      store.tasks[0].bucket = 'doing';
+      resolveRefresh([createMockTask({ id: 'a', bucket: 'todo' })]);
+      await refresh;
+      expect(store.tasks[0].bucket).toBe('doing');
+
+      // Also drops refresh that finishes before beginMutation ends
+      vi.mocked(api.getTasks).mockResolvedValueOnce([createMockTask({ id: 'a', bucket: 'todo' })]);
+      await store.fetchTasks({ projectId: 'work', excludeBuckets: '' }, true);
+      expect(store.tasks[0].bucket).toBe('doing');
+
+      // Once mutations finish, a new refresh applies normally
+      store.endMutation();
+      vi.mocked(api.getTasks).mockResolvedValueOnce([createMockTask({ id: 'a', bucket: 'doing' })]);
+      await store.fetchTasks({ projectId: 'work', excludeBuckets: '' }, true);
+      expect(store.tasks[0].bucket).toBe('doing');
+    });
+
+    it('tracks per-task request sequence numbers and clears them on reset', () => {
+      const store = useProjectStore();
+      const s1 = store.nextTaskReq('t1');
+      const s2 = store.nextTaskReq('t1');
+      expect(store.isLatestTaskReq('t1', s1)).toBe(false);
+      expect(store.isLatestTaskReq('t1', s2)).toBe(true);
+      store.reset();
+      expect(store.isLatestTaskReq('t1', s2)).toBe(false);
+    });
+
     it('loads the query again, and the timeblocks, when invalidated', async () => {
       const store = useProjectStore();
       await store.invalidate();

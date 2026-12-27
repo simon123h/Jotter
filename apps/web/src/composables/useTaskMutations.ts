@@ -1,7 +1,9 @@
 import { ref, type Ref } from 'vue';
+import { getActivePinia } from 'pinia';
 import type { Task, BucketName } from '@/types';
 import { moveTask, updateTask } from '@/api';
 import { useI18n } from '@/composables/useI18n';
+import { useProjectStore } from '@/stores/project';
 
 export function useTaskMutations(
   tasks: Ref<Task[]>,
@@ -11,6 +13,23 @@ export function useTaskMutations(
 ) {
   const { t } = useI18n();
   const error = ref<string | null>(null);
+  const localTaskReqSeq = new Map<string, number>();
+
+  const getStore = () => (getActivePinia() ? useProjectStore() : null);
+
+  const nextReq = (taskId: string) => {
+    const store = getStore();
+    if (store) return store.nextTaskReq(taskId);
+    const next = (localTaskReqSeq.get(taskId) ?? 0) + 1;
+    localTaskReqSeq.set(taskId, next);
+    return next;
+  };
+
+  const isLatestReq = (taskId: string, seq: number) => {
+    const store = getStore();
+    if (store) return store.isLatestTaskReq(taskId, seq);
+    return (localTaskReqSeq.get(taskId) ?? 0) === seq;
+  };
 
   const handleCardDropped = async ({
     taskId,
@@ -134,25 +153,34 @@ export function useTaskMutations(
     }));
 
     // Optimistically update
+    const seqs = newPositions.map(({ task }) => ({ id: task.id, seq: nextReq(task.id) }));
     newPositions.forEach(({ task, position }) => {
       task.bucket = toBucket;
       task.position = position;
     });
 
+    const store = getStore();
+    store?.beginMutation();
+    let moved: Task[] = [];
     try {
-      const moved = await Promise.all(
+      moved = await Promise.all(
         newPositions.map(({ task, position }) => moveTask(activeProjectId.value, task.id, toBucket, position))
       );
-      // A recurring task moved to Done comes back as itself: it stays where it was and gets its next dates
-      if (moved.some((task) => task.bucket !== toBucket)) await fetchAllTasks();
     } catch {
-      // Revert if API call fails
-      originalStates.forEach(({ task, bucket, position }) => {
-        task.bucket = bucket;
-        task.position = position;
+      // Revert only tasks that haven't been superseded by a newer mutation
+      originalStates.forEach(({ task, bucket, position }, idx) => {
+        if (isLatestReq(seqs[idx].id, seqs[idx].seq)) {
+          task.bucket = bucket;
+          task.position = position;
+        }
       });
       error.value = t('errors.moveTask');
+      return;
+    } finally {
+      store?.endMutation();
     }
+    // A recurring task moved to Done comes back as itself: it stays where it was and gets its next dates
+    if (moved.some((task) => task.bucket !== toBucket)) await fetchAllTasks();
   };
 
   const handleMarkTaskDone = async (task: Task) => {
@@ -184,14 +212,21 @@ export function useTaskMutations(
     if (!task) return;
 
     const originalPlannedDate = task.planned_date;
+    const reqSeq = nextReq(taskId);
     task.planned_date = plannedDate;
 
+    const store = getStore();
+    store?.beginMutation();
     try {
       const pId = projectId || activeProjectId.value;
       await updateTask(pId, taskId, { planned_date: plannedDate });
     } catch (err: any) {
-      task.planned_date = originalPlannedDate;
+      if (isLatestReq(taskId, reqSeq)) {
+        task.planned_date = originalPlannedDate;
+      }
       error.value = err.message || 'Failed to update planned date';
+    } finally {
+      store?.endMutation();
     }
   };
 
@@ -200,37 +235,52 @@ export function useTaskMutations(
     if (!task) return;
 
     const originalTags = [...task.tags];
+    const reqSeq = nextReq(taskId);
     task.tags = tags;
 
+    const store = getStore();
+    store?.beginMutation();
     try {
       const pId = task.project_id || activeProjectId.value;
       await updateTask(pId, taskId, { tags });
     } catch (err: any) {
-      task.tags = originalTags;
+      if (isLatestReq(taskId, reqSeq)) {
+        task.tags = originalTags;
+      }
       error.value = err.message || 'Failed to update tags';
+    } finally {
+      store?.endMutation();
     }
   };
 
   const patchTask = async (task: Task, payload: Partial<Task> & { expected_body_hash?: string }, updateStoreOptimistically = true) => {
     const originalState = { ...task };
     const { expected_body_hash: _expectedBodyHash, ...taskPatch } = payload;
+    const reqSeq = nextReq(task.id);
     if (updateStoreOptimistically) {
       Object.assign(task, taskPatch);
     }
+    const store = getStore();
+    store?.beginMutation();
+    let updated: Task;
     try {
       const pId = task.project_id || activeProjectId.value;
-      const updated = await updateTask(pId, task.id, payload);
-      Object.assign(task, updated);
-      await fetchBuckets();
-      await fetchAllTasks();
-      return updated;
+      updated = await updateTask(pId, task.id, payload);
+      if (isLatestReq(task.id, reqSeq)) {
+        Object.assign(task, updated);
+      }
     } catch (err: any) {
-      if (updateStoreOptimistically) {
+      if (updateStoreOptimistically && isLatestReq(task.id, reqSeq)) {
         Object.assign(task, originalState);
       }
       error.value = err.message || 'Failed to update task';
       throw err;
+    } finally {
+      store?.endMutation();
     }
+    await fetchBuckets();
+    await fetchAllTasks();
+    return updated;
   };
 
   return {
