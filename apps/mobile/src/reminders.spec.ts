@@ -6,6 +6,7 @@ const localNotificationsMock = vi.hoisted(() => ({
   cancel: vi.fn(),
   createChannel: vi.fn(),
   checkExactNotificationSetting: vi.fn(),
+  changeExactNotificationSetting: vi.fn(),
   schedule: vi.fn(),
 }));
 
@@ -22,6 +23,7 @@ import {
   notifications,
   reminderDate,
   reminderId,
+  resetExactAlarmPromptGuard,
 } from './reminders';
 import type { UpcomingReminder } from '@/data/repository';
 
@@ -134,29 +136,51 @@ describe('arming reminders', () => {
 
 describe('exact alarm prompt behavior', () => {
   beforeEach(async () => {
+    resetExactAlarmPromptGuard();
     await capacitorKeyValue.remove('jotter_lite_exact_alarm_asked');
     localNotificationsMock.getPending.mockReset().mockResolvedValue({ notifications: [] });
     localNotificationsMock.cancel.mockReset().mockResolvedValue(undefined);
     localNotificationsMock.createChannel.mockReset().mockResolvedValue(undefined);
     localNotificationsMock.checkExactNotificationSetting.mockReset();
+    localNotificationsMock.changeExactNotificationSetting.mockReset();
     localNotificationsMock.schedule.mockReset().mockResolvedValue({ notifications: [] });
   });
 
-  it('prompts for exact alarms only once when not granted, then falls back to inexact', async () => {
+  it('prompts for exact alarms only once when not granted, then schedules inexact without prompting again', async () => {
     localNotificationsMock.checkExactNotificationSetting.mockResolvedValue({ exact_alarm: 'denied' });
+    localNotificationsMock.changeExactNotificationSetting.mockResolvedValue({ exact_alarm: 'denied' });
 
     await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
-    expect(localNotificationsMock.schedule.mock.calls[0]![0].notifications[0]).toMatchObject({ isExactNotification: true });
+    expect(localNotificationsMock.changeExactNotificationSetting).toHaveBeenCalledTimes(1);
+    expect(localNotificationsMock.schedule.mock.calls[0]![0].notifications[0]).toMatchObject({ isExactNotification: false });
     expect(await capacitorKeyValue.get('jotter_lite_exact_alarm_asked')).toBe('1');
 
+    // Second call in the same session must not prompt again
     await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.changeExactNotificationSetting).toHaveBeenCalledTimes(1);
     expect(localNotificationsMock.schedule.mock.calls[1]![0].notifications[0]).toMatchObject({ isExactNotification: false });
+
+    // Even after a cold restart (in-memory guard cleared), persisted flag prevents another prompt
+    resetExactAlarmPromptGuard();
+    await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.changeExactNotificationSetting).toHaveBeenCalledTimes(1);
+    expect(localNotificationsMock.schedule.mock.calls[2]![0].notifications[0]).toMatchObject({ isExactNotification: false });
   });
 
-  it('uses exact alarms when permission is granted', async () => {
+  it('uses exact alarms immediately when the user grants permission from the prompt', async () => {
+    localNotificationsMock.checkExactNotificationSetting.mockResolvedValue({ exact_alarm: 'denied' });
+    localNotificationsMock.changeExactNotificationSetting.mockResolvedValue({ exact_alarm: 'granted' });
+
+    await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.changeExactNotificationSetting).toHaveBeenCalledTimes(1);
+    expect(localNotificationsMock.schedule.mock.calls[0]![0].notifications[0]).toMatchObject({ isExactNotification: true });
+  });
+
+  it('uses exact alarms without prompting when permission is already granted', async () => {
     localNotificationsMock.checkExactNotificationSetting.mockResolvedValue({ exact_alarm: 'granted' });
 
     await capacitorNotifications.replaceAll([{ ...reminder('a', '2030-05-01T09:00'), id: 1 }]);
+    expect(localNotificationsMock.changeExactNotificationSetting).not.toHaveBeenCalled();
     expect(localNotificationsMock.schedule.mock.calls[0]![0].notifications[0]).toMatchObject({ isExactNotification: true });
   });
 

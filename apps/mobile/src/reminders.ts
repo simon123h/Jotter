@@ -60,6 +60,12 @@ const nothing: NotificationPort = {
 };
 
 const EXACT_ALARM_ASKED_KEY = 'jotter_lite_exact_alarm_asked';
+let exactAlarmAskedInSession = false;
+
+/** For tests: reset the in-memory exact-alarm prompt guard. */
+export const resetExactAlarmPromptGuard = () => {
+  exactAlarmAskedInSession = false;
+};
 
 export const capacitorNotifications: NotificationPort = {
   async permission() {
@@ -75,15 +81,21 @@ export const capacitorNotifications: NotificationPort = {
     if (!reminders.length) return;
     await LocalNotifications.createChannel({ id: CHANNEL, name: t('reminders.channel'), importance: 4 });
 
-    // Only prompt for Android's "Alarms & reminders" setting once; afterwards fall back to inexact alarms silently
-    let isExactNotification = true;
+    // Never let schedule() implicitly launch Android's "Alarms & reminders" screen; prompt explicitly at most once.
+    let isExactNotification = false;
     try {
-      const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
-      if (exact_alarm !== 'granted') {
+      let { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
+      if (exact_alarm !== 'granted' && !exactAlarmAskedInSession) {
         const alreadyAsked = (await preferences.get(EXACT_ALARM_ASKED_KEY)) === '1';
-        if (alreadyAsked) isExactNotification = false;
-        else await preferences.set(EXACT_ALARM_ASKED_KEY, '1');
+        if (!alreadyAsked) {
+          exactAlarmAskedInSession = true;
+          await preferences.set(EXACT_ALARM_ASKED_KEY, '1');
+          ({ exact_alarm } = await LocalNotifications.changeExactNotificationSetting());
+        } else {
+          exactAlarmAskedInSession = true;
+        }
       }
+      isExactNotification = exact_alarm === 'granted';
     } catch {
       isExactNotification = false;
     }
