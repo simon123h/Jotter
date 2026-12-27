@@ -158,6 +158,20 @@ describe('@jotter/title-parser date parsing', () => {
     expect(parseDateFromTitle('Anruf in 2 jahren', 'de').plannedDate).toBe('2028-06-10');
   });
 
+  it('clamps month and year arithmetic to the end of shorter target months', () => {
+    vi.setSystemTime(new Date(2026, 0, 31, 12, 0, 0));
+    expect(parseDateFromTitle('Pay rent next month', 'en').plannedDate).toBe('2026-02-28');
+    expect(parseDateFromTitle('Miete nächster monat', 'de').plannedDate).toBe('2026-02-28');
+    expect(parseDateFromTitle('Review in 1 month', 'en').plannedDate).toBe('2026-02-28');
+    expect(parseDateFromTitle('Review in 3 months', 'en').plannedDate).toBe('2026-04-30');
+
+    vi.setSystemTime(new Date(2024, 0, 31, 12, 0, 0));
+    expect(parseDateFromTitle('Pay rent next month', 'en').plannedDate).toBe('2024-02-29');
+
+    vi.setSystemTime(new Date(2024, 1, 29, 12, 0, 0));
+    expect(parseDateFromTitle('Annual check in 1 year', 'en').plannedDate).toBe('2025-02-28');
+  });
+
   it('parses weekdays and next weekday in English and German', () => {
     // 2026-06-10 is Wednesday -> Friday is 2026-06-12, next Friday is 2026-06-19
     expect(parseDateFromTitle('Demo friday', 'en').plannedDate).toBe('2026-06-12');

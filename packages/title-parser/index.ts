@@ -13,6 +13,13 @@ const formatDate = (date: Date): string => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
+const addMonthsClamped = (base: Date, months: number): Date => {
+  const targetYear = base.getFullYear();
+  const targetMonth = base.getMonth() + months;
+  const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+  return new Date(targetYear, targetMonth, Math.min(base.getDate(), lastDay));
+};
+
 const getRules = (locale: string): DateRule[] => {
   const isDe = isGerman(locale);
 
@@ -102,11 +109,7 @@ const getRules = (locale: string): DateRule[] => {
     // 6. Next month / Nächster Monat
     {
       pattern: isDe ? /(?:^|\s)(n\u00e4chster monat|nmo)(?=\s|$)/i : /(?:^|\s)(next month|nmt)(?=\s|$)/i,
-      getDate: () => {
-        const d = new Date();
-        d.setMonth(d.getMonth() + 1);
-        return d;
-      },
+      getDate: () => addMonthsClamped(new Date(), 1),
     },
     // 7. In X days / In X Tagen
     {
@@ -129,20 +132,12 @@ const getRules = (locale: string): DateRule[] => {
     // 9. In X months / In X Monaten
     {
       pattern: isDe ? /(?:^|\s)(in\s+(\d+)\s+monate?n?)(?=\s|$)/i : /(?:^|\s)(in\s+(\d+)\s+months?)(?=\s|$)/i,
-      getDate: (m: RegExpMatchArray) => {
-        const d = new Date();
-        d.setMonth(d.getMonth() + parseInt(m[2], 10));
-        return d;
-      },
+      getDate: (m: RegExpMatchArray) => addMonthsClamped(new Date(), parseInt(m[2], 10)),
     },
     // 10. In X years / In X Jahren
     {
       pattern: isDe ? /(?:^|\s)(in\s+(\d+)\s+jahre?n?)(?=\s|$)/i : /(?:^|\s)(in\s+(\d+)\s+years?)(?=\s|$)/i,
-      getDate: (m: RegExpMatchArray) => {
-        const d = new Date();
-        d.setFullYear(d.getFullYear() + parseInt(m[2], 10));
-        return d;
-      },
+      getDate: (m: RegExpMatchArray) => addMonthsClamped(new Date(), parseInt(m[2], 10) * 12),
     },
   ];
 
