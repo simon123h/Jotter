@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { HttpStorageAdapter } from '../httpAdapter';
+import { HttpStorageAdapter, TaskConflictError } from '../httpAdapter';
 import { isServerOnline } from '../connectionState';
 
 describe('HttpStorageAdapter', () => {
@@ -190,6 +190,18 @@ describe('HttpStorageAdapter', () => {
 
       fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 't1', title: 'Upd' }) });
       expect((await adapter.updateTask('p1', 't1', { title: 'Upd' })).title).toBe('Upd');
+
+      const remoteTask = { id: 't1', project_id: 'p1', title: 'Upd', body: 'Remote edit' };
+      fetchMock.mockResolvedValueOnce({
+        ok: false,
+        status: 409,
+        json: async () => ({ detail: 'Task notes changed on disk', task: remoteTask }),
+      });
+      await expect(adapter.updateTask('p1', 't1', { body: 'Local edit', expected_body_hash: 'stale' })).rejects.toMatchObject({
+        name: TaskConflictError.name,
+        message: 'Task notes changed on disk',
+        remoteTask,
+      });
 
       const file = new File(['hi'], 'note.txt', { type: 'text/plain' });
       fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 't1', attachments: ['note.txt'] }) });

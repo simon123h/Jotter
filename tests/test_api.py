@@ -519,5 +519,38 @@ def test_recurring_task_and_reminders_through_the_api(test_env):
     # Null removes the rule, an empty list removes the reminders; a rule the format does not allow is refused
     res = client.put(f"/api/projects/default/tasks/{task['id']}", json={"repeat": None, "reminders": []})
     assert res.json()["repeat"] is None and res.json()["reminders"] == []
-    res = client.put(f"/api/projects/default/tasks/{task['id']}", json={"repeat": {"every": 0, "unit": "week"}})
+    res = client.put("/api/projects/default/tasks/" + task["id"], json={"repeat": {"every": 0, "unit": "week"}})
     assert res.status_code == 422
+
+
+def test_update_task_returns_409_on_stale_expected_body_hash(test_env):
+    import hashlib
+
+    client, temp_dir = test_env
+    res = client.post("/api/projects/default/tasks", json={"title": "Notes test", "bucket": "todo", "body": "Original"})
+    assert res.status_code == 201
+    task = res.json()
+    task_file = Path(temp_dir) / "default" / f"{task['id']}.md"
+
+    # Simulate an external edit to the task file on disk
+    task_file.write_text(task_file.read_text(encoding="utf-8").replace("Original", "External edit"), encoding="utf-8")
+    stale_hash = hashlib.sha256(b"Original").hexdigest()
+
+    # Updating body with stale hash returns 409 with the remote task and preserves the file on disk
+    conflict = client.patch(
+        f"/api/projects/default/tasks/{task['id']}",
+        json={"body": "Local edit", "expected_body_hash": stale_hash},
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["task"]["body"] == "External edit"
+    assert "External edit" in task_file.read_text(encoding="utf-8")
+    assert "Local edit" not in task_file.read_text(encoding="utf-8")
+
+    # Updating with the fresh hash succeeds
+    fresh_hash = hashlib.sha256(b"External edit").hexdigest()
+    ok = client.patch(
+        f"/api/projects/default/tasks/{task['id']}",
+        json={"body": "Merged edit", "expected_body_hash": fresh_hash},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["body"] == "Merged edit"
