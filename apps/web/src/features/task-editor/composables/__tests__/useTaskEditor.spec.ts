@@ -12,7 +12,7 @@ beforeAll(() => {
 
 function setup(task: Task) {
   const taskRef = ref(task);
-  const patchTask = vi.fn(async (_: Task, data: Partial<Task>) => ({ ...task, ...data }));
+  const patchTask = vi.fn(async (_: Task, data: Partial<Task> & { expected_body_hash?: string }) => ({ ...task, ...data }));
   const editor = useTaskEditor({ task: taskRef, buckets: ref([]), locale: ref('en'), patchTask, titleInput: ref(null) });
   editor.initEditState(task);
   return { editor, patchTask, task: taskRef };
