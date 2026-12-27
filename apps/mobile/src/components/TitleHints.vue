@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { CalendarClock, Flag, Hash, Columns3, X } from '@lucide/vue';
+import { CalendarClock, Flag, Hash, Columns3, Repeat, X } from '@lucide/vue';
 import { t } from '@/i18n';
 import type { Hint } from '@/composables/useSmartTitle';
 
 defineProps<{ hints: Hint[] }>();
 const emit = defineEmits<{ (e: 'ignore', keyword: string): void }>();
 
-const icons = { date: CalendarClock, priority: Flag, tag: Hash, column: Columns3 } as const;
+const icons = { date: CalendarClock, repeat: Repeat, priority: Flag, tag: Hash, column: Columns3 } as const;
 </script>
 
 <template>

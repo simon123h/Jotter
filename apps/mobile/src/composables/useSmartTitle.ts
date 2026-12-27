@@ -1,13 +1,15 @@
 import { computed, ref, type Ref } from 'vue';
+import type { RepeatRule } from '@jotter/vault-format';
 import { parseTitleState, getKeywordMatches } from '@jotter/title-parser';
 import { locale, t, type MessageKey } from '@/i18n';
 import { plannedLabel } from '@/planned';
 import { dueInfo } from '@/dates';
+import { repeatLabel } from '@/repeat';
 
-/** One thing found in a title: a date, a priority, a tag or a column. */
+/** One thing found in a title: a date, a repeat rule, a priority, a tag or a column. */
 export interface Hint {
   id: string;
-  kind: 'date' | 'priority' | 'tag' | 'column';
+  kind: 'date' | 'repeat' | 'priority' | 'tag' | 'column';
   label: string;
   /** What the user typed, so that it can be told to stay plain text. */
   keyword: string;
@@ -21,19 +23,25 @@ export interface Resolved {
   due_date: string | null;
   planned_date: string | null;
   priority: string | null;
+  repeat: RepeatRule | null;
   /** Anything was found. */
   found: boolean;
 }
 
 /**
- * Reads dates (`tomorrow`, `fri`), priorities (`p1`), tags (`#tag`) and columns (`/todo`) out of a title, as the
- * desktop app does. What the user dismisses stays in the title as plain text.
+ * Reads dates (`tomorrow`, `fri`), repeat rules (`every month`), priorities (`p1`), tags (`#tag`) and columns
+ * (`/todo`) out of a title, as the desktop app does. What the user dismisses stays in the title as plain text.
  */
 export function useSmartTitle(title: Ref<string>, buckets: () => Array<{ name: string; title: string }>) {
   const ignored = ref<string[]>([]);
   const names = () => buckets().map((b) => b.name);
 
   const parsed = computed(() => parseTitleState(title.value, locale.value, names(), ignored.value));
+  const repeatRule = computed<RepeatRule | null>(() => {
+    const p = parsed.value;
+    if (!p.repeat) return null;
+    return { ...p.repeat, from: p.dueDate ? 'due' : 'completion' };
+  });
 
   const hints = computed<Hint[]>(() => {
     const p = parsed.value;
@@ -46,6 +54,9 @@ export function useSmartTitle(title: Ref<string>, buckets: () => Array<{ name: s
     }
     if (p.matchedDue && p.dueDate) {
       list.push({ id: 'due', kind: 'date', label: dueInfo(p.dueDate).text, keyword: p.matchedDue.toLowerCase() });
+    }
+    if (p.matchedRepeat && repeatRule.value) {
+      list.push({ id: 'repeat', kind: 'repeat', label: repeatLabel(repeatRule.value), keyword: p.matchedRepeat.toLowerCase() });
     }
     if (p.priority) {
       list.push({ id: 'priority', kind: 'priority', label: t(`priority.${p.priority}` as MessageKey), keyword: keywordOf('priority') });
@@ -67,6 +78,7 @@ export function useSmartTitle(title: Ref<string>, buckets: () => Array<{ name: s
       due_date: p.dueDate,
       planned_date: p.plannedDate,
       priority: p.priority,
+      repeat: repeatRule.value,
       found: hints.value.length > 0,
     };
   }

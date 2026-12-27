@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { capacitorKeyValue as preferences } from '@/data/keyValue';
 import type { UpcomingReminder } from '@/data/repository';
 import { t } from '@/i18n';
 
@@ -58,7 +59,9 @@ const nothing: NotificationPort = {
   onTap: async () => () => undefined,
 };
 
-const capacitorNotifications: NotificationPort = {
+const EXACT_ALARM_ASKED_KEY = 'jotter_lite_exact_alarm_asked';
+
+export const capacitorNotifications: NotificationPort = {
   async permission() {
     const { display } = await LocalNotifications.checkPermissions();
     return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt';
@@ -71,6 +74,20 @@ const capacitorNotifications: NotificationPort = {
     if (pending.length) await LocalNotifications.cancel({ notifications: pending.map(({ id }) => ({ id })) });
     if (!reminders.length) return;
     await LocalNotifications.createChannel({ id: CHANNEL, name: t('reminders.channel'), importance: 4 });
+
+    // Only prompt for Android's "Alarms & reminders" setting once; afterwards fall back to inexact alarms silently
+    let isExactNotification = true;
+    try {
+      const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
+      if (exact_alarm !== 'granted') {
+        const alreadyAsked = (await preferences.get(EXACT_ALARM_ASKED_KEY)) === '1';
+        if (alreadyAsked) isExactNotification = false;
+        else await preferences.set(EXACT_ALARM_ASKED_KEY, '1');
+      }
+    } catch {
+      isExactNotification = false;
+    }
+
     await LocalNotifications.schedule({
       notifications: reminders.map((r) => ({
         id: r.id,
@@ -78,6 +95,7 @@ const capacitorNotifications: NotificationPort = {
         body: r.projectTitle,
         channelId: CHANNEL,
         schedule: { at: reminderDate(r.at), allowWhileIdle: true },
+        isExactNotification,
         extra: { projectId: r.projectId, taskId: r.taskId },
       })),
     });

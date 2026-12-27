@@ -1,5 +1,21 @@
-import { describe, it, expect } from 'vitest';
-import { isSafPath, splitSafPath } from './safFs';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const safPluginMock = vi.hoisted(() => ({
+  copyToCache: vi.fn(),
+  openFile: vi.fn(),
+}));
+const convertFileSrcMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@capacitor/core', () => ({
+  Capacitor: {
+    isNativePlatform: () => false,
+    getPlatform: () => 'web',
+    convertFileSrc: convertFileSrcMock,
+  },
+  registerPlugin: () => safPluginMock,
+}));
+
+import { cacheSafAttachmentUrl, isSafPath, openSafAttachment, splitSafPath } from './safFs';
 import { VaultRegistry, normalizeVaultPath } from './vaults';
 import { MemoryFs } from './memoryFs';
 import { MemoryKeyValue } from './keyValue';
@@ -42,5 +58,30 @@ describe('SAF paths', () => {
     expect(relinked.name).toBe('Work');
     expect(relinked.path).toBe(tree);
     expect((await registry.active())?.path).toBe(tree);
+  });
+
+  describe('SAF attachment helpers', () => {
+    beforeEach(() => {
+      safPluginMock.copyToCache.mockReset();
+      safPluginMock.openFile.mockReset();
+      convertFileSrcMock.mockReset();
+    });
+
+    it('copies an attachment to cache and converts it to a WebView URL', async () => {
+      safPluginMock.copyToCache.mockResolvedValue({ uri: 'file:///cache/attachments/abc/img.png' });
+      convertFileSrcMock.mockReturnValue('https://localhost/_capacitor_file_/cache/img.png');
+
+      const url = await cacheSafAttachmentUrl(`${tree}/work/attachments/a/img.png`);
+      expect(safPluginMock.copyToCache).toHaveBeenCalledWith({ treeUri: tree, path: 'work/attachments/a/img.png' });
+      expect(convertFileSrcMock).toHaveBeenCalledWith('file:///cache/attachments/abc/img.png');
+      expect(url).toBe('https://localhost/_capacitor_file_/cache/img.png');
+    });
+
+    it('opens a SAF attachment via SafFsPlugin.openFile', async () => {
+      safPluginMock.openFile.mockResolvedValue(undefined);
+
+      await openSafAttachment(`${tree}/work/attachments/a/doc.pdf`);
+      expect(safPluginMock.openFile).toHaveBeenCalledWith({ treeUri: tree, path: 'work/attachments/a/doc.pdf' });
+    });
   });
 });
