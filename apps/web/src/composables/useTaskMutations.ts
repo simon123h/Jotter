@@ -211,7 +211,7 @@ export function useTaskMutations(
     }
   };
 
-  const patchTask = async (task: Task, payload: Partial<Task>, updateStoreOptimistically = true) => {
+  const patchTask = async (task: Task, payload: Partial<Task> & { expected_body_hash?: string }, updateStoreOptimistically = true) => {
     const originalState = { ...task };
     if (updateStoreOptimistically) {
       Object.assign(task, payload);

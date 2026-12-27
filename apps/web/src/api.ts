@@ -85,7 +85,7 @@ export async function createTask(
   return res;
 }
 
-export async function updateTask(projectId: string, id: string, task: Partial<Task>): Promise<Task> {
+export async function updateTask(projectId: string, id: string, task: Partial<Task> & { expected_body_hash?: string }): Promise<Task> {
   const res = await storage().updateTask(projectId, id, task);
   crossTabBus.broadcast({ type: 'tasks-changed', projectId });
   return res;

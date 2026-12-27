@@ -1,5 +1,6 @@
 """Command application service orchestrating Task mutations and domain invariants."""
 
+import hashlib
 import shutil
 import sqlite3
 from datetime import date
@@ -21,7 +22,7 @@ from jotter.features.tasks.schemas import (
     TaskUpdate,
     to_repeat_schema,
 )
-from jotter.shared.exceptions import EntityNotFoundError, TaskOperationError
+from jotter.shared.exceptions import EntityNotFoundError, TaskConflictError, TaskOperationError
 from jotter.shared.fs import resolve_within
 from jotter.shared.slug import task_slug, unique_task_name
 from jotter.shared.unset import UNSET
@@ -127,6 +128,12 @@ class TaskCommandService:
     def update_task(self, project_id: str, task_id: str, req: TaskUpdate) -> TaskResponse:
         task = self.disk_repo.get_task(project_id, task_id)
         fields_set = req.model_fields_set
+
+        if "body" in fields_set and req.expected_body_hash is not None:
+            current_hash = hashlib.sha256(task.body.encode("utf-8")).hexdigest()
+            if current_hash != req.expected_body_hash:
+                self.projector.project_task_upsert(task)
+                raise TaskConflictError("Task notes changed on disk", self._to_response(task))
 
         target_project_id = (
             req.project_id if ("project_id" in fields_set and req.project_id and req.project_id.strip()) else project_id

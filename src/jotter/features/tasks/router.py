@@ -4,7 +4,7 @@ import os
 import sqlite3
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from jotter.features.tasks.command_service import TaskCommandService
 from jotter.features.tasks.query_service import TaskQueryService
@@ -17,6 +17,7 @@ from jotter.features.tasks.schemas import (
 )
 from jotter.features.tasks.service import TaskApplicationService
 from jotter.shared.deps import get_data_dir, get_db_conn
+from jotter.shared.exceptions import TaskConflictError
 
 router = APIRouter(tags=["tasks"])
 
@@ -134,8 +135,13 @@ def update_existing_task(
     task_id: str,
     req: TaskUpdate,
     cmd_svc: TaskCommandService = Depends(get_task_command_service),
-) -> TaskResponse:
-    return cmd_svc.update_task(project_id, task_id, req)
+) -> TaskResponse | JSONResponse:
+    try:
+        return cmd_svc.update_task(project_id, task_id, req)
+    except TaskConflictError as exc:
+        remote = exc.remote_task
+        payload = remote.model_dump() if hasattr(remote, "model_dump") else remote
+        return JSONResponse(status_code=409, content={"detail": str(exc), "task": payload})
 
 
 @router.patch("/api/projects/{project_id}/tasks/{task_id}/move", response_model=TaskResponse)

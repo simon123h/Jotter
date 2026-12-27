@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { VaultRepository, TaskConflictError } from './repository';
+import { VaultRepository, TaskConflictError, bodyHash } from './repository';
 import { VaultRegistry } from './vaults';
 import { VaultDb } from './db';
 import { MemoryFs } from './memoryFs';
@@ -503,9 +503,9 @@ describe('SAF performance and concurrency guards', () => {
     const originalBody = (await repo.getTask('work', 'a')).body;
     fs.put(path, `${current.data}External note line\n`);
 
-    await expect(repo.updateTask('work', 'a', { body: 'Local edit' }, { expectedBody: originalBody })).rejects.toBeInstanceOf(
-      TaskConflictError
-    );
+    await expect(
+      repo.updateTask('work', 'a', { body: 'Local edit' }, { expectedBodyHash: await bodyHash(originalBody) })
+    ).rejects.toBeInstanceOf(TaskConflictError);
 
     // File on disk keeps the external note untouched
     expect(fs.files.get(path)?.data).toContain('External note line');

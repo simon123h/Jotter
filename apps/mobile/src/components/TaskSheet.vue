@@ -40,7 +40,7 @@ import { isoDay, parseTags } from '@jotter/task-filter';
 import type { RepeatRule } from '@jotter/vault-format';
 import TitleHints from './TitleHints.vue';
 import { useSmartTitle } from '@/composables/useSmartTitle';
-import { TaskConflictError } from '@/data';
+import { TaskConflictError, bodyHash } from '@/data';
 import { cacheSafAttachmentUrl, isSafAvailable, openSafAttachment } from '@/data/safFs';
 
 const props = defineProps<{ id: string }>();
@@ -289,7 +289,8 @@ async function save() {
   if (d.body !== current.body) changes.body = d.body;
   try {
     if (Object.keys(changes).length) {
-      await app.saveTask(props.id, changes, changes.body !== undefined ? { expectedBody: loadedBody } : undefined);
+      const options = changes.body !== undefined ? { expectedBodyHash: await bodyHash(loadedBody) } : undefined;
+      await app.saveTask(props.id, changes, options);
       if (changes.body !== undefined) {
         loadedBody = d.body;
         conflictRemoteBody.value = null;

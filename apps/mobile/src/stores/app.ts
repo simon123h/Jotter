@@ -576,7 +576,7 @@ export const useAppStore = defineStore('app', () => {
     return scoped.value ? { ...task, id: `${task.project_id}/${task.id}` } : task;
   }
 
-  async function saveTask(id: string, updates: Partial<Task>, options?: { expectedBody?: string }) {
+  async function saveTask(id: string, updates: Partial<Task>, options?: { expectedBodyHash?: string }) {
     const at = locate(id);
     try {
       await repository().updateTask(at.project, at.id, updates, options);

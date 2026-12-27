@@ -23,3 +23,11 @@ class TaskOperationError(DomainException):
     """Raised when an illegal task transition occurs."""
 
     pass
+
+
+class TaskConflictError(DomainException):
+    """Raised when a task's notes changed on disk since the client loaded them."""
+
+    def __init__(self, message: str, remote_task: object) -> None:
+        super().__init__(message)
+        self.remote_task = remote_task

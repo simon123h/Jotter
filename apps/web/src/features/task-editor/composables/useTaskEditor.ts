@@ -8,6 +8,7 @@ import { keywordDates } from '@/utils/keywordDates';
 import { useTaskAutocomplete } from '@/composables/useTaskAutocomplete';
 import { sanitizeTags } from '@/utils/tagUtils';
 import { isoDay } from '@jotter/task-filter';
+import { bodyHash, TaskConflictError } from '@/storage/httpAdapter';
 
 export interface TaskEditorForm {
   title: string;
@@ -269,11 +270,15 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
       const tagArray = sanitizeTags(form.tags);
       const plannedBefore = task.value.planned_date || '';
 
+      const bodyChanged = form.body !== (task.value.body || '');
+      const expected_body_hash = bodyChanged ? await bodyHash(task.value.body || '') : undefined;
+
       const updated = await patchTask(task.value, {
         title: finalTitle,
         bucket: form.bucket,
         tags: tagArray,
         body: form.body,
+        ...(expected_body_hash ? { expected_body_hash } : {}),
         due_date: form.dueDate,
         planned_date: form.plannedDate,
         priority: form.priority,
@@ -289,6 +294,9 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
         onSuccess(updated);
       }
     } catch (err: any) {
+      if (err instanceof TaskConflictError && err.remoteTask) {
+        task.value = err.remoteTask;
+      }
       if (onError) {
         onError(err);
       }
