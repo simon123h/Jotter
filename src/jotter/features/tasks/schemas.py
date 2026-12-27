@@ -68,6 +68,7 @@ class TaskUpdate(BaseModel):
     tags: list[str] | None = None
     attachments: list[str] | None = None
     body: str | None = None
+    expected_body_hash: str | None = None
     due_date: str | None = None
     planned_date: str | None = None
     priority: str | None = None

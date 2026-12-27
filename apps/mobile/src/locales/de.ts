@@ -308,4 +308,7 @@ export const de: Record<MessageKey, string> = {
   'relink.body':
     'Jotter nutzt jetzt die Android-Ordnerauswahl statt Vollzugriff auf alle Dateien. Wähle {path} einmalig aus, um deinen Vault weiterzunutzen.',
   'relink.action': 'Ordner auswählen',
+  'task.conflict': 'Diese Notizen wurden außerhalb von Jotter geändert.',
+  'task.reloadNotes': 'Datei laden',
+  'task.keepMyNotes': 'Meine behalten',
 };

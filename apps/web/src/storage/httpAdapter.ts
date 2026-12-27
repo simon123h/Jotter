@@ -16,6 +16,23 @@ import { isServerOnline } from './connectionState';
 
 const API_BASE = '/api';
 
+export class TaskConflictError extends Error {
+  readonly remoteTask?: Task;
+
+  constructor(message: string, remoteTask?: Task) {
+    super(message);
+    this.name = 'TaskConflictError';
+    this.remoteTask = remoteTask;
+  }
+}
+
+export async function bodyHash(text: string): Promise<string | undefined> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) return undefined;
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export class HttpStorageAdapter implements StorageAdapter {
   private async handleResponseError(response: Response, fallbackPrefix: string): Promise<never> {
     let detail: string | undefined;
@@ -153,12 +170,24 @@ export class HttpStorageAdapter implements StorageAdapter {
     return res.json();
   }
 
-  async updateTask(projectId: string, id: string, updates: Partial<Task>): Promise<Task> {
+  async updateTask(projectId: string, id: string, updates: Partial<Task> & { expected_body_hash?: string }): Promise<Task> {
     const res = await this.customFetch(`${API_BASE}/projects/${projectId}/tasks/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updates),
     });
+    if (res.status === 409) {
+      let detail = 'Task notes changed on disk';
+      let remoteTask: Task | undefined;
+      try {
+        const data = await res.json();
+        if (typeof data?.detail === 'string') detail = data.detail;
+        if (data?.task) remoteTask = data.task as Task;
+      } catch {
+        // Ignore parse errors
+      }
+      throw new TaskConflictError(detail, remoteTask);
+    }
     if (!res.ok) await this.handleResponseError(res, `Failed to update task ${id}`);
     return res.json();
   }

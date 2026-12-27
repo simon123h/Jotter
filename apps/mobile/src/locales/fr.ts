@@ -311,4 +311,7 @@ export const fr: Record<MessageKey, string> = {
   'relink.body':
     'Jotter utilise désormais le sélecteur de dossiers Android au lieu de l’accès à tous les fichiers. Sélectionnez {path} une fois pour continuer.',
   'relink.action': 'Sélectionner le dossier',
+  'task.conflict': 'Ces notes ont été modifiées hors de Jotter.',
+  'task.reloadNotes': 'Recharger',
+  'task.keepMyNotes': 'Garder les miennes',
 };

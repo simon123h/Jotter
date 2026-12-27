@@ -11,10 +11,11 @@ beforeAll(() => {
 });
 
 function setup(task: Task) {
-  const patchTask = vi.fn(async (_: Task, data: Partial<Task>) => ({ ...task, ...data }));
-  const editor = useTaskEditor({ task: ref(task), buckets: ref([]), locale: ref('en'), patchTask, titleInput: ref(null) });
+  const taskRef = ref(task);
+  const patchTask = vi.fn(async (_: Task, data: Partial<Task> & { expected_body_hash?: string }) => ({ ...task, ...data }));
+  const editor = useTaskEditor({ task: taskRef, buckets: ref([]), locale: ref('en'), patchTask, titleInput: ref(null) });
   editor.initEditState(task);
-  return { editor, patchTask };
+  return { editor, patchTask, task: taskRef };
 }
 
 describe('useTaskEditor: repeat rules and reminders', () => {
@@ -126,5 +127,22 @@ describe('useTaskEditor: repeat rules and reminders', () => {
       from: 'completion',
       weekdays: ['mon', 'wed'],
     });
+  });
+
+  it('sends expected_body_hash when body changes and updates task with remoteTask on conflict', async () => {
+    const { bodyHash, TaskConflictError } = await import('@/storage/httpAdapter');
+    const initial = createMockTask({ title: 'Doc', body: 'Original note' });
+    const remote = createMockTask({ title: 'Doc', body: 'External note' });
+    const { editor, task, patchTask } = setup(initial);
+
+    editor.form.body = 'Local note';
+    patchTask.mockRejectedValueOnce(new TaskConflictError('Task notes changed on disk', remote));
+
+    const onError = vi.fn();
+    await editor.handleSave(undefined, onError);
+
+    expect(patchTask.mock.calls[0][1].expected_body_hash).toBe(await bodyHash('Original note'));
+    expect(task.value?.body).toBe('External note');
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });

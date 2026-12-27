@@ -27,7 +27,7 @@ export interface StorageAdapter {
       color?: string | null;
     }
   ): Promise<Task>;
-  updateTask(projectId: string, id: string, updates: Partial<Task>): Promise<Task>;
+  updateTask(projectId: string, id: string, updates: Partial<Task> & { expected_body_hash?: string }): Promise<Task>;
   moveTask(projectId: string, id: string, bucket: string, position: number): Promise<Task>;
   deleteTask(projectId: string, id: string): Promise<void>;
   uploadAttachment?(projectId: string, taskId: string, file: File): Promise<Task>;

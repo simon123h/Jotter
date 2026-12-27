@@ -16,7 +16,7 @@ import {
   type SavedView,
 } from '@jotter/task-filter';
 import { t } from '@/i18n';
-import { getRepository, type VaultRepository, type Vault, type NewTask } from '@/data';
+import { getRepository, TaskConflictError, type VaultRepository, type Vault, type NewTask } from '@/data';
 import { isSafAvailable, isSafPath, pickSafFolder } from '@/data/safFs';
 import { armDelay, armReminders, localDateTime } from '@/reminders';
 import { useUiStore } from '@/stores/ui';
@@ -576,9 +576,14 @@ export const useAppStore = defineStore('app', () => {
     return scoped.value ? { ...task, id: `${task.project_id}/${task.id}` } : task;
   }
 
-  async function saveTask(id: string, updates: Partial<Task>) {
+  async function saveTask(id: string, updates: Partial<Task>, options?: { expectedBodyHash?: string }) {
     const at = locate(id);
-    await repository().updateTask(at.project, at.id, updates);
+    try {
+      await repository().updateTask(at.project, at.id, updates, options);
+    } catch (err) {
+      if (err instanceof TaskConflictError) await loadProject();
+      throw err;
+    }
     await loadProject();
   }
 
