@@ -2,7 +2,7 @@
 
 What Jotter does, where, how much code each part costs, and how much it is worth keeping. The point is to **keep the code base small enough to hold in one head**: every feature costs lines, tests and attention for as long as it lives, so each one is classified, and a new one has to be placed in this table before it is added (an ADR when it is large).
 
-Sizes are lines of code **including tests**, rounded, from the tree of 2026-10-11 (`python3 scripts/loc_history.py --current` counts per area). They say what a feature costs, not how it is written. The whole code base is about 52k lines: backend 10.7k, web 31k, mobile 8.3k, shared packages 1.6k.
+Sizes are lines of code **including tests**, rounded, from the tree of 2026-12-27 (`python3 scripts/loc_history.py --current` counts per area). They say what a feature costs, not how it is written. The whole code base is about 66.1k lines: backend 12.7k, web 35.4k, mobile 13.9k, shared packages 3.0k, other 1.0k.
 
 ## The classes
 
@@ -28,7 +28,7 @@ The classification below is a **proposal** for the maintainer to correct. Move a
 | Hotkeys for the bulk menus (`t`, `p`, `m`, `d`, `s`, `z`, `c`) and number keys inside them | yes | no | ~0.1k | Optional | `ProjectLayout.vue`, `BulkActionBar.vue`, `BulkActionMenu.vue` |
 | Smart title input (dates, priority, tags, column) | yes | yes | ~0.6k | Core | `packages/title-parser` (shared) |
 | Vault format and Obsidian/PKM compatibility | yes | yes | ~2k | Core | `spec/`, `packages/vault-format`, `index.md` manifests |
-| Themes (light and dark theme follow the device) and languages (English, German) | yes | yes | ~1.9k | Core | `packages/themes` (shared), `locales` |
+| Themes (light and dark theme follow the device) and languages (English, German, Spanish, French) | yes | yes | ~1.9k | Core | `packages/themes` (shared), `locales` |
 | Indexing and periodic scan | yes | own | ~1.8k | Core | `features/sync` (SQLite index, ADR 0014/0015); mobile scans through its repository |
 | Planned date (a day, a week or a month) and the planning horizon: planned tasks beyond it stay in their column, hidden | yes | yes | ~0.6k | Core | `spec/FORMAT.md` (*Dates and times*), ADR 0024; `packages/task-filter/planned.ts` (shared), `useTasksWithinHorizon`, `HorizonSheet` |
 | Saved views: a named search in the sidebar (`views` in `settings.json`), with `sort:` and `planned:before/after` in the query | yes | yes | ~1k | Core | `packages/task-filter/views.ts`, issue #168; `ProjectSidebar`, `SavedViewModal` |
@@ -53,7 +53,7 @@ The classification below is a **proposal** for the maintainer to correct. Move a
 | Eisenhower matrix view | yes | no | ~0.5k | Parked | `MatrixView` |
 | Static demo on GitHub Pages | yes | n/a | ~0.7k | Parked | `storage/demoAdapter.ts`, a second backend written in TypeScript. It stores `repeat` and `reminders` but does not roll recurring tasks over, so the demo differs from the backend and the mobile app there. `spec/fixtures/adapter/scenarios.json` is replayed against the demo and the backend (`adapterContract.spec.ts`, `tests/test_adapter_contract.py`), so a new difference fails a test; a known one is listed as `skip` with its reason |
 
-The parked rows add up to about **9k lines (17 % of the code base)**, which no other feature depends on.
+The parked rows add up to about **9k lines (14 % of the code base)**, which no other feature depends on.
 
 ## How to use this
 
