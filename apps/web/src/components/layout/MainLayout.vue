@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { useDebounceFn, useEventListener } from '@vueuse/core';
+import { useDebounceFn } from '@vueuse/core';
 
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';

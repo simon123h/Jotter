@@ -163,9 +163,7 @@ export function useTaskMutations(
     store?.beginMutation();
     let moved: Task[] = [];
     try {
-      moved = await Promise.all(
-        newPositions.map(({ task, position }) => moveTask(activeProjectId.value, task.id, toBucket, position))
-      );
+      moved = await Promise.all(newPositions.map(({ task, position }) => moveTask(activeProjectId.value, task.id, toBucket, position)));
     } catch {
       // Revert only tasks that haven't been superseded by a newer mutation
       originalStates.forEach(({ task, bucket, position }, idx) => {
