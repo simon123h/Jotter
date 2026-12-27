@@ -304,6 +304,9 @@ export const en = {
   'relink.body':
     'Jotter now uses Android’s folder picker instead of All files access. Select {path} once to continue with your existing vault.',
   'relink.action': 'Select folder',
+  'task.conflict': 'These notes changed outside Jotter.',
+  'task.reloadNotes': 'Reload file',
+  'task.keepMyNotes': 'Keep mine',
 } as const;
 
 export type MessageKey = keyof typeof en;

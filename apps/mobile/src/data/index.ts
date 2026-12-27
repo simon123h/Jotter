@@ -6,7 +6,7 @@ import { VaultRepository } from './repository';
 
 export type { Vault } from './vaults';
 export type { NewTask, TaskUpdate, SyncResult } from './repository';
-export { VaultRepository } from './repository';
+export { VaultRepository, TaskConflictError } from './repository';
 
 let repository: VaultRepository | null = null;
 

@@ -307,4 +307,7 @@ export const es: Record<MessageKey, string> = {
   'relink.body':
     'Jotter ahora usa el selector de carpetas de Android en lugar del acceso a todos los archivos. Selecciona {path} una vez para continuar.',
   'relink.action': 'Seleccionar carpeta',
+  'task.conflict': 'Estas notas cambiaron fuera de Jotter.',
+  'task.reloadNotes': 'Recargar',
+  'task.keepMyNotes': 'Mantener las mías',
 };

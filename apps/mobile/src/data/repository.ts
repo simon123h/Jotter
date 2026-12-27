@@ -34,6 +34,17 @@ export interface NewTask {
 
 export type TaskUpdate = Partial<Omit<Task, 'id' | 'project_id' | 'created_at' | 'updated_at' | 'extra_frontmatter'>>;
 
+/** Thrown by `updateTask` when the file's notes changed on disk since the editor loaded them. */
+export class TaskConflictError extends Error {
+  readonly remote: Task;
+
+  constructor(remote: Task) {
+    super('Task notes changed on disk');
+    this.name = 'TaskConflictError';
+    this.remote = remote;
+  }
+}
+
 export interface SyncProgress {
   done: number;
   total: number;
@@ -525,7 +536,7 @@ export class VaultRepository {
     }
   }
 
-  async updateTask(projectId: string, id: string, updates: TaskUpdate): Promise<Task> {
+  async updateTask(projectId: string, id: string, updates: TaskUpdate, options?: { expectedBody?: string }): Promise<Task> {
     const row = await this.row(projectId, id);
     if (updates.title !== undefined && !updates.title.trim()) throw new Error('Task title cannot be empty');
     let current = toTask(row);
@@ -535,8 +546,14 @@ export class VaultRepository {
       const live = await this.fs.stat(path);
       if (row.size !== NO_INDEX && (live.size !== row.size || live.mtime !== row.mtime)) {
         current = parseTaskMarkdown(await this.fs.readText(path), projectId, `${row.file}.md`);
+        // Optimistic lock for notes: don't silently overwrite external body edits when the editor started from an older body
+        if (updates.body !== undefined && options?.expectedBody !== undefined && current.body !== options.expectedBody) {
+          await this.current().db.tasks.put({ ...current, file: row.file, size: live.size, mtime: live.mtime });
+          throw new TaskConflictError(current);
+        }
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof TaskConflictError) throw err;
       // File missing or unreadable: keep the cached copy
     }
     const edited: Task = { ...current, ...updates, updated_at: new Date().toISOString() };

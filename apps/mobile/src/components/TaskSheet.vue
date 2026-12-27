@@ -40,6 +40,7 @@ import { isoDay, parseTags } from '@jotter/task-filter';
 import type { RepeatRule } from '@jotter/vault-format';
 import TitleHints from './TitleHints.vue';
 import { useSmartTitle } from '@/composables/useSmartTitle';
+import { TaskConflictError } from '@/data';
 import { cacheSafAttachmentUrl, isSafAvailable, openSafAttachment } from '@/data/safFs';
 
 const props = defineProps<{ id: string }>();
@@ -235,6 +236,36 @@ function removeReminder(index: number) {
 }
 
 const notifyAhead = useAheadNotice();
+/** The notes body this editor last loaded or saved, used for optimistic conflict detection. */
+let loadedBody = initial?.body ?? '';
+/** Set when the file's notes changed externally while the user had unsaved local note edits. */
+const conflictRemoteBody = ref<string | null>(null);
+
+// Keep notes fresh when an external sync updates the file while the user has not edited them yet
+watch(
+  () => task.value?.body,
+  (remoteBody) => {
+    if (remoteBody === undefined || remoteBody === loadedBody) return;
+    if (draft.value.body === loadedBody) {
+      draft.value.body = remoteBody;
+      loadedBody = remoteBody;
+    }
+  }
+);
+
+function reloadRemoteNotes() {
+  if (conflictRemoteBody.value === null) return;
+  draft.value.body = conflictRemoteBody.value;
+  loadedBody = conflictRemoteBody.value;
+  conflictRemoteBody.value = null;
+}
+
+async function keepLocalNotes() {
+  if (conflictRemoteBody.value === null) return;
+  loadedBody = conflictRemoteBody.value;
+  conflictRemoteBody.value = null;
+  await save();
+}
 
 async function save() {
   const current = task.value;
@@ -257,9 +288,20 @@ async function save() {
   if (tags.join(',') !== current.tags.join(',')) changes.tags = tags;
   if (d.body !== current.body) changes.body = d.body;
   try {
-    if (Object.keys(changes).length) await app.saveTask(props.id, changes);
+    if (Object.keys(changes).length) {
+      await app.saveTask(props.id, changes, changes.body !== undefined ? { expectedBody: loadedBody } : undefined);
+      if (changes.body !== undefined) {
+        loadedBody = d.body;
+        conflictRemoteBody.value = null;
+      }
+    }
     if (d.bucket && d.bucket !== current.bucket) await app.moveTask(props.id, d.bucket);
   } catch (err) {
+    if (err instanceof TaskConflictError) {
+      conflictRemoteBody.value = err.remote.body;
+      ui.showToast(t('task.conflict'));
+      return;
+    }
     fail(err);
   }
 }
@@ -492,6 +534,31 @@ async function removeAttachment(name: string) {
             <button v-else-if="draft.body" class="text-sm font-medium text-accent" data-testid="notes-done" @click="finishEditingNotes">
               {{ t('common.done') }}
             </button>
+          </div>
+          <div
+            v-if="conflictRemoteBody !== null"
+            class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm"
+            data-testid="notes-conflict-banner"
+          >
+            <span class="min-w-0 flex-1 text-ink">{{ t('task.conflict') }}</span>
+            <div class="flex shrink-0 gap-2">
+              <button
+                type="button"
+                class="rounded-lg border border-line bg-card px-3 py-1.5 font-medium"
+                data-testid="notes-conflict-reload"
+                @click="reloadRemoteNotes"
+              >
+                {{ t('task.reloadNotes') }}
+              </button>
+              <button
+                type="button"
+                class="rounded-lg bg-accent px-3 py-1.5 font-semibold text-accent-ink"
+                data-testid="notes-conflict-keep"
+                @click="keepLocalNotes"
+              >
+                {{ t('task.keepMyNotes') }}
+              </button>
+            </div>
           </div>
           <MarkdownView v-if="draft.body && !editingNotes" :source="draft.body" class="rounded-xl bg-surface p-3" @toggle="toggleItem" />
           <textarea
