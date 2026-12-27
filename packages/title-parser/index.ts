@@ -81,7 +81,7 @@ const getRules = (locale: string): DateRule[] => {
     },
     // 4. Tomorrow / Morgen
     {
-      pattern: isDe ? /(?:^|\s)(morgen|mor)(?=\s|$)/i : /(?:^|\s)(tomorrow|tom)(?=\s|$)/i,
+      pattern: isDe ? /(?:^|\s)(morgen|mor)(?=\s|$)/i : /(?:^|\s)(tomorrow)(?=\s|$)/i,
       getDate: () => {
         const d = new Date();
         d.setDate(d.getDate() + 1);

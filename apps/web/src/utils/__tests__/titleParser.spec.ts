@@ -149,6 +149,8 @@ describe('@jotter/title-parser date parsing', () => {
 
     expect(parseDateFromTitle('Anruf heute', 'de').plannedDate).toBe('2026-06-10');
     expect(parseDateFromTitle('Anruf morgen', 'de').plannedDate).toBe('2026-06-11');
+    expect(parseDateFromTitle('Anruf mor', 'de').plannedDate).toBe('2026-06-11');
+    expect(parseDateFromTitle('Call Tom', 'en')).toMatchObject({ cleanTitle: 'Call Tom', plannedDate: null, dueDate: null });
     expect(parseDateFromTitle('Anruf übermorgen', 'de').plannedDate).toBe('2026-06-12');
     expect(parseDateFromTitle('Anruf nächste woche', 'de').plannedDate).toBe('2026-06-17');
     expect(parseDateFromTitle('Anruf nächster monat', 'de').plannedDate).toBe('2026-07-10');
