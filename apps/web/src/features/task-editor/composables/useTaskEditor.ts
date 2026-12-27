@@ -78,6 +78,8 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
   );
   const lastMatchedPriority = ref<string | null>(null);
   const lastExtractedTags = ref<string[]>([]);
+  /** Baseline notes text loaded into the editor, used for optimistic body-hash locking. */
+  let loadedBody = '';
 
   // Autocomplete State and Logic
   const titleRef = computed({
@@ -98,6 +100,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
       form.bucket = taskVal.bucket;
       form.tags = taskVal.tags?.join(', ') || '';
       form.body = taskVal.body || '';
+      loadedBody = form.body;
       form.dueDate = taskVal.due_date || '';
       form.plannedDate = taskVal.planned_date || '';
       form.priority = taskVal.priority || '';
@@ -114,6 +117,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
       form.bucket = 'todo';
       form.tags = '';
       form.body = '';
+      loadedBody = '';
       form.dueDate = '';
       form.plannedDate = '';
       form.priority = '';
@@ -270,8 +274,8 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
       const tagArray = sanitizeTags(form.tags);
       const plannedBefore = task.value.planned_date || '';
 
-      const bodyChanged = form.body !== (task.value.body || '');
-      const expected_body_hash = bodyChanged ? await bodyHash(task.value.body || '') : undefined;
+      const bodyChanged = form.body !== loadedBody;
+      const expected_body_hash = bodyChanged ? await bodyHash(loadedBody) : undefined;
 
       const updated = await patchTask(task.value, {
         title: finalTitle,
@@ -286,6 +290,7 @@ export function useTaskEditor({ task, buckets, locale, patchTask, titleInput }: 
         repeat: repeatOf(form),
         reminders: [...new Set(form.reminders.filter(Boolean))].sort(),
       });
+      loadedBody = updated.body || '';
 
       // A plan that moved beyond the horizon hides the task: say so
       if (form.plannedDate !== plannedBefore) notifyAhead(form.plannedDate);

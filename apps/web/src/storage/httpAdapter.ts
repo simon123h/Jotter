@@ -26,7 +26,8 @@ export class TaskConflictError extends Error {
   }
 }
 
-export async function bodyHash(text: string): Promise<string> {
+export async function bodyHash(text: string): Promise<string | undefined> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) return undefined;
   const bytes = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');

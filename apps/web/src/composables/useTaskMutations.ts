@@ -213,8 +213,9 @@ export function useTaskMutations(
 
   const patchTask = async (task: Task, payload: Partial<Task> & { expected_body_hash?: string }, updateStoreOptimistically = true) => {
     const originalState = { ...task };
+    const { expected_body_hash: _expectedBodyHash, ...taskPatch } = payload;
     if (updateStoreOptimistically) {
-      Object.assign(task, payload);
+      Object.assign(task, taskPatch);
     }
     try {
       const pId = task.project_id || activeProjectId.value;
