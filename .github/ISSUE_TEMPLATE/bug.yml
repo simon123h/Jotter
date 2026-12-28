@@ -1,0 +1,45 @@
+name: Bug
+description: The app does something wrong. The fix starts with a failing test.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Desktop / Web
+        - Android
+        - Both (Desktop and Android)
+        - Backend / CLI / MCP
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact clicks or commands, relevant task Markdown/frontmatter if applicable, and the output seen.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Jotter version or commit, OS / browser or Android version, and vault setup (e.g. Git sync, SAF folder).
+  - type: textarea
+    id: failing-test
+    attributes:
+      label: Failing test
+      description: Test file and test name of the regression test. The fixing PR fills this in before the fix.
