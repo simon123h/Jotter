@@ -1,7 +1,7 @@
 import { ref, computed, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { Task, TaskFilterParams } from '@/types';
-import { filterTasks, parseTags } from '@jotter/task-filter';
+import { filterTasks, parseTags } from '@jotter/shared/task-filter';
 import { parseDSL, stringifyDSL } from '@/utils/dsl';
 import { useProjectStore } from '@/stores/project';
 import { FILTER_QUERY_KEYS, filtersToRouteQuery, routeQueryToFilters } from '@/utils/filterRoute';
@@ -140,7 +140,7 @@ export function useTaskFilters(tasks: Ref<Task[]>, options: { syncRoute?: boolea
     { deep: true }
   );
 
-  // The tasks that match: the matching itself is the shared one (packages/task-filter), as on the phone and in the
+  // The tasks that match: the matching itself is the shared one (packages/shared/task-filter), as on the phone and in the
   // backend. It cannot tell a project from a task alone, so the tasks are narrowed to the project here.
   const filteredTasks = computed(() => {
     let list = tasks.value;

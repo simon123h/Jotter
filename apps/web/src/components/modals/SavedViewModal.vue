@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/stores/settings';
 import { useI18n } from '@/composables/useI18n';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import type { SavedView } from '@/types';
-import { parseQuery, groupTermToLayout, setQueryLayout, type ViewLayout } from '@jotter/task-filter';
+import { parseQuery, groupTermToLayout, setQueryLayout, type ViewLayout } from '@jotter/shared/task-filter';
 import { filtersToRouteQuery, viewRouteName } from '@/utils/filterRoute';
 
 const props = defineProps<{

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { domainOf, duplicateOf, isBareUrl, normalizeUrl, taskUrl, urlsIn } from '@jotter/links';
+import { domainOf, duplicateOf, isBareUrl, normalizeUrl, taskUrl, urlsIn } from '@jotter/shared/links';
 
 describe('urlsIn', () => {
   it('finds the addresses of a text in reading order', () => {

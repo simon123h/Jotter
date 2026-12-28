@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Database } from '@lucide/vue';
-import { THEMES } from '@jotter/themes';
+import { THEMES } from '@jotter/shared/themes';
 import BottomSheet from './BottomSheet.vue';
 import { t, type MessageKey } from '@/i18n';
 import { useSettingsStore } from '@/stores/settings';

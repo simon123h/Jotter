@@ -2,7 +2,7 @@
 import { ref, watch, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { X, SlidersHorizontal, Calendar, Tag, Trash2, Check } from '@lucide/vue';
-import { HORIZONS, isoDay, type Horizon } from '@jotter/task-filter';
+import { HORIZONS, isoDay, type Horizon } from '@jotter/shared/task-filter';
 import { useI18n } from '@/composables/useI18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useProjectStore } from '@/stores/project';

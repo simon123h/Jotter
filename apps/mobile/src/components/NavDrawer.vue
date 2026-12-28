@@ -15,7 +15,7 @@ import {
   LayoutGrid,
   Settings,
 } from '@lucide/vue';
-import { groupTermToLayout } from '@jotter/task-filter';
+import { groupTermToLayout } from '@jotter/shared/task-filter';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';

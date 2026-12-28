@@ -19,7 +19,7 @@ src/, tests/     the Python backend (the root stays the backend's project)
 docs/            user and developer documentation
 ```
 
-- **Apps are products you can run; packages are code the apps share.** A package has no build step: it is TypeScript source that each app aliases (`@jotter/themes`, ...) in its Vite config and tsconfig. Each package has a `package.json` and a README.
+- **Apps are products you can run; packages are code the apps share.** A package has no build step: it is TypeScript source that each app aliases (`@jotter/shared/*`, `@jotter/vault-format`) in its Vite config and tsconfig. (Originally each zero-dependency module had its own `package.json`; [ADR 0028](./0028-shared-package.md) collapsed them into `packages/shared/`.)
 - **The spec is the contract between implementations.** The format and the search behaviour are written down once, with fixtures that every implementation runs. The Python backend and the TypeScript packages agree through them, not through shared code.
 - **Each app and package is its own npm project**, with its own lockfile, installed by `npm run install:all`. There are no npm workspaces (see below).
 - **The Python backend stays at the root.** Its build (`setuptools-scm`, the `src/` layout, `uv.lock`, the web bundle copied into the wheel) is tied to the repository root, and moving it would put the PyPI release at risk for no practical gain.

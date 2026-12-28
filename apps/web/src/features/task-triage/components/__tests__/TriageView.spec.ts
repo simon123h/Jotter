@@ -1,4 +1,4 @@
-import { plannedFor } from '@jotter/task-filter';
+import { plannedFor } from '@jotter/shared/task-filter';
 import { useDialog } from '@/composables/useDialog';
 import { afterEach, beforeAll, describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount, enableAutoUnmount } from '@vue/test-utils';

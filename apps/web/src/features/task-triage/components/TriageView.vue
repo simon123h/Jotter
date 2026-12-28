@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { plannedFor } from '@jotter/task-filter';
+import { plannedFor } from '@jotter/shared/task-filter';
 import { ref, computed } from 'vue';
 import { Sparkles, Keyboard } from '@lucide/vue';
 import type { Task, Bucket } from '@/types';

@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { Check } from '@lucide/vue';
-import { isoDay } from '@jotter/task-filter';
+import { isoDay } from '@jotter/shared/task-filter';
 import { useI18n } from '@/composables/useI18n';
 import type { DatePreset } from './types';
 

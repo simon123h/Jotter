@@ -51,7 +51,7 @@ A new implementation only needs a small runner that loads these files and compar
 ## Search fixtures
 
 `fixtures/search/` holds the cases of the task search: `parse.json` (a query and the filter it gives), `match.json` (tasks,
-and for each filter the ids it must find) and `sort.json` (the order of `sort:title`). The query language and the matching live in `packages/task-filter`; the
+and for each filter the ids it must find) and `sort.json` (the order of `sort:title`). The query language and the matching live in `packages/shared/task-filter`; the
 Python backend answers the same filters from SQLite.
 
 `sort:` takes one key (`created`, `updated`, `due`, `planned`, `priority`, `title`), in any case, with at most one `-` in
@@ -63,7 +63,7 @@ share). `priority` puts the most urgent first.
 | Implementation | Runner |
 | :-- | :-- |
 | Python backend | `tests/test_search_conformance.py` |
-| TypeScript (`packages/task-filter`) | `apps/web/src/utils/__tests__/taskFilter.spec.ts` |
+| TypeScript (`packages/shared/task-filter`) | `apps/web/src/utils/__tests__/taskFilter.spec.ts` |
 
 ## Recurrence fixtures
 

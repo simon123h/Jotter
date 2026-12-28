@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { marked } from 'marked';
 import { useI18n } from '@/composables/useI18n';
 import { createMarkdownRenderer } from '@/utils/markdown';
-import { toggleChecklistItem } from '@jotter/checklist';
+import { toggleChecklistItem } from '@jotter/shared/checklist';
 
 const props = defineProps<{
   body: string;

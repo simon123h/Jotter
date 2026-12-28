@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareTitles, withoutEmoji } from '@jotter/task-filter';
+import { compareTitles, withoutEmoji } from '@jotter/shared/task-filter';
 
 describe('compareTitles', () => {
   const sorted = (titles: string[]) => [...titles].sort(compareTitles);

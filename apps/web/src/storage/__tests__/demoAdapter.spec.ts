@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { DemoStorageAdapter, clearDemoData } from '../demoAdapter';
-import { taskUrl, duplicateOf } from '@jotter/links';
+import { taskUrl, duplicateOf } from '@jotter/shared/links';
 import { createStorageAdapter, getStorageAdapter, setStorageAdapter } from '../index';
 import { HttpStorageAdapter } from '../httpAdapter';
 

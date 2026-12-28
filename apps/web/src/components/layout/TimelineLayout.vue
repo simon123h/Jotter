@@ -13,7 +13,7 @@ import { useBuckets } from '@/composables/useBuckets';
 import { ChevronLeft, List, LayoutGrid, Grid, MoreHorizontal } from '@lucide/vue';
 import { useSelectionStore } from '@/stores/selection';
 import { useBoardNavigation } from '@/composables/useBoardNavigation';
-import { PLAN_SLOTS, plannedSlot, slotValue, type PlanSlot } from '@jotter/task-filter';
+import { PLAN_SLOTS, plannedSlot, slotValue, type PlanSlot } from '@jotter/shared/task-filter';
 import type { Bucket } from '@/types';
 
 const props = defineProps<{

@@ -5,7 +5,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import App from './App.vue';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
-import { isoDay, today, weekOf } from '@jotter/task-filter';
+import { isoDay, today, weekOf } from '@jotter/shared/task-filter';
 import { capacitorKeyValue } from '@/data/keyValue';
 import { runShortcut, openReminder, shortcutAction, sharedDraft } from '@/shortcuts';
 import { useSettingsStore } from '@/stores/settings';

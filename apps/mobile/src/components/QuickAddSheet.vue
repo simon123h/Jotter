@@ -8,7 +8,7 @@ import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
 import type { Column } from '@/stores/app';
 import TitleHints from './TitleHints.vue';
-import { duplicateOf, isBareUrl } from '@jotter/links';
+import { duplicateOf, isBareUrl } from '@jotter/shared/links';
 import { lookUpTitle } from '@/linkTitle';
 import { useSmartTitle, type Hint } from '@/composables/useSmartTitle';
 

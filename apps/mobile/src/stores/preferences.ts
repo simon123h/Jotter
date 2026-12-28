@@ -1,5 +1,5 @@
 import { capacitorKeyValue as preferences } from '@/data/keyValue';
-import { toSort } from '@jotter/task-filter';
+import { toSort } from '@jotter/shared/task-filter';
 import { VIEWS, type Hidden, type View } from '@/stores/columns';
 
 /**

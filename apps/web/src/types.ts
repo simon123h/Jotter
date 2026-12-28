@@ -10,15 +10,15 @@ export interface Vault {
 // The entities are defined with the vault format (packages/vault-format), which the mobile app uses as well. Only the
 // types are imported, so nothing of the parser ends up in this app.
 import type { Task as VaultTask, RepeatRule } from '@jotter/vault-format/types';
-import type { Horizon, SavedView } from '@jotter/task-filter';
-export type { SavedView } from '@jotter/task-filter';
+import type { Horizon, SavedView } from '@jotter/shared/task-filter';
+export type { SavedView } from '@jotter/shared/task-filter';
 export type { Project, Bucket, BucketName, RepeatRule } from '@jotter/vault-format/types';
 
 /** The backend sends `repeat: null` for a task that does not repeat, and does not pass on the keys it does not know. */
 export type Task = Omit<VaultTask, 'repeat' | 'extra_frontmatter'> & { repeat?: RepeatRule | null };
 
-/** What a search query asks for; defined with the query language in packages/task-filter. */
-export type { TaskFilter as TaskFilterParams } from '@jotter/task-filter';
+/** What a search query asks for; defined with the query language in packages/shared/task-filter. */
+export type { TaskFilter as TaskFilterParams } from '@jotter/shared/task-filter';
 
 export interface TaskQuery {
   projectId?: string;

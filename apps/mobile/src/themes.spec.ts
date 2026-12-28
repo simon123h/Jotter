@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { createPinia, setActivePinia } from 'pinia';
 import { nextTick } from 'vue';
 import { describe, it, expect, vi } from 'vitest';
-import { THEMES, DEFAULT_THEME } from '@jotter/themes';
+import { THEMES, DEFAULT_THEME } from '@jotter/shared/themes';
 import { capacitorKeyValue } from '@/data/keyValue';
 import { useSettingsStore } from '@/stores/settings';
 
 // Read as text: the bundler would turn the stylesheets into something else
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const themesCss = read('../../../packages/themes/themes.css');
+const themesCss = read('../../../packages/shared/themes/themes.css');
 const styleCss = read('./style.css');
 
 const VARIABLES = ['bg-base', 'bg-card', 'border', 'accent', 'text-main', 'text-muted'];

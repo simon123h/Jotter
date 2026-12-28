@@ -6,7 +6,7 @@ import {
   extractChecklistItems,
   parseChecklist as parseItems,
   toggleChecklistItem,
-} from '@jotter/checklist';
+} from '@jotter/shared/checklist';
 import { parseChecklist } from '../checklist';
 
 describe('parseChecklist', () => {
@@ -48,7 +48,7 @@ describe('parseChecklist', () => {
   });
 });
 
-// The functions of packages/checklist, which the desktop and the mobile app both use
+// The functions of packages/shared/checklist, which the desktop and the mobile app both use
 describe('checklist items of a body', () => {
   const source = '# Plan\n\n- [ ] first\n- [x] second\n  - [ ] nested\n1. [ ] numbered\n\n```\n- [ ] in a code block\n```\n\n- [ ] last\n';
 

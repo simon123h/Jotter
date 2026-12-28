@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseTags } from '@jotter/task-filter';
+import { parseTags } from '@jotter/shared/task-filter';
 import { sanitizeTags, sanitizeTagInputString, lastTagToken } from '../tagUtils';
 
 // parseTags is shared with the mobile app: what a tag is does not depend on the app

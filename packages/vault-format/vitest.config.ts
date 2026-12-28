@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  resolve: { alias: { '@jotter/task-filter': fileURLToPath(new URL('../task-filter/index.ts', import.meta.url)) } },
+  resolve: { alias: { '@jotter/shared': fileURLToPath(new URL('../shared', import.meta.url)) } },
   test: {
     environment: 'node',
     include: ['src/**/*.spec.ts'],

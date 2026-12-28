@@ -20,7 +20,7 @@ import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useToast } from '@/composables/useToast';
 import { useI18n } from '@/composables/useI18n';
 import { crossTabBus } from '@/utils/broadcast';
-import { groupTermToLayout, scopedQuery, setQueryLayout, type ViewLayout } from '@jotter/task-filter';
+import { groupTermToLayout, scopedQuery, setQueryLayout, type ViewLayout } from '@jotter/shared/task-filter';
 
 const { t } = useI18n();
 const route = useRoute();

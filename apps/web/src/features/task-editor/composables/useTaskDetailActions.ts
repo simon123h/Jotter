@@ -2,7 +2,7 @@ import type { Ref } from 'vue';
 import { createTask, deleteTask } from '@/api';
 import { useI18n } from '@/composables/useI18n';
 import { useDialog } from '@/composables/useDialog';
-import { extractChecklistItems } from '@jotter/checklist';
+import { extractChecklistItems } from '@jotter/shared/checklist';
 import type { Task, Bucket } from '@/types';
 
 interface Options {

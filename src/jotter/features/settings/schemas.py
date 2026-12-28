@@ -12,7 +12,7 @@ PlanningHorizon = Literal["today", "tomorrow", "week", "month", "all"]
 
 
 class SavedView(BaseModel):
-    """A saved search: a name and a query of the search language (packages/task-filter), shown in the sidebar."""
+    """A saved search: a name and a query of the search language (packages/shared/task-filter), shown in the sidebar."""
 
     id: str
     name: str

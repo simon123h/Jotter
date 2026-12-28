@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { filterTasks, parseQuery, stringifyQuery, isEmptyFilter, isoDay, isBeyond, today, type TaskFilter } from '@jotter/task-filter';
+import {
+  filterTasks,
+  parseQuery,
+  stringifyQuery,
+  isEmptyFilter,
+  isoDay,
+  isBeyond,
+  today,
+  type TaskFilter,
+} from '@jotter/shared/task-filter';
 
 // The same cases run against the Python backend (tests/test_search_conformance.py)
 import matchFixture from '../../../../../spec/fixtures/search/match.json';

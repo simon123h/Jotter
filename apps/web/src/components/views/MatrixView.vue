@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isoDay } from '@jotter/task-filter';
+import { isoDay } from '@jotter/shared/task-filter';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { useRoute } from 'vue-router';

@@ -1,4 +1,4 @@
-import { plannedSlot } from '@jotter/task-filter';
+import { plannedSlot } from '@jotter/shared/task-filter';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import type { Column } from '@/stores/columns';

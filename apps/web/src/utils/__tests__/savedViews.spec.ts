@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { exampleViews, newViewId, sameQuery, scopedQuery } from '@jotter/task-filter';
+import { exampleViews, newViewId, sameQuery, scopedQuery } from '@jotter/shared/task-filter';
 import { filtersToRouteQuery, routeQueryToFilters, routeSort, viewRouteName } from '@/utils/filterRoute';
-import { parseQuery } from '@jotter/task-filter';
+import { parseQuery } from '@jotter/shared/task-filter';
 
 describe('saved views', () => {
   it('offers two example views in the language of the app', () => {

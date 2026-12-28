@@ -1,4 +1,4 @@
-import { toGroup, toSort } from '@jotter/task-filter';
+import { toGroup, toSort } from '@jotter/shared/task-filter';
 import type { TaskFilterParams } from '@/types';
 
 /** The filters that go into the address as they are: one query parameter each. */

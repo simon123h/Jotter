@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { stringifyQuery, type TaskFilter } from '@jotter/task-filter';
+import { stringifyQuery, type TaskFilter } from '@jotter/shared/task-filter';
 import BottomSheet from './BottomSheet.vue';
 import { t, type MessageKey } from '@/i18n';
 import { useAppStore } from '@/stores/app';

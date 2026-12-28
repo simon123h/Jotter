@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { Bucket, Task } from '@jotter/vault-format';
-import { isoDay } from '@jotter/task-filter';
+import { isoDay } from '@jotter/shared/task-filter';
 import { columnsFor, planningColumns } from '@/stores/columns';
-import { plannedSlot, slotValue, PLAN_SLOTS } from '@jotter/task-filter';
+import { plannedSlot, slotValue, PLAN_SLOTS } from '@jotter/shared/task-filter';
 import { defaultHidden } from '@/stores/preferences';
 
 const task = (id: string, extra: Partial<Task> = {}): Task => ({

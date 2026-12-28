@@ -1,6 +1,6 @@
 import yaml from 'yaml';
 import { WEEKDAYS, nowUtc, type Task, type Project, type Bucket, type RepeatRule, type Weekday } from './types';
-import { canonicalPlanned } from '@jotter/task-filter';
+import { canonicalPlanned } from '@jotter/shared/task-filter';
 
 /**
  * Reads and writes the vault format defined in spec/FORMAT.md. The Python backend implements the same format;

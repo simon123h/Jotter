@@ -10,7 +10,7 @@ import { useSelectionStore } from '@/stores/selection';
 import { useProjectStore } from '@/stores/project';
 import { useTimeblockStore } from '@/features/timeblock/stores/timeblock';
 import { updateTask } from '@/api';
-import { toggleChecklistItem as toggleChecklistItemInBody } from '@jotter/checklist';
+import { toggleChecklistItem as toggleChecklistItemInBody } from '@jotter/shared/checklist';
 import { parseChecklist } from '@/utils/checklist';
 import { getTaskCardTintStyle } from '@/utils/taskColors';
 import { triggerDoneParticleBurst } from '@/utils/effects';

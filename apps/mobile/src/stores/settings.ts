@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { THEMES, DEFAULT_THEME, type ThemeId } from '@jotter/themes';
+import { THEMES, DEFAULT_THEME, type ThemeId } from '@jotter/shared/themes';
 import { capacitorKeyValue as preferences } from '@/data/keyValue';
 import { locale, systemLocale } from '@/i18n';
 

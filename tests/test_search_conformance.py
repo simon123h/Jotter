@@ -1,6 +1,6 @@
 """Runs the shared search fixtures (spec/fixtures/search) against the SQLite index.
 
-The TypeScript implementation (packages/task-filter, used by the web and the mobile app) runs the same cases.
+The TypeScript implementation (packages/shared/task-filter, used by the web and the mobile app) runs the same cases.
 """
 
 import json

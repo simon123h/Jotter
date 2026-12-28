@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { X } from '@lucide/vue';
-import { parseTags } from '@jotter/task-filter';
+import { parseTags } from '@jotter/shared/task-filter';
 import BottomSheet from './BottomSheet.vue';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';

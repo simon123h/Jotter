@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Calendar, Clock, Paperclip, Box, Repeat, Bell, Link, Flag } from '@lucide/vue';
-import { domainOf, taskUrl } from '@jotter/links';
-import { today } from '@jotter/task-filter';
+import { domainOf, taskUrl } from '@jotter/shared/links';
+import { today } from '@jotter/shared/task-filter';
 import { repeatLabel } from '@/utils/repeat';
 import { plannedLabel } from '@/utils/planned';
 import type { Task, Timeblock } from '@/types';

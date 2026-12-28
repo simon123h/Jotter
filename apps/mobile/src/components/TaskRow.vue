@@ -4,9 +4,9 @@ import { CalendarDays, Check, Clock, Link, ListChecks, Paperclip, Repeat, Bell }
 import type { Task } from '@jotter/vault-format';
 import { t, type MessageKey } from '@/i18n';
 import { dueInfo } from '@/dates';
-import { checklistProgress } from '@jotter/checklist';
-import { domainOf, taskUrl } from '@jotter/links';
-import { plannedSlot } from '@jotter/task-filter';
+import { checklistProgress } from '@jotter/shared/checklist';
+import { domainOf, taskUrl } from '@jotter/shared/links';
+import { plannedSlot } from '@jotter/shared/task-filter';
 import { plannedLabel } from '@/planned';
 import { repeatLabel } from '@/repeat';
 import { colorHex } from '@/taskColors';

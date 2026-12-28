@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isBeyond, plannedFor, today } from '@jotter/task-filter';
+import { isBeyond, plannedFor, today } from '@jotter/shared/task-filter';
 import { HorizonAppliesKey } from '@/composables/horizonContext';
 import { useTasksWithinHorizon } from '@/composables/useTasksWithinHorizon';
 import { ref, onMounted, computed, watch, watchEffect, provide, nextTick } from 'vue';
@@ -22,7 +22,7 @@ import { consolidateTasksIntoChecklist } from '@/utils/markdown';
 import BulkActionBar from '@/components/ui/BulkActionBar.vue';
 import type { BulkMenu } from '@/components/ui/bulk/types';
 import TimeblockSidebar from '@/features/timeblock/components/TimeblockSidebar.vue';
-import { withoutEmoji } from '@jotter/task-filter';
+import { withoutEmoji } from '@jotter/shared/task-filter';
 
 const { t } = useI18n();
 const { showDialog } = useDialog();

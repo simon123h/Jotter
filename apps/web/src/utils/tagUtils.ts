@@ -1,8 +1,8 @@
 /**
  * Tag helpers of the web app. What a tag is (lower case, no leading `#`, no spaces) is decided by `parseTags` in
- * packages/task-filter, which the mobile app uses as well.
+ * packages/shared/task-filter, which the mobile app uses as well.
  */
-import { parseTags } from '@jotter/task-filter';
+import { parseTags } from '@jotter/shared/task-filter';
 
 /** The tags in a text or a list; a space separates tags like a comma does. */
 export const sanitizeTags = (tagsInput: string | string[] | null | undefined): string[] => parseTags(tagsInput);

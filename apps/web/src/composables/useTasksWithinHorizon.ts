@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import { isBeyond, today } from '@jotter/task-filter';
+import { isBeyond, today } from '@jotter/shared/task-filter';
 import type { Task } from '@/types';
 import { useSettingsStore } from '@/stores/settings';
 import { useHorizonApplies } from '@/composables/horizonContext';

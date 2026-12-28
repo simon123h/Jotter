@@ -1,7 +1,7 @@
-import { PLANNED_PRESETS, plannedFor } from '@jotter/task-filter';
+import { PLANNED_PRESETS, plannedFor } from '@jotter/shared/task-filter';
 import type { TranslateFn } from '@/composables/useI18n';
 
-/** The planned values a menu offers today: a day, a week or a month each (see packages/task-filter). */
+/** The planned values a menu offers today: a day, a week or a month each (see packages/shared/task-filter). */
 export const plannedChoices = (now: Date = new Date()) => PLANNED_PRESETS.map((preset) => ({ preset, value: plannedFor(preset, now) }));
 
 /** A readable label for a planned value: "This week" for the week that is on, a date, "Week 43" or the month's name. */

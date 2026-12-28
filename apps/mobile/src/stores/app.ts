@@ -14,7 +14,7 @@ import {
   HORIZONS,
   type Horizon,
   type SavedView,
-} from '@jotter/task-filter';
+} from '@jotter/shared/task-filter';
 import { t } from '@/i18n';
 import { getRepository, TaskConflictError, type VaultRepository, type Vault, type NewTask } from '@/data';
 import { isSafAvailable, isSafPath, pickSafFolder } from '@/data/safFs';
@@ -124,7 +124,7 @@ export const useAppStore = defineStore('app', () => {
     return projects.value.filter((p) => !p.archived).sort(inOrder);
   });
 
-  /** The search field's text, in the query language of packages/task-filter. */
+  /** The search field's text, in the query language of packages/shared/task-filter. */
   const query = ref('');
   const parsedFilter = computed(() => parseQuery(query.value));
   const isFiltering = computed(() => !isEmptyFilter(parsedFilter.value));

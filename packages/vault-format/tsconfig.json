@@ -12,7 +12,7 @@
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "paths": { "@jotter/task-filter": ["../task-filter/index.ts"] }
+    "paths": { "@jotter/shared/*": ["../shared/*/index.ts"] }
   },
   "include": ["src"]
 }

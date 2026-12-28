@@ -30,11 +30,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@jotter/title-parser': fileURLToPath(new URL('../../packages/title-parser/index.ts', import.meta.url)),
-      '@jotter/task-filter': fileURLToPath(new URL('../../packages/task-filter/index.ts', import.meta.url)),
-      '@jotter/themes': fileURLToPath(new URL('../../packages/themes/index.ts', import.meta.url)),
-      '@jotter/links': fileURLToPath(new URL('../../packages/links/index.ts', import.meta.url)),
-      '@jotter/checklist': fileURLToPath(new URL('../../packages/checklist/index.ts', import.meta.url)),
+      '@jotter/shared': fileURLToPath(new URL('../../packages/shared', import.meta.url)),
       '@jotter/vault-format': fileURLToPath(new URL('../../packages/vault-format/src/index.ts', import.meta.url)),
     },
   },
@@ -47,7 +43,7 @@ export default defineConfig({
       reporter: ['text-summary', 'lcov'],
       // The shared packages count too, as far as the app's tests use them
       allowExternal: true,
-      include: ['src/**', '**/packages/*/src/**', '**/packages/*/index.ts'],
+      include: ['src/**', '**/packages/*/src/**', '**/packages/shared/**/*.ts'],
       exclude: ['**/*.spec.ts', 'src/test-setup.ts', '**/node_modules/**'],
     },
   },

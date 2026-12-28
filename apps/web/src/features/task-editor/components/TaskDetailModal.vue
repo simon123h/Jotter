@@ -8,7 +8,7 @@ import { useI18n } from '@/composables/useI18n';
 import { useFileDrop } from '@/composables/useFileDrop';
 import { useTaskMutations } from '@/composables/useTaskMutations';
 import { useProjectStore } from '@/stores/project';
-import { parseTitleState } from '@jotter/title-parser';
+import { parseTitleState } from '@jotter/shared/title-parser';
 
 // Modular sub-components and composables
 import { useTaskEditor, provideTaskEditor } from '@/features/task-editor/composables/useTaskEditor';

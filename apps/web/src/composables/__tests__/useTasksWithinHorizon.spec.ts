@@ -3,7 +3,7 @@ import { defineComponent, ref, type Ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { HorizonAppliesKey } from '@/composables/horizonContext';
 import { createPinia, setActivePinia } from 'pinia';
-import { isoDay } from '@jotter/task-filter';
+import { isoDay } from '@jotter/shared/task-filter';
 import { useTasksWithinHorizon } from '@/composables/useTasksWithinHorizon';
 import { useSettingsStore } from '@/stores/settings';
 import { createMockTask } from '@/__tests__/factories';

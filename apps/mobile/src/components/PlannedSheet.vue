@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { Check, Clock } from '@lucide/vue';
 import BottomSheet from './BottomSheet.vue';
 import { t } from '@/i18n';
-import { PLANNED_PRESETS, plannedFor } from '@jotter/task-filter';
+import { PLANNED_PRESETS, plannedFor } from '@jotter/shared/task-filter';
 import { plannedLabel } from '@/planned';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';

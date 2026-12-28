@@ -1,6 +1,6 @@
 import { t, locale } from '@/i18n';
 import { dueInfo } from '@/dates';
-import { PLANNED_PRESETS, plannedFor } from '@jotter/task-filter';
+import { PLANNED_PRESETS, plannedFor } from '@jotter/shared/task-filter';
 
 /** A readable label for a planned value: "This week" for the week that is on, a date, "Week 43" or the month's name. */
 export function plannedLabel(value: string, now: Date = new Date()): string {

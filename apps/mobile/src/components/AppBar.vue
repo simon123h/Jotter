@@ -15,7 +15,7 @@ import {
   Bookmark,
   ArrowUpDown,
 } from '@lucide/vue';
-import { isEmptyFilter, scopedQuery } from '@jotter/task-filter';
+import { isEmptyFilter, scopedQuery } from '@jotter/shared/task-filter';
 import { t, type MessageKey } from '@/i18n';
 import { taskSortLabel } from '@/sort';
 import { useAppStore } from '@/stores/app';

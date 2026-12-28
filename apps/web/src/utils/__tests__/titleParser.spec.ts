@@ -7,9 +7,9 @@ import {
   getKeywordMatches,
   parseDateFromTitle,
   parseTitleState,
-} from '@jotter/title-parser';
+} from '@jotter/shared/title-parser';
 
-describe('@jotter/title-parser weekday recurrence', () => {
+describe('@jotter/shared/title-parser weekday recurrence', () => {
   it('parses English weekday and workweek rules', () => {
     expect(extractRepeatFromTitle('Standup every monday', 'en')).toEqual({
       cleanTitle: 'Standup',
@@ -97,7 +97,7 @@ describe('@jotter/title-parser weekday recurrence', () => {
   });
 });
 
-describe('@jotter/title-parser date parsing', () => {
+describe('@jotter/shared/title-parser date parsing', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     // Wednesday, 2026-06-10 12:00 local time
@@ -217,7 +217,7 @@ describe('@jotter/title-parser date parsing', () => {
   });
 });
 
-describe('@jotter/title-parser tags, buckets, priorities, state, and matches', () => {
+describe('@jotter/shared/title-parser tags, buckets, priorities, state, and matches', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 5, 10, 12, 0, 0));

@@ -1,4 +1,4 @@
-import { filterTasks } from '@jotter/task-filter';
+import { filterTasks } from '@jotter/shared/task-filter';
 import type {
   Task,
   Bucket,

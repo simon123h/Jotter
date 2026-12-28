@@ -2,7 +2,7 @@ import { reactive, ref, toRefs, watch, nextTick } from 'vue';
 import { defineStore } from 'pinia';
 import { useDebounceFn } from '@vueuse/core';
 import { getSettings, saveSettings } from '@/api';
-import { HORIZONS, exampleViews, newViewId, type SavedView } from '@jotter/task-filter';
+import { HORIZONS, exampleViews, newViewId, type SavedView } from '@jotter/shared/task-filter';
 import type { AppSettings } from '@/types';
 
 export type SortBy = 'alpha' | 'manual';

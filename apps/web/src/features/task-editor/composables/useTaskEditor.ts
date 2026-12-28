@@ -2,12 +2,12 @@ import { ref, reactive, watch, computed, nextTick, provide, inject, type Ref, ty
 import type { Task, Bucket, RepeatRule } from '@/types';
 import type { Weekday } from '@jotter/vault-format/types';
 import { WEEKDAYS } from '@/utils/repeat';
-import { parseTitleState, getKeywordMatches } from '@jotter/title-parser';
+import { parseTitleState, getKeywordMatches } from '@jotter/shared/title-parser';
 import { useAheadNotice } from '@/composables/useAheadNotice';
 import { keywordDates } from '@/utils/keywordDates';
 import { useTaskAutocomplete } from '@/composables/useTaskAutocomplete';
 import { sanitizeTags } from '@/utils/tagUtils';
-import { isoDay } from '@jotter/task-filter';
+import { isoDay } from '@jotter/shared/task-filter';
 import { bodyHash, TaskConflictError } from '@/storage/httpAdapter';
 
 export interface TaskEditorForm {

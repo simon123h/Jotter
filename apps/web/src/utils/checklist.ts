@@ -1,4 +1,4 @@
-import { parseChecklist as parseChecklistItems } from '@jotter/checklist';
+import { parseChecklist as parseChecklistItems } from '@jotter/shared/checklist';
 
 export interface ChecklistItem {
   label: string;

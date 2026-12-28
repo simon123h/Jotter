@@ -2,7 +2,7 @@
 import { storeToRefs } from 'pinia';
 import { Check } from '@lucide/vue';
 import { useSettingsStore } from '@/stores/settings';
-import { THEMES } from '@jotter/themes';
+import { THEMES } from '@jotter/shared/themes';
 import { useI18n } from '@/composables/useI18n';
 
 const { t } = useI18n();

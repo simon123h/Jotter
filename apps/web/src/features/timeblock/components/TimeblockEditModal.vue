@@ -3,7 +3,7 @@ import { ref, watch, computed, nextTick } from 'vue';
 import { Trash2, Calendar, Clock, Palette, Repeat, Save, Plus, X } from '@lucide/vue';
 import type { Timeblock } from '@/types';
 import { useTimeblockStore } from '@/features/timeblock/stores/timeblock';
-import { isoDay } from '@jotter/task-filter';
+import { isoDay } from '@jotter/shared/task-filter';
 import { useI18n } from '@/composables/useI18n';
 import { useDialog } from '@/composables/useDialog';
 import BaseModal from '@/components/ui/BaseModal.vue';

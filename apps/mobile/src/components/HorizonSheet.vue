@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
 import BottomSheet from './BottomSheet.vue';
-import { HORIZONS } from '@jotter/task-filter';
+import { HORIZONS } from '@jotter/shared/task-filter';
 import { t, type MessageKey } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';

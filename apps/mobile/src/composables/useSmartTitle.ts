@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue';
 import type { RepeatRule } from '@jotter/vault-format';
-import { parseTitleState, getKeywordMatches } from '@jotter/title-parser';
+import { parseTitleState, getKeywordMatches } from '@jotter/shared/title-parser';
 import { locale, t, type MessageKey } from '@/i18n';
 import { plannedLabel } from '@/planned';
 import { dueInfo } from '@/dates';

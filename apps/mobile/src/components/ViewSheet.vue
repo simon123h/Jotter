@@ -5,7 +5,7 @@ import BottomSheet from './BottomSheet.vue';
 import { t } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
-import { groupTermToLayout, setQueryLayout, type ViewLayout } from '@jotter/task-filter';
+import { groupTermToLayout, setQueryLayout, type ViewLayout } from '@jotter/shared/task-filter';
 
 const props = defineProps<{ id?: string; query?: string }>();
 

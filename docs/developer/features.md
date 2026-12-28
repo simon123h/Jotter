@@ -20,25 +20,25 @@ The classification below is a **proposal** for the maintainer to correct. Move a
 | :-- | :-: | :-: | --: | :-- | :-- |
 | Vaults: a folder of Markdown files, several vaults | yes | yes | ~1.2k | Core | `features/vaults`, `VaultManageModal`; mobile has its own vault repository |
 | Projects and columns (buckets), pinned projects | yes | yes | ~2.5k | Core | `features/projects`, `features/buckets`, `ProjectSidebar`, `ColumnEditModal` |
-| Tasks with all attributes: notes, checklist, tags, priority, due, planned, colour, attachments | yes | yes | ~6k | Core | `features/tasks`, `features/task-editor`, `packages/checklist` (shared), task card |
+| Tasks with all attributes: notes, checklist, tags, priority, due, planned, colour, attachments | yes | yes | ~6k | Core | `features/tasks`, `features/task-editor`, `packages/shared/checklist` (shared), task card |
 | Board view | yes | yes | ~0.5k | Core | `BoardView` |
 | Lower pane of the board: dock a large column (Backlog, Inbox) across the bottom, resizable | yes | n/a | ~0.3k | Optional | `BoardView`, `ColumnEditModal` (the checkbox), `ui` store (`dockedColumns`, `dockHeight`); a browser setting, not in the vault, desktop widths only |
-| Search and filters (query language) | yes | yes | ~1.5k | Core | `packages/task-filter` (shared), `FilterModal`; fixtures run against Python |
+| Search and filters (query language) | yes | yes | ~1.5k | Core | `packages/shared/task-filter` (shared), `FilterModal`; fixtures run against Python |
 | Bulk actions on a selection | yes | yes | ~1k | Core | `components/ui/bulk`, mobile toolbar |
 | Hotkeys for the bulk menus (`t`, `p`, `m`, `d`, `s`, `z`, `c`) and number keys inside them | yes | no | ~0.1k | Optional | `ProjectLayout.vue`, `BulkActionBar.vue`, `BulkActionMenu.vue` |
-| Smart title input (dates, priority, tags, column) | yes | yes | ~0.6k | Core | `packages/title-parser` (shared) |
+| Smart title input (dates, priority, tags, column) | yes | yes | ~0.6k | Core | `packages/shared/title-parser` (shared) |
 | Vault format and Obsidian/PKM compatibility | yes | yes | ~2k | Core | `spec/`, `packages/vault-format`, `index.md` manifests |
-| Themes (light and dark theme follow the device) and languages (English, German, Spanish, French) | yes | yes | ~1.9k | Core | `packages/themes` (shared), `locales` |
+| Themes (light and dark theme follow the device) and languages (English, German, Spanish, French) | yes | yes | ~1.9k | Core | `packages/shared/themes` (shared), `locales` |
 | Indexing and periodic scan | yes | own | ~1.8k | Core | `features/sync` (SQLite index, ADR 0014/0015); mobile scans through its repository |
-| Planned date (a day, a week or a month) and the planning horizon: planned tasks beyond it stay in their column, hidden | yes | yes | ~0.6k | Core | `spec/FORMAT.md` (*Dates and times*), ADR 0024; `packages/task-filter/planned.ts` (shared), `useTasksWithinHorizon`, `HorizonSheet` |
-| Saved views: a named search in the sidebar (`views` in `settings.json`), with `sort:` and `planned:before/after` in the query | yes | yes | ~1k | Core | `packages/task-filter/views.ts`, issue #168; `ProjectSidebar`, `SavedViewModal` |
+| Planned date (a day, a week or a month) and the planning horizon: planned tasks beyond it stay in their column, hidden | yes | yes | ~0.6k | Core | `spec/FORMAT.md` (*Dates and times*), ADR 0024; `packages/shared/task-filter/planned.ts` (shared), `useTasksWithinHorizon`, `HorizonSheet` |
+| Saved views: a named search in the sidebar (`views` in `settings.json`), with `sort:` and `planned:before/after` in the query | yes | yes | ~1k | Core | `packages/shared/task-filter/views.ts`, issue #168; `ProjectSidebar`, `SavedViewModal` |
 | Migration of vaults from before 5.0 (planning keywords, `postponed_until`), a one-off script; the readers no longer know the old values | yes | no | ~0.2k | Optional | `scripts/migrate_planned.py`, ADR 0024; remove when no vault is left to convert |
 | Recurring tasks: `repeat` rule, rolled over in place on completion | yes | yes | ~0.8k | Core | `spec/FORMAT.md` (*Recurring tasks*), ADR 0019, 0024 |
 | Readable file names: new tasks are named after their title (`grocery-shopping.md`) | yes | yes | ~0.3k | Core | `spec/FORMAT.md` (*File names of new tasks*), ADR 0020; the slug is written twice (`shared/slug.py`, `packages/vault-format/src/taskName.ts`) and checked by `spec/fixtures/filenames/slug.json` |
 | Archiving projects: a project is put away with `archived: true`, out of the lists, the "all" view, reminders and the MCP server | yes | yes | ~0.5k | Optional | `spec/FORMAT.md` (*Project manifest*), ADR 0021; the flag lives in `index.md`, so it syncs |
 | Reminders: notifications at a floating local time | edit only | yes | ~0.8k | Optional | `spec/FORMAT.md` (*Reminders*), ADR 0019; mobile arms Android notifications (`src/reminders.ts`); the desktop sets and shows them but does not notify (browser notifications only work while the page is open: branch `feat/desktop-reminder-notifications`) |
 | Tag view and planning view | yes | yes | ~0.5k | Optional | `TagView`, `TimeView`; mobile has them as tabbed views |
-| Links and bookmarks: domain chip on the card, "already saved" hint, page-title look-up (mobile only) | yes | yes | ~0.7k | Optional | `packages/links` (shared), `TaskCardFooter`, `TaskRow`, the add dialogs. The title look-up is `apps/mobile/src/linkTitle.ts` (ADR 0023): the phone loads the page, only for a task that is nothing but an address; the desktop makes no requests |
+| Links and bookmarks: domain chip on the card, "already saved" hint, page-title look-up (mobile only) | yes | yes | ~0.7k | Optional | `packages/shared/links` (shared), `TaskCardFooter`, `TaskRow`, the add dialogs. The title look-up is `apps/mobile/src/linkTitle.ts` (ADR 0023): the phone loads the page, only for a task that is nothing but an address; the desktop makes no requests |
 | List layout of the board, tag and planning views | n/a | yes | ~0.3k | Optional | `BoardScreen`: one list with a collapsible section per column instead of the tabs, set in the app bar menu. Sections can be collapsed; moving a task to another column is the move sheet, as in the tabs |
 | Git versioning and Time Machine | yes | no | ~1.3k | Optional | git part of `features/sync`, `TimeMachineModal`; ADR 0012 |
 | MCP server (AI assistants) | yes | no | ~0.7k | Optional | `mcp_server.py`, optional package extra |

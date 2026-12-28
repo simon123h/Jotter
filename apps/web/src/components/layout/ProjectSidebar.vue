@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, nextTick, computed, watch, onMounted, onUnmounted } from 'vue';
-import type { SavedView } from '@jotter/task-filter';
+import type { SavedView } from '@jotter/shared/task-filter';
 import { useEventListener, useStorage } from '@vueuse/core';
 import {
   Folder,
@@ -33,7 +33,7 @@ import type { Project } from '@/types';
 import { useI18n } from '@/composables/useI18n';
 import { isServerOnline, checkServerStatus } from '@/api';
 import { useSelectionStore } from '@/stores/selection';
-import { compareTitles, groupTermToLayout, normalizedQuery, parseQuery, stringifyQuery, type ViewLayout } from '@jotter/task-filter';
+import { compareTitles, groupTermToLayout, normalizedQuery, parseQuery, stringifyQuery, type ViewLayout } from '@jotter/shared/task-filter';
 import { useRoute } from 'vue-router';
 import { filtersToRouteQuery, routeQueryToFilters, viewRouteName } from '@/utils/filterRoute';
 

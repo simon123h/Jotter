@@ -12,11 +12,11 @@ import {
   taskSlug,
   RESERVED_TASK_NAMES,
 } from '@jotter/vault-format';
-import { compareTitles, filterTasks, type TaskFilter } from '@jotter/task-filter';
+import { compareTitles, filterTasks, type TaskFilter } from '@jotter/shared/task-filter';
 import { VaultDb, type CachedTask } from './db';
 import type { FsPort } from './fs';
 import { isSafAvailable, isSafPath } from './safFs';
-import { isoDay } from '@jotter/task-filter';
+import { isoDay } from '@jotter/shared/task-filter';
 import { VaultRegistry, type Vault } from './vaults';
 
 export interface NewTask {

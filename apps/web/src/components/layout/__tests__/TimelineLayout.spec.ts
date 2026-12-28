@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { isoDay, plannedFor } from '@jotter/task-filter';
+import { isoDay, plannedFor } from '@jotter/shared/task-filter';
 import { createMockTask } from '@/__tests__/factories';
 import TimelineLayout from '../TimelineLayout.vue';
 import GenericColumn from '@/components/ui/GenericColumn.vue';

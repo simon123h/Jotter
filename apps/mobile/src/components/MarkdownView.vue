@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { renderMarkdown } from '@/markdown';
-import { countChecklistItems } from '@jotter/checklist';
+import { countChecklistItems } from '@jotter/shared/checklist';
 
 const props = defineProps<{ source: string }>();
 const emit = defineEmits<{ (e: 'toggle', index: number): void }>();

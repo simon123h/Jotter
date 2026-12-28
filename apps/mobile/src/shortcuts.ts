@@ -2,7 +2,7 @@ import { nextTick, watch } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/i18n';
-import { urlsIn } from '@jotter/links';
+import { urlsIn } from '@jotter/shared/links';
 
 /** The scheme of the launcher shortcuts (android/app/src/main/res/xml/shortcuts.xml). */
 export const SHORTCUT_SCHEME = 'jotter://';

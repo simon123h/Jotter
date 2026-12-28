@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Makes the paths in an lcov report relative to the repository root, as Codecov expects them.
 // The apps run their tests from their own folder, so their reports say `src/App.vue` and, for the shared
-// packages, `../../packages/themes/index.ts`.
+// packages, `../../packages/shared/themes/index.ts`.
 //
 //   node scripts/lcov-paths.mjs apps/web apps/web/coverage/lcov.info
 import { readFileSync, writeFileSync } from 'node:fs';

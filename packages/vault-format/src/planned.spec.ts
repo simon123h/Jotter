@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { describe, it, expect } from 'vitest';
-import { canonicalPlanned, weekOf, plannedStart, plannedSpan, plannedSlot } from '@jotter/task-filter';
+import { canonicalPlanned, weekOf, plannedStart, plannedSpan, plannedSlot } from '@jotter/shared/task-filter';
 
 describe('weeks', () => {
   it('knows the ISO week of a day', () => {

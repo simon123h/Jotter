@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HORIZONS, isBeyond, today } from '@jotter/task-filter';
+import { HORIZONS, isBeyond, today } from '@jotter/shared/task-filter';
 import { useHorizonApplies } from '@/composables/horizonContext';
 import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
