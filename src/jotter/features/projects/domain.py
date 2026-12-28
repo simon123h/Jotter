@@ -16,7 +16,7 @@ class Project:
     description: str = ""
     done_clean_period: int | None = None
     archived: bool = False  # put away: out of the lists, cross-project views, reminders and the MCP server
-    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.strip():
@@ -48,7 +48,7 @@ class Project:
             description=description.strip() if description else "",
             done_clean_period=done_clean_period,
             archived=archived,
-            created_at=datetime.now(UTC).isoformat(),
+            created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         )
 
     def update_details(
