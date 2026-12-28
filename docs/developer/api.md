@@ -63,15 +63,21 @@ Jotter comes with auto-generated interactive OpenAPI documentation built directl
 
 ## Model Context Protocol (MCP) Integration
 
-Jotter includes a built-in MCP server that allows AI assistants (Claude Desktop, Cursor, Antigravity, etc.) to query, create, update, and move tasks on your board via standard stdio JSON-RPC.
+Jotter includes a built-in MCP server that allows AI assistants (Claude Desktop, Claude Code, Codex, Cursor, OpenCode, Pi, etc.) to query, create, update, and move tasks on your board via standard stdio JSON-RPC.
 
 ### Running the MCP Server
+Install with the optional `mcp` extra if you haven't already (`pipx install 'jotter-app[mcp]'`), then run:
+
 ```bash
 jotter mcp
+# Or pin to a specific vault (name or id):
+jotter mcp --vault "Work"
 ```
 
-### Claude Desktop & Agent Configuration
-Add Jotter to your `claude_desktop_config.json` or agent MCP configuration:
+### Agent Setup Snippets
+
+#### Standard JSON (`Claude Desktop`, `Cursor`, `Pi`, etc.)
+Use this in `claude_desktop_config.json`, Cursor's MCP config, or Pi's `~/.pi/agent/mcp.json` / `.pi/mcp.json`:
 
 ```json
 {
@@ -82,6 +88,49 @@ Add Jotter to your `claude_desktop_config.json` or agent MCP configuration:
     }
   }
 }
+```
+
+#### CLI Helpers (`Claude Code`, `Codex`, `OpenCode`, `Pi`)
+```bash
+# Claude Code
+claude mcp add jotter -- jotter mcp
+
+# Codex CLI
+codex mcp add jotter -- jotter mcp
+
+# OpenCode
+opencode mcp add jotter -- jotter mcp
+
+# Pi
+pi mcp add jotter -- jotter mcp
+```
+
+*(Append `--vault "Work"` after `mcp` to serve a specific vault instead of the active one.)*
+
+#### OpenCode (`opencode.json` / `~/.config/opencode/opencode.jsonc`)
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "jotter": {
+        "type": "local",
+        "command": ["jotter", "mcp"]
+      }
+    }
+  }
+}
+```
+
+### Optional `AGENTS.md` Snippet
+If you want an agent to follow consistent conventions when working with your board, paste a short block like this into your project's `AGENTS.md` (or system prompt):
+
+```markdown
+## Tasks (Jotter MCP)
+- Use the `jotter` MCP tools to inspect and update tasks in project `<project-id>`.
+- Put new tasks in `todo`; move active work to `in-progress` and finished work to `done`.
+- `list_tasks` hides completed/archived tasks by default — pass `include_done: true` only when needed.
+- Keep task notes as clean Markdown checklists (`- [ ] ...`) and do not overwrite unrelated notes.
 ```
 
 ### Available MCP Tools
