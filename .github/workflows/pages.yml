@@ -36,7 +36,9 @@ jobs:
           path: |
             node_modules
             apps/web/node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json', 'apps/web/package-lock.json') }}
+            apps/mobile/node_modules
+            packages/vault-format/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json', 'apps/web/package-lock.json', 'apps/mobile/package-lock.json', 'packages/vault-format/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node-
 
@@ -45,17 +47,21 @@ jobs:
         run: |
           npm ci
           npm --prefix apps/web ci
+          npm --prefix packages/vault-format ci
+          npm --prefix apps/mobile ci
 
-      - name: Build Docs and Frontend Demo
+      - name: Build Docs and Frontend Demos
         shell: bash
         run: |
           npm run docs:build
           cd apps/web && npm run build
+          cd ../mobile && VITE_DEMO=true npm run build
           cd ../..
           mkdir -p dist-pages
           cp -R docs/.vitepress/dist/. dist-pages/
-          mkdir -p dist-pages/demo
+          mkdir -p dist-pages/demo dist-pages/demo-mobile
           cp -R apps/web/dist/. dist-pages/demo/
+          cp -R apps/mobile/dist/. dist-pages/demo-mobile/
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
