@@ -15,15 +15,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: expected
+    id: what-happened
     attributes:
-      label: Expected
-    validations:
-      required: true
-  - type: textarea
-    id: actual
-    attributes:
-      label: Actual
+      label: What happened?
+      description: Describe what went wrong, and what you expected instead.
     validations:
       required: true
   - type: textarea
