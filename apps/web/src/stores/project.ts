@@ -20,6 +20,31 @@ export const useProjectStore = defineStore('project', () => {
   const cachedQueryKey = ref<string | null>(null);
   let currentFetchId = 0;
 
+  // Concurrency guards so background focus/BroadcastChannel reloads never revert optimistic writes
+  const pendingMutations = ref(0);
+  let mutationGen = 0;
+  const taskReqSeq = new Map<string, number>();
+
+  const beginMutation = () => {
+    pendingMutations.value += 1;
+    mutationGen += 1;
+    return mutationGen;
+  };
+
+  const endMutation = () => {
+    pendingMutations.value = Math.max(0, pendingMutations.value - 1);
+  };
+
+  const nextTaskReq = (taskId: string): number => {
+    const next = (taskReqSeq.get(taskId) ?? 0) + 1;
+    taskReqSeq.set(taskId, next);
+    return next;
+  };
+
+  const isLatestTaskReq = (taskId: string, seq: number): boolean => {
+    return (taskReqSeq.get(taskId) ?? 0) === seq;
+  };
+
   const fetchProjects = async () => {
     try {
       projects.value = await getProjects();
@@ -111,7 +136,8 @@ export const useProjectStore = defineStore('project', () => {
     }
 
     const queryKey = serializeQuery(query);
-    if (!forceRefresh && cachedQueryKey.value === queryKey) {
+    const isSameQuery = cachedQueryKey.value === queryKey;
+    if (!forceRefresh && isSameQuery) {
       return;
     }
 
@@ -120,6 +146,7 @@ export const useProjectStore = defineStore('project', () => {
 
     const resolvedExclude = resolveExcludeBuckets(query);
     const fetchId = ++currentFetchId;
+    const startMutationGen = mutationGen;
 
     loading.value = true;
     try {
@@ -142,7 +169,11 @@ export const useProjectStore = defineStore('project', () => {
         });
       }
       if (fetchId === currentFetchId) {
-        tasks.value = result;
+        // Drop stale same-query background refreshes that overlapped an in-flight or newer mutation
+        const mutationOverlapped = isSameQuery && (pendingMutations.value > 0 || mutationGen !== startMutationGen);
+        if (!mutationOverlapped) {
+          tasks.value = result;
+        }
       }
     } catch (err: any) {
       if (fetchId === currentFetchId) {
@@ -181,6 +212,7 @@ export const useProjectStore = defineStore('project', () => {
     projectsLoaded.value = false;
     cachedQueryKey.value = null;
     error.value = null;
+    taskReqSeq.clear();
   };
 
   const restoreToCommit = async (commitHash: string, projectId?: string) => {
@@ -267,6 +299,11 @@ export const useProjectStore = defineStore('project', () => {
     projectsLoaded,
     currentQuery,
     cachedQueryKey,
+    pendingMutations,
+    beginMutation,
+    endMutation,
+    nextTaskReq,
+    isLatestTaskReq,
     fetchProjects,
     fetchBuckets,
     fetchTasks,
