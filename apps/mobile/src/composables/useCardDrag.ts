@@ -1,6 +1,7 @@
 import { ref, shallowRef, computed, onMounted, onBeforeUnmount, type Ref } from 'vue';
 import type { Task } from '@jotter/vault-format';
 import { computeDropTarget, positionForIndex, type ColumnBox, type DropTarget } from './dragMath';
+import { triggerHaptic } from '@/data/storagePermission';
 
 /** How long a press has to last to count as a hold. Mutable so that tests can shorten it. */
 export const holdConfig = { ms: 350 };
@@ -80,7 +81,7 @@ export function useCardDrag(deps: DragDeps) {
   function hold() {
     if (!pending) return;
     holding.value = pending.task;
-    navigator.vibrate?.(15);
+    triggerHaptic('longPress');
     deps.onHoldRelease(pending.task);
   }
 

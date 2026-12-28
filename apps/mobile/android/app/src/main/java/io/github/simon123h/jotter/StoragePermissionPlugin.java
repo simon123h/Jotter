@@ -1,6 +1,8 @@
 package io.github.simon123h.jotter;
 
 import android.graphics.Color;
+import android.os.Build;
+import android.view.HapticFeedbackConstants;
 import android.view.Window;
 import android.view.WindowManager;
 import androidx.core.view.WindowCompat;
@@ -38,6 +40,23 @@ public class StoragePermissionPlugin extends Plugin {
             } catch (Exception e) {
                 call.reject("Failed to set status bar color: " + e.getMessage());
             }
+        });
+    }
+
+    @PluginMethod
+    public void hapticFeedback(PluginCall call) {
+        String type = call.getString("type", "longPress");
+        getActivity().runOnUiThread(() -> {
+            int feedback;
+            if ("confirm".equals(type)) {
+                feedback = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? HapticFeedbackConstants.CONFIRM
+                    : HapticFeedbackConstants.KEYBOARD_TAP;
+            } else {
+                feedback = HapticFeedbackConstants.LONG_PRESS;
+            }
+            getActivity().getWindow().getDecorView().performHapticFeedback(feedback);
+            call.resolve();
         });
     }
 }

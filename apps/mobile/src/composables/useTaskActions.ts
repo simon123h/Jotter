@@ -1,6 +1,7 @@
 import { t, type MessageKey } from '@/i18n';
 import { useAppStore } from '@/stores/app';
 import { useUiStore } from '@/stores/ui';
+import { triggerHaptic } from '@/data/storagePermission';
 
 /** Where a task was, so that a move can be undone. */
 interface Placement {
@@ -45,7 +46,10 @@ export function useTaskActions() {
     }
   }
 
-  const markDone = (ids: string | string[]) => moveMany(list(ids), 'done', 'Done', 'task.markedDone', 'tasks.markedDone');
+  const markDone = (ids: string | string[]) => {
+    triggerHaptic('confirm');
+    return moveMany(list(ids), 'done', 'Done', 'task.markedDone', 'tasks.markedDone');
+  };
   const archive = (ids: string | string[]) => moveMany(list(ids), 'archive', 'Archive', 'task.archived', 'tasks.archived');
 
   /** Moves tasks to the end of a bucket of their project. */
