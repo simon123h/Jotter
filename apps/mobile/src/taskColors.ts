@@ -14,8 +14,8 @@ const BY_NAME: Record<string, string> = Object.fromEntries(TASK_COLORS.map((c) =
 /** The colour to draw for a stored value: a palette name, or a value written by another tool as `#rrggbb`. */
 export function colorHex(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
-  if (BY_NAME[value]) return BY_NAME[value];
-  return /^#[0-9a-f]{3,8}$/i.test(value) ? value : undefined;
+  if (Object.hasOwn(BY_NAME, value)) return BY_NAME[value];
+  return /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value) ? value : undefined;
 }
 
 /** Inline style that tints a card with its colour, as the desktop cards are tinted. */

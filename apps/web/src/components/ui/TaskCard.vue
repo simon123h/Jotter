@@ -158,7 +158,7 @@ const handleTagClick = (tag: string) => {
     @click="handleCardClick"
     class="task-card bg-theme-card border border-theme-border rounded shadow-sm hover:border-theme-accent hover:shadow-theme-ring transition-all duration-150 cursor-pointer group flex flex-col select-none relative no-underline text-inherit"
     :class="[
-      { 'colored-card': !!effectiveColor },
+      { 'colored-card': !!cardStyle['--card-tint'] },
       { 'ring-2 ring-theme-accent border-theme-accent bg-theme-accent/5 shadow-theme-ring is-selected': isSelected },
       { 'outline-2 outline-offset-2 outline-theme-primary is-active': isActive },
       compact ? 'p-2 gap-1' : 'p-3 gap-2',
