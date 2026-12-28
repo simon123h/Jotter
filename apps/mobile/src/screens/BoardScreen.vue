@@ -160,6 +160,11 @@ watch(
   }
 );
 
+// A different column starts with the navigation bar visible, so a short list never traps it hidden
+watch(active, () => {
+  ui.navHidden = false;
+});
+
 // Hiding the done or archived columns can leave the tab in view without a column
 watch(
   () => app.columns.length,

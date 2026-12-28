@@ -2329,6 +2329,19 @@ describe('bottom navigation bar', () => {
     await scrollTo(0);
     expect(navHidden()).toBe(false);
   });
+
+  it('brings the navigation bar back when switching to another column', async () => {
+    await start(desktopVault);
+    const list = find('column').element as HTMLElement;
+    list.scrollTop = 80;
+    list.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(navHidden()).toBe(true);
+
+    await all('bucket-tab')[1].trigger('click');
+    await settle();
+    expect(navHidden()).toBe(false);
+  });
 });
 
 describe('quick add keyboard', () => {
