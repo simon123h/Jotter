@@ -11,7 +11,7 @@ from jotter.features.buckets.domain import Bucket
 from jotter.features.buckets.repo import BucketRepository
 from jotter.features.projects.repo import ProjectRepository
 from jotter.features.tasks.disk_repo import DiskTaskRepository
-from jotter.features.tasks.domain import Priority, RepeatRule, Task, clean_reminders
+from jotter.features.tasks.domain import Priority, RepeatRule, Task
 from jotter.features.tasks.projector import TaskProjector
 from jotter.features.tasks.recurrence import roll_over
 from jotter.features.tasks.schemas import (
@@ -114,7 +114,7 @@ class TaskCommandService:
             priority=req.priority,
             color=req.color,
             repeat=_rule_of(req.repeat),
-            reminders=clean_reminders(req.reminders),
+            reminders=req.reminders,
         )
 
         # 1. Authoritative write to Markdown file on disk (SSoT)

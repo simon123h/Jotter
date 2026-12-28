@@ -263,7 +263,7 @@ class Task:
             priority=Priority.from_str(priority),
             color=color.strip() if color else None,
             repeat=repeat,
-            reminders=list(reminders) if reminders else [],
+            reminders=clean_reminders(reminders),
             extra_frontmatter=dict(extra_frontmatter) if extra_frontmatter else {},
             created_at=now_str,
             updated_at=now_str,

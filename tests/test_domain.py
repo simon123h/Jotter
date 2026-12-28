@@ -208,6 +208,13 @@ def test_repeat_rule_and_clean_reminders():
         ]
     ) == ["2026-09-01T09:30", "2026-09-02T08:15"]
 
+    created = Task.create(
+        project_id="proj-1",
+        title="Remind me",
+        reminders=["2026-09-02 08:15:45", "garbage", "2026-09-01T09:30", "2026-09-01T09:30"],
+    )
+    assert created.reminders == ["2026-09-01T09:30", "2026-09-02T08:15"]
+
 
 def test_task_validation_and_mutation_edge_cases():
     from jotter.features.tasks.domain import RepeatRule
