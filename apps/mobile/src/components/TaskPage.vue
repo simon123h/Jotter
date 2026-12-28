@@ -23,7 +23,7 @@ import {
 } from '@lucide/vue';
 import MarkdownView from './MarkdownView.vue';
 import FieldRow from './FieldRow.vue';
-import { appendChecklistItem, toggleChecklistItem } from '@jotter/shared/checklist';
+import { appendChecklistItem, continueListOnEnter, toggleChecklistItem } from '@jotter/shared/checklist';
 import { useAheadNotice } from '@/composables/useAheadNotice';
 import { t, type MessageKey } from '@/i18n';
 import { useAppStore } from '@/stores/app';
@@ -354,6 +354,27 @@ async function finishEditingNotes() {
   editingNotes.value = false;
 }
 
+/** Continues Markdown lists on Enter inside the notes textarea (supports keydown and Android IME beforeinput). */
+function applyNotesListEnter(el: HTMLTextAreaElement, e: Event) {
+  const edit = continueListOnEnter(el.value, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length);
+  if (!edit) return;
+  e.preventDefault();
+  el.setRangeText(edit.insert, edit.from, edit.to, 'end');
+  el.setSelectionRange(edit.cursor, edit.cursor);
+  draft.value.body = el.value;
+}
+
+function onNotesEnter(e: KeyboardEvent) {
+  if (e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  applyNotesListEnter(e.currentTarget as HTMLTextAreaElement, e);
+}
+
+function onNotesBeforeInput(e: Event) {
+  const input = e as InputEvent;
+  if (input.inputType !== 'insertLineBreak' || !input.cancelable) return;
+  applyNotesListEnter(e.currentTarget as HTMLTextAreaElement, e);
+}
+
 async function toggleItem(index: number) {
   draft.value.body = toggleChecklistItem(draft.value.body, index);
   await save();
@@ -569,6 +590,8 @@ async function removeAttachment(name: string) {
             :aria-label="t('task.notes')"
             :class="`${field} field-sizing-content min-h-24 font-mono text-sm`"
             data-testid="task-body"
+            @keydown.enter="onNotesEnter"
+            @beforeinput="onNotesBeforeInput"
             @change="saveSoon"
           ></textarea>
           <!-- The last line of the list: a plus and a field without an outline; Enter adds, the button shows once something is typed -->
