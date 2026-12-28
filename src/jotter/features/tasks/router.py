@@ -151,7 +151,7 @@ def update_existing_task(
         return cmd_svc.update_task(project_id, task_id, req)
     except TaskConflictError as exc:
         remote = exc.remote_task
-        payload = remote.model_dump() if hasattr(remote, "model_dump") else remote
+        payload = remote.model_dump(mode="json") if hasattr(remote, "model_dump") else remote
         return JSONResponse(status_code=409, content={"detail": "Task notes changed on disk", "task": payload})
 
 
