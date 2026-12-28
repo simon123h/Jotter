@@ -141,7 +141,7 @@ def update_existing_task(
     except TaskConflictError as exc:
         remote = exc.remote_task
         payload = remote.model_dump() if hasattr(remote, "model_dump") else remote
-        return JSONResponse(status_code=409, content={"detail": str(exc), "task": payload})
+        return JSONResponse(status_code=409, content={"detail": "Task notes changed on disk", "task": payload})
 
 
 @router.patch("/api/projects/{project_id}/tasks/{task_id}/move", response_model=TaskResponse)
