@@ -15,7 +15,7 @@
         !new URLSearchParams(location.search).has('desktop') &&
         window.matchMedia('(max-width: 768px)').matches
       ) {
-        location.replace(location.pathname.replace(/\/demo\/?$/, '/demo-mobile/'));
+        location.replace(location.pathname.replace(/\/demo\/?$/, '/demo-mobile/') + location.search + location.hash);
       }
     </script>
     <style>
