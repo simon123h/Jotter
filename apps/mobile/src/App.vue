@@ -193,13 +193,13 @@ function onToastPointerUp(e: PointerEvent) {
     <Transition name="drawer" :duration="200">
       <NavDrawer v-if="ui.sheet?.type === 'drawer'" />
     </Transition>
-    <!-- A sheet slides out as well as in; the page of a task has no transition of its own and just goes -->
-    <Transition name="sheet" :duration="180">
+    <!-- A task opens as a full page of its own, sliding subtly from the right like a native screen -->
+    <Transition name="page" :duration="{ enter: 180, leave: 140 }">
       <TaskSheet v-if="ui.sheet?.type === 'task'" :id="ui.sheet.id" :key="ui.sheet.id" />
-      <QuickAddSheet
-        v-else-if="ui.sheet?.type === 'quickadd'"
-        :column="app.layout === 'list' ? null : (app.columns[ui.activeColumn] ?? null)"
-      />
+    </Transition>
+    <!-- A sheet slides out as well as in -->
+    <Transition name="sheet" :duration="180">
+      <QuickAddSheet v-if="ui.sheet?.type === 'quickadd'" :column="app.layout === 'list' ? null : (app.columns[ui.activeColumn] ?? null)" />
       <ProjectsSheet v-else-if="ui.sheet?.type === 'projects'" />
       <ProjectSwitchSheet v-else-if="ui.sheet?.type === 'project-switch'" />
       <ColumnsSheet v-else-if="ui.sheet?.type === 'columns'" />

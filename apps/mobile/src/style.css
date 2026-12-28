@@ -219,6 +219,30 @@ body {
   }
 }
 
+/* Full-page screens (task details) use a short Material-style shared-axis slide and fade */
+.page-enter-active {
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+.page-leave-active {
+  transition:
+    transform 0.14s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.14s cubic-bezier(0.4, 0, 1, 1);
+  pointer-events: none;
+}
+.page-enter-from,
+.page-leave-to {
+  transform: translateX(24px);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+}
+
 /* The message bar slides up from the bottom edge */
 .snack-enter-active,
 .snack-leave-active {
