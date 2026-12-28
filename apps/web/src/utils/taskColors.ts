@@ -9,8 +9,12 @@ export const TASK_COLOR_HEX: Record<string, string> = {
   pink: '#ec4899',
 };
 
-/** Hex for a named color, or undefined when the name is unknown or unset. */
-export const getTaskColorHex = (color?: string | null): string | undefined => (color ? TASK_COLOR_HEX[color] : undefined);
+/** Hex for a palette name or a valid hex color stored by another tool. */
+export const getTaskColorHex = (color?: string | null): string | undefined => {
+  if (!color) return undefined;
+  if (Object.hasOwn(TASK_COLOR_HEX, color)) return TASK_COLOR_HEX[color];
+  return /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color) ? color : undefined;
+};
 
 /** Inline style tinting a card with the given color; empty when there is nothing to tint. */
 export const getTaskCardTintStyle = (color?: string | null): Record<string, string> => {

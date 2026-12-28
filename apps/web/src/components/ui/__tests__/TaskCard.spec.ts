@@ -270,6 +270,24 @@ describe('TaskCard.vue', () => {
     expect(planned('2999-02').find('[title^="Planned"]').text()).toContain('February 2999');
   });
 
+  it('tints a task card using a custom hex color instead of a priority color', () => {
+    const wrapper = mount(TaskCard, {
+      ...mountOptions,
+      props: { task: createMockTask({ ...mockTask, priority: 'urgent', color: '#12ABEF' }) },
+    });
+    expect(wrapper.classes()).toContain('colored-card');
+    expect(wrapper.attributes('style')).toContain('--card-tint: #12ABEF');
+  });
+
+  it('does not mark a card with an invalid color as tinted', () => {
+    const wrapper = mount(TaskCard, {
+      ...mountOptions,
+      props: { task: createMockTask({ ...mockTask, color: '#12345' }) },
+    });
+    expect(wrapper.classes()).not.toContain('colored-card');
+    expect(wrapper.attributes('style') || '').not.toContain('--card-tint');
+  });
+
   it('tints high and urgent cards when highlightPriorityCards is enabled, and skips when disabled', () => {
     const settingsStore = useSettingsStore();
     const urgent = mount(TaskCard, {
