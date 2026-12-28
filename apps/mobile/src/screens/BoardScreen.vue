@@ -315,7 +315,9 @@ watch(
 
       <BottomNav />
       <!-- The add button, above the navigation bar; while tasks are selected the bulk edits are in the toolbar instead -->
-      <BulkToolbar v-if="!drag.dragging.value && app.selectedCount > 0" />
+      <Transition name="snack">
+        <BulkToolbar v-if="!drag.dragging.value && app.selectedCount > 0" />
+      </Transition>
       <button
         v-if="!drag.dragging.value && app.selectedCount === 0"
         class="fixed right-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-lg shadow-black/25 transition-[bottom] duration-200 active:scale-95"
