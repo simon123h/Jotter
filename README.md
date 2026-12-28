@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Python-v3.12+-3776AB?logo=python&logoColor=white" alt="Python Version">
   <img src="https://img.shields.io/badge/Vue.js-v3.5+-4FC08D?logo=vue.js&logoColor=white" alt="Vue Version">
   <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Ftokei.kojix2.net%2Fbadge%2Fgithub%2Fsimon123h%2Fjotter%2Flines" alt="Lines of Code">
-  <img src="https://badgen.net/github/release/simon123h/jotter?color=orange" alt="Latest Release">
+  <a href="https://github.com/simon123h/Jotter/releases/latest"><img src="https://img.shields.io/github/v/release/simon123h/Jotter?color=orange" alt="Latest Release"></a>
   <a href="https://pypistats.org/packages/jotter-app"><img src="https://img.shields.io/pypi/dm/jotter-app" alt="PyPI Downloads"></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License">
 </p>
