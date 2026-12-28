@@ -161,3 +161,9 @@ def test_bucket_repo_edge_cases(temp_dir, test_env):
         [{"name": "inbox", "title": "Inbox", "position": 1000}],
     )
     assert [b["name"] for b in repo.load_buckets_file("ghost")] == ["inbox"]
+
+    # Syncing a project folder present on disk with no row in the projects table
+    orphan_dir = Path(temp_dir) / "orphan"
+    orphan_dir.mkdir()
+    repo.sync_buckets_file("orphan")
+    assert (orphan_dir / "index.md").is_file()

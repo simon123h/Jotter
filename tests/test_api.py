@@ -417,6 +417,66 @@ def test_list_buckets_unknown_project_returns_404_without_creating_folder(test_e
     assert not (Path(temp_dir) / "ghost").exists()
 
 
+def test_sync_restore_endpoint_branches(test_env, monkeypatch):
+    from jotter.features.sync import router as sync_router
+
+    client, _ = test_env
+
+    # Success
+    monkeypatch.setattr(sync_router, "git_restore", lambda _proj_dir, _hash: None)
+    res = client.post("/api/system/restore/default", json={"commitHash": "abc123"})
+    assert res.status_code == 200
+    assert res.json() == {"status": "ok", "message": "Restored to abc123"}
+
+    # ValueError -> 400
+    def raise_value(_proj_dir, _hash):
+        raise ValueError("bad hash")
+
+    monkeypatch.setattr(sync_router, "git_restore", raise_value)
+    res = client.post("/api/system/restore/default", json={"commitHash": "bad"})
+    assert res.status_code == 400
+
+    # Unexpected error -> 500
+    def raise_runtime(_proj_dir, _hash):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(sync_router, "git_restore", raise_runtime)
+    res = client.post("/api/system/restore/default", json={"commitHash": "err"})
+    assert res.status_code == 500
+
+
+def test_project_service_edge_cases(temp_dir, test_env):
+    import pytest
+
+    from jotter.features.projects.schemas import ProjectCreate
+    from jotter.features.projects.service import ProjectApplicationService
+    from jotter.shared.db import create_sqlite_connection
+    from jotter.shared.exceptions import EntityNotFoundError, ValidationError
+
+    conn = create_sqlite_connection(str(Path(temp_dir) / "empty.db"))
+    svc = ProjectApplicationService.from_data_dir(temp_dir, conn)
+
+    # Empty projects table seeds 'default'
+    seeded = svc.get_all_projects()
+    assert [p.id for p in seeded] == ["default"]
+
+    # Empty title rejected
+    with pytest.raises(ValidationError):
+        svc.create_project(ProjectCreate(title="   "))
+
+    # Duplicate slug rejected
+    with pytest.raises(ValidationError):
+        svc.create_project(ProjectCreate(title="Default", id="default"))
+
+    # Punctuation-only title falls back to 'project' slug
+    created = svc.create_project(ProjectCreate(title="!!!"))
+    assert created.id == "project"
+
+    # Deleting missing project raises EntityNotFoundError
+    with pytest.raises(EntityNotFoundError):
+        svc.delete_project("does-not-exist")
+
+
 def test_requests_for_deleted_project_do_not_recreate_its_folder(test_env):
     client, temp_dir = test_env
     pid = client.post("/api/projects", json={"title": "Doomed"}).json()["id"]

@@ -128,3 +128,94 @@ def test_default_data_dir_is_never_the_config_dir(tmp_path, platform):
         assert str(config_dir).lower() != str(data_dir).lower()
         if platform != "linux":
             assert data_dir == config_dir / "tasks"
+
+
+def test_config_dir_fallback_platform(tmp_path):
+    with (
+        patch("jotter.config.sys.platform", "freebsd14"),
+        patch("pathlib.Path.home", return_value=tmp_path),
+    ):
+        assert get_config_dir() == tmp_path / ".jotter"
+
+
+def test_load_config_yaml_and_env_edge_cases(tmp_path):
+    import yaml
+
+    cfg_file = tmp_path / "jotter.yaml"
+    cfg_file.write_text(
+        yaml.safe_dump(
+            {
+                "data_dir": str(tmp_path / "legacy"),
+                "log_dir": str(tmp_path / "logs"),
+                "host": "0.0.0.0",
+                "port": "9999",
+                "log_level": "debug",
+                "use_colors": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    with (
+        patch("pathlib.Path.cwd", return_value=tmp_path),
+        patch("pathlib.Path.home", return_value=tmp_path),
+        patch.dict(
+            os.environ,
+            {
+                "JOTTER_DATA_DIR": str(tmp_path / "ignored"),
+                "JOTTER_LOG_DIR": str(tmp_path / "env-logs"),
+            },
+            clear=True,
+        ),
+    ):
+        cfg = load_config()
+        assert cfg.host == "0.0.0.0"
+        assert cfg.port == 9999
+        assert cfg.log_level == "DEBUG"
+        assert cfg.use_colors is False
+        assert cfg.log_dir == str((tmp_path / "env-logs").resolve())
+
+    # Unreadable/corrupt YAML is logged and ignored
+    cfg_file.write_text(": [unterminated", encoding="utf-8")
+    with (
+        patch("pathlib.Path.cwd", return_value=tmp_path),
+        patch("pathlib.Path.home", return_value=tmp_path),
+        patch.dict(os.environ, {}, clear=True),
+    ):
+        cfg = load_config()
+        assert cfg.port == 58271
+
+
+def test_save_user_config_creates_updates_and_preserves_extra_fields(tmp_path):
+    import yaml
+
+    from jotter.config import UserConfig, save_user_config
+
+    with (
+        patch("pathlib.Path.cwd", return_value=tmp_path),
+        patch("pathlib.Path.home", return_value=tmp_path),
+    ):
+        # First save creates default path (jotter.yaml in cwd)
+        cfg = UserConfig(host="127.0.0.1", port=4000, log_level="warning")
+        saved = save_user_config(cfg)
+        assert saved == tmp_path / "jotter.yaml"
+        assert yaml.safe_load(saved.read_text(encoding="utf-8")) == {
+            "host": "127.0.0.1",
+            "port": 4000,
+            "log_level": "warning",
+        }
+
+        # Existing file with extra fields and legacy data_dir: preserves extras, drops data_dir
+        saved.write_text(
+            yaml.safe_dump({"data_dir": "/old", "custom_key": "keep"}),
+            encoding="utf-8",
+        )
+        save_user_config(UserConfig(host="0.0.0.0", port=5000, log_level="info"))
+        loaded = yaml.safe_load(saved.read_text(encoding="utf-8"))
+        assert loaded == {"custom_key": "keep", "host": "0.0.0.0", "port": 5000, "log_level": "info"}
+
+        # Corrupt existing file does not crash save
+        bad_path = tmp_path / "sub" / "bad.yaml"
+        bad_path.parent.mkdir(parents=True)
+        bad_path.write_text(": [broken", encoding="utf-8")
+        save_user_config(UserConfig(host="127.0.0.1", port=58271, log_level="info"), target_path=bad_path)
+        assert yaml.safe_load(bad_path.read_text(encoding="utf-8"))["port"] == 58271

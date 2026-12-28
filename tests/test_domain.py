@@ -224,7 +224,14 @@ def test_task_validation_and_mutation_edge_cases():
     with pytest.raises(ValidationError):
         Task.create(project_id="default", title="   ")
     with pytest.raises(ValidationError):
+        Task(id=TaskId("t1"), project_id="   ", title="T", bucket="todo", position=0.0)
+    with pytest.raises(ValidationError):
+        Task(id=TaskId("t1"), project_id="default", title="   ", bucket="todo", position=0.0)
+    with pytest.raises(ValidationError):
         Task(id=TaskId("t1"), project_id="default", title="T", bucket="   ", position=0.0)
+    with pytest.raises(ValidationError):
+        DueDate.from_str("2026-02-30T10:00")
+    assert str(Tag("#Hello")) == "hello"
 
     task = Task.create(project_id="default", title="Initial")
     with pytest.raises(ValidationError):
