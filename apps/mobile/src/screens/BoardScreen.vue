@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue';
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { CheckCircle2, ChevronDown, Plus, TriangleAlert } from '@lucide/vue';
 import AppBar from '@/components/AppBar.vue';
 import BottomNav from '@/components/BottomNav.vue';
@@ -104,10 +104,16 @@ function holdWithinOneColumn(el: HTMLElement) {
  */
 let navigatingTo: number | null = null;
 let navigatingTimer: ReturnType<typeof setTimeout> | undefined;
+let scrollFrame = 0;
 
 function stopNavigating() {
   navigatingTo = null;
   clearTimeout(navigatingTimer);
+  if (scrollFrame) {
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame = 0;
+  }
+  if (scroller.value) scroller.value.style.scrollSnapType = '';
 }
 
 function onScroll() {
@@ -131,13 +137,37 @@ function goTo(index: number) {
   swipeFrom = null;
   clearTimeout(swipeIdle);
   stopNavigating();
-  const left = index * el.clientWidth;
-  if (Math.abs(el.scrollLeft - left) >= 1) {
-    navigatingTo = index;
-    // If the scroll is cut short (a touch, a layout change), the position decides again after a moment
-    navigatingTimer = setTimeout(stopNavigating, 800);
+  const target = index * el.clientWidth;
+  const start = el.scrollLeft;
+  const distance = target - start;
+  if (Math.abs(distance) < 1) return;
+
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    el.scrollTo({ left: target });
+    return;
   }
-  el.scrollTo({ left, behavior: 'smooth' });
+
+  navigatingTo = index;
+  // Disable scroll-snap while tweening so it does not fight intermediate frames
+  el.style.scrollSnapType = 'none';
+  const duration = 180;
+  const startedAt = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    el.scrollTo({ left: start + distance * eased });
+    if (t < 1) {
+      scrollFrame = requestAnimationFrame(step);
+    } else {
+      scrollFrame = 0;
+      el.style.scrollSnapType = '';
+      stopNavigating();
+    }
+  };
+  scrollFrame = requestAnimationFrame(step);
+  // Fallback if the animation is cut short (layout change, background tab)
+  navigatingTimer = setTimeout(stopNavigating, duration + 200);
 }
 
 // A different project or view starts at its first tab, the planning view at today (Not planned is one tab to the left)
@@ -178,6 +208,8 @@ watch(
   () => drag.busy.value,
   (busy) => (ui.dragging = busy)
 );
+
+onBeforeUnmount(stopNavigating);
 </script>
 
 <template>

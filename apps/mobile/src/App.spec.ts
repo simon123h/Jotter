@@ -985,7 +985,8 @@ describe('navigation', () => {
     expect(find('tab-indicator').exists()).toBe(true);
 
     await all('bucket-tab')[0].trigger('click');
-    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: 0 }));
+    expect(selected()).toEqual(['true', 'false']);
+    expect(useUiStore().activeColumn).toBe(0);
   });
 
   it('keeps a tapped tab selected while the columns scroll to it, and follows the finger again afterwards', async () => {
@@ -1046,15 +1047,14 @@ describe('navigation', () => {
     };
 
     swipeStrip(300, 100);
-    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: 390 }));
+    expect(useUiStore().activeColumn).toBe(1);
 
     swipeStrip(300, 330); // too short: that is a tap
     swipeStrip(300, 100, 200); // mostly vertical
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(useUiStore().activeColumn).toBe(1);
 
-    useUiStore().activeColumn = 1;
     swipeStrip(100, 300);
-    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+    expect(useUiStore().activeColumn).toBe(0);
   });
 
   it('keeps the add button, and quick add files the task in the column in view', async () => {
