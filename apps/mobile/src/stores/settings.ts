@@ -83,7 +83,7 @@ export const useSettingsStore = defineStore('settings', () => {
     locale.value = language.value === 'system' ? systemLocale() : language.value;
     // The system bar takes the colours of the page
     const dark = THEMES.find((entry) => entry.id === id)?.dark ?? false;
-    void styleStatusBar(dark, getComputedStyle(root).getPropertyValue('--theme-bg-base').trim());
+    void styleStatusBar(dark, getComputedStyle(root).getPropertyValue('--theme-bg-card').trim());
   }
 
   // "System" follows the device while the app is open

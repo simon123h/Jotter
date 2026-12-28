@@ -39,7 +39,7 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-surface);
+  background: var(--color-card);
   color: var(--color-ink);
   font-family:
     system-ui,
