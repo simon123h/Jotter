@@ -145,4 +145,16 @@ describe('useTaskEditor: repeat rules and reminders', () => {
     expect(task.value?.body).toBe('External note');
     expect(onError).toHaveBeenCalledTimes(1);
   });
+
+  it('omits body and expected_body_hash on metadata-only saves', async () => {
+    const { editor, patchTask } = setup(createMockTask({ title: 'Doc', body: 'Original note' }));
+
+    editor.form.title = 'Renamed doc';
+    await editor.handleSave();
+
+    const payload = patchTask.mock.calls[0][1];
+    expect(payload.title).toBe('Renamed doc');
+    expect('body' in payload).toBe(false);
+    expect('expected_body_hash' in payload).toBe(false);
+  });
 });
