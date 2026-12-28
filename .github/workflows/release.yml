@@ -323,6 +323,26 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      - name: Verify Android version matches tag
+        shell: bash
+        env:
+          TAG: ${{ needs.tag-release.outputs.tag }}
+        run: |
+          if [[ "$TAG" =~ (alpha|beta|rc|dev|[0-9]+[ab][0-9]+) ]]; then
+            echo "Skipping strict versionCode/versionName check for pre-release tag $TAG."
+            exit 0
+          fi
+          VERSION="${TAG#v}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+          EXPECTED_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          ACTUAL_NAME=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]+"([^"]+)".*/\1/p' apps/mobile/android/app/build.gradle | head -n 1)
+          ACTUAL_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' apps/mobile/android/app/build.gradle | head -n 1)
+          if [ "$ACTUAL_NAME" != "$VERSION" ] || [ "$ACTUAL_CODE" != "$EXPECTED_CODE" ]; then
+            echo "::error::Android version mismatch for tag $TAG: build.gradle has versionName='$ACTUAL_NAME' versionCode='$ACTUAL_CODE', expected versionName='$VERSION' versionCode='$EXPECTED_CODE'. Run scripts/release.sh $VERSION first."
+            exit 1
+          fi
+          echo "Android version verified: versionName=$ACTUAL_NAME versionCode=$ACTUAL_CODE"
+
       - name: Build Android Release APK
         env:
           TAG: ${{ needs.tag-release.outputs.tag }}
