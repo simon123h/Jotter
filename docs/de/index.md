@@ -19,6 +19,10 @@ hero:
       text: 🚀 Live-Demo
       link: /demo/
       target: _blank
+    - theme: alt
+      text: 📱 Mobile-Demo
+      link: /demo-mobile/
+      target: _blank
 
 features:
   - icon: 🔐

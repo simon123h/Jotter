@@ -8,6 +8,16 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Jotter</title>
+    <script>
+      if (
+        location.hostname.endsWith('.github.io') &&
+        /\/demo\/?$/.test(location.pathname) &&
+        !new URLSearchParams(location.search).has('desktop') &&
+        window.matchMedia('(max-width: 768px)').matches
+      ) {
+        location.replace(location.pathname.replace(/\/demo\/?$/, '/demo-mobile/') + location.search + location.hash);
+      }
+    </script>
     <style>
       html,
       body {
