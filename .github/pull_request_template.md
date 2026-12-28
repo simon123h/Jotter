@@ -1,6 +1,6 @@
 ## Why
 
-The problem and the approach, in one to three sentences. Add `Closes #N` when this PR fully resolves a spec or bug issue.
+The problem and the approach, in one to three sentences. Add `Closes #N` when this PR fully resolves an issue.
 
 ## What changed
 

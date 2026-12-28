@@ -1,5 +1,5 @@
 name: Idea
-description: A wish or a thought. One line is enough. It becomes a Spec when its step is next.
+description: A wish or a thought. One line is enough.
 labels: ["idea"]
 body:
   - type: textarea
