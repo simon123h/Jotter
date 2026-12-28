@@ -52,7 +52,10 @@ onMounted(async () => {
       await CapApp.addListener('backButton', ({ canGoBack }) => {
         if (ui.isOpen) ui.close();
         else if (app.selectedCount > 0) app.clearSelection();
-        else if (!canGoBack) void CapApp.exitApp();
+        else if (ui.searching) {
+          app.resetFilter();
+          ui.searching = false;
+        } else if (!canGoBack) void CapApp.exitApp();
       })
     );
     // Coming back to the app: pick up changes a sync tool made meanwhile
