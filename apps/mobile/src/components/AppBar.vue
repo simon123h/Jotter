@@ -142,10 +142,11 @@ const iconButton = 'relative flex h-12 w-12 shrink-0 items-center justify-center
         >
           <EllipsisVertical class="h-6 w-6" />
         </button>
-        <template v-if="menuOpen">
-          <div class="fixed inset-0 z-10" data-testid="view-menu-scrim" @click="menuOpen = false"></div>
+        <div v-if="menuOpen" class="fixed inset-0 z-10" data-testid="view-menu-scrim" @click="menuOpen = false"></div>
+        <Transition name="menu">
           <div
-            class="absolute right-2 top-12 z-20 w-64 overflow-hidden rounded-xl border border-line bg-card py-1 shadow-xl"
+            v-if="menuOpen"
+            class="absolute right-2 top-12 z-20 w-64 origin-top-right overflow-hidden rounded-xl border border-line bg-card py-1 shadow-xl"
             role="menu"
             data-testid="view-menu-list"
           >
@@ -212,7 +213,7 @@ const iconButton = 'relative flex h-12 w-12 shrink-0 items-center justify-center
               <Columns3 class="h-5 w-5 shrink-0 text-muted" />{{ t('nav.manageColumns') }}
             </button>
           </div>
-        </template>
+        </Transition>
       </div>
 
       <div v-else key="search" class="flex min-w-0 flex-1 items-center gap-1">
