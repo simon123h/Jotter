@@ -3,7 +3,7 @@ import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { App as CapApp } from '@capacitor/app';
 import OnboardingScreen from '@/screens/OnboardingScreen.vue';
 import BoardScreen from '@/screens/BoardScreen.vue';
-import TaskSheet from '@/components/TaskSheet.vue';
+import TaskPage from '@/components/TaskPage.vue';
 import QuickAddSheet from '@/components/QuickAddSheet.vue';
 import ProjectsSheet from '@/components/ProjectsSheet.vue';
 import ProjectSwitchSheet from '@/components/ProjectSwitchSheet.vue';
@@ -195,7 +195,7 @@ function onToastPointerUp(e: PointerEvent) {
     </Transition>
     <!-- A task opens as a full page of its own, sliding subtly from the right like a native screen -->
     <Transition name="page" :duration="{ enter: 180, leave: 140 }">
-      <TaskSheet v-if="ui.sheet?.type === 'task'" :id="ui.sheet.id" :key="ui.sheet.id" />
+      <TaskPage v-if="ui.sheet?.type === 'task'" :id="ui.sheet.id" :key="ui.sheet.id" />
     </Transition>
     <!-- A sheet slides out as well as in -->
     <Transition name="sheet" :duration="180">
