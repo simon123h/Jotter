@@ -262,6 +262,27 @@ body {
   }
 }
 
+/* Overlapping cross-fade for AppBar modes (no blank blink between bars) */
+.bar-fade-enter-active,
+.bar-fade-leave-active {
+  transition: opacity 0.12s ease;
+}
+.bar-fade-leave-active {
+  position: absolute;
+  inset: 0 0.25rem;
+  pointer-events: none;
+}
+.bar-fade-enter-from,
+.bar-fade-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-fade-enter-active,
+  .bar-fade-leave-active {
+    transition: none;
+  }
+}
+
 /* Overflow menu scales slightly and fades from its anchor corner */
 .menu-enter-active {
   transition:

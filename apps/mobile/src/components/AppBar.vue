@@ -92,7 +92,7 @@ const iconButton = 'relative flex h-12 w-12 shrink-0 items-center justify-center
     :class="app.selectedCount > 0 ? 'bg-accent/15 text-accent' : 'bg-card'"
     data-testid="app-bar"
   >
-    <Transition name="fade" mode="out-in">
+    <Transition name="bar-fade">
       <!-- Tasks are selected: the bar turns into the contextual bar of the selection -->
       <div v-if="app.selectedCount > 0" key="selection" class="flex min-w-0 flex-1 items-center gap-1">
         <button :class="iconButton" :aria-label="t('select.clear')" data-testid="clear-selection" @click="app.clearSelection()">
