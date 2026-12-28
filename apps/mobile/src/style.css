@@ -243,6 +243,25 @@ body {
   }
 }
 
+/* Fast opacity fade for contextual bars and action pills (e.g. AppBar, "Move here") */
+.fade-enter-active {
+  transition: opacity 0.08s ease;
+}
+.fade-leave-active {
+  transition: opacity 0.06s ease;
+  pointer-events: none;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
+}
+
 /* The message bar slides up from the bottom edge */
 .snack-enter-active,
 .snack-leave-active {
