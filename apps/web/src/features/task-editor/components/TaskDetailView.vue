@@ -37,7 +37,7 @@ const toast = useToast();
 /** Adds a reminder. The first one asks the browser for permission to notify, and says so when it is refused. */
 const addReminder = async () => {
   editor.addReminder();
-  if (!(await ensureNotificationPermission())) toast.warning(t('form.remindersDenied'));
+  if ((await ensureNotificationPermission()) === 'denied') toast.warning(t('form.remindersDenied'));
 };
 const attachmentsRef = ref<InstanceType<typeof TaskAttachments> | null>(null);
 const formFieldsRef = ref<InstanceType<typeof TaskFormFields> | null>(null);

@@ -6,12 +6,14 @@ import { ReminderNotifier } from '@/utils/reminderNotifier';
 const FIRED_KEY = 'jotter_fired_reminders';
 const CHECK_EVERY_MS = 30_000;
 
-/** Asks for permission to show notifications, once there is a reminder to show. True when they will be shown. */
-export async function ensureNotificationPermission(): Promise<boolean> {
-  if (typeof Notification === 'undefined') return false;
-  if (Notification.permission === 'granted') return true;
-  if (Notification.permission === 'denied') return false;
-  return (await Notification.requestPermission()) === 'granted';
+export type NotificationPermissionResult = 'granted' | 'denied' | 'unsupported';
+
+/** Asks for permission to show notifications, once there is a reminder to show. */
+export async function ensureNotificationPermission(): Promise<NotificationPermissionResult> {
+  if (typeof Notification === 'undefined') return 'unsupported';
+  if (Notification.permission === 'granted') return 'granted';
+  if (Notification.permission === 'denied') return 'denied';
+  return (await Notification.requestPermission()) === 'granted' ? 'granted' : 'denied';
 }
 
 /**
@@ -26,7 +28,10 @@ export function useReminderNotifications() {
     fetchUpcoming: getUpcomingReminders,
     permission: () => (typeof Notification === 'undefined' ? 'denied' : Notification.permission),
     show: (reminder) => {
-      const notification = new Notification(reminder.title, { body: reminder.project_title, tag: `${reminder.task_id}@${reminder.at}` });
+      const notification = new Notification(reminder.title, {
+        body: reminder.project_title,
+        tag: `${reminder.project_id}/${reminder.task_id}@${reminder.at}`,
+      });
       notification.onclick = () => {
         window.focus();
         void router.push({ name: 'board-task', params: { projectId: reminder.project_id, taskId: reminder.task_id } });
