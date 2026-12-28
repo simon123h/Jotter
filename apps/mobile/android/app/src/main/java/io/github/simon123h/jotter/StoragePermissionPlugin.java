@@ -31,10 +31,13 @@ public class StoragePermissionPlugin extends Plugin {
                 window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
                 window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
                 window.setStatusBarColor(color);
+                window.setNavigationBarColor(color);
 
                 WindowInsetsControllerCompat insetsController = WindowCompat.getInsetsController(window, window.getDecorView());
                 if (insetsController != null) {
-                    insetsController.setAppearanceLightStatusBars(Boolean.TRUE.equals(isDarkIcons));
+                    boolean lightBars = Boolean.TRUE.equals(isDarkIcons);
+                    insetsController.setAppearanceLightStatusBars(lightBars);
+                    insetsController.setAppearanceLightNavigationBars(lightBars);
                 }
                 call.resolve();
             } catch (Exception e) {

@@ -1,6 +1,8 @@
 import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
+import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { StoragePermission } from '@/data/storagePermission';
 import { THEMES, DEFAULT_THEME, type ThemeId } from '@jotter/shared/themes';
 import { capacitorKeyValue as preferences } from '@/data/keyValue';
 import { locale, systemLocale } from '@/i18n';
@@ -48,7 +50,12 @@ async function load(): Promise<Stored> {
 async function styleStatusBar(dark: boolean, color: string) {
   try {
     await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
-    if (color) await StatusBar.setBackgroundColor({ color });
+    if (color) {
+      await StatusBar.setBackgroundColor({ color });
+      if (Capacitor.isNativePlatform()) {
+        await StoragePermission.setStatusBarColor({ color, darkIcons: !dark });
+      }
+    }
   } catch {
     // Browser or a platform without a status bar
   }
