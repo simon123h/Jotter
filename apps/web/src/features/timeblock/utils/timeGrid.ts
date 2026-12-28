@@ -1,5 +1,5 @@
 import type { Task, Timeblock } from '@/types';
-import { TASK_COLOR_HEX } from '@/utils/taskColors';
+import { TASK_COLOR_HEX, getTaskColorHex } from '@/utils/taskColors';
 
 /** Pixel height of one hour on the day grid. */
 export const HOUR_HEIGHT = 132;
@@ -38,8 +38,7 @@ export const getTimeblockStyle = (tb: Timeblock, startHour: number, endHour: num
   const topPx = ((startMin - minMinutes) / 60) * HOUR_HEIGHT;
   const heightPx = (durationMin / 60) * HOUR_HEIGHT;
 
-  const rawColor = tb.color || 'blue';
-  const hex = TASK_COLOR_HEX[rawColor] || TASK_COLOR_HEX.blue;
+  const hex = getTaskColorHex(tb.color) || TASK_COLOR_HEX.blue;
 
   return {
     top: `${topPx}px`,

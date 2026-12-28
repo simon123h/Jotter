@@ -3,8 +3,9 @@ import { mount } from '@vue/test-utils';
 import TriageSummary from '../TriageSummary.vue';
 import TriageShortcutsPanel from '../TriageShortcutsPanel.vue';
 import TriageBucketPicker from '../TriageBucketPicker.vue';
+import TriageCard from '../TriageCard.vue';
 import { TRIAGE_SHORTCUT_GROUPS } from '../../constants/triageShortcuts';
-import { createMockBucket } from '@/__tests__/factories';
+import { createMockBucket, createMockTask } from '@/__tests__/factories';
 
 describe('TriageSummary.vue', () => {
   const props = { isCongrats: true, editedCount: 4, completedCount: 2, deletedCount: 1 };
@@ -68,5 +69,39 @@ describe('TriageBucketPicker.vue', () => {
     wrapper.unmount();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
     expect(wrapper.emitted('pick')).toBeUndefined();
+  });
+});
+
+describe('TriageCard.vue', () => {
+  const buckets = [createMockBucket({ name: 'todo' })];
+  const mountCard = (color?: string | null) =>
+    mount(TriageCard, {
+      props: {
+        task: createMockTask({ color }),
+        buckets,
+        currentTaskIndex: 0,
+        totalTasks: 1,
+      },
+      global: { stubs: { TagInput: true } },
+    });
+
+  it('uses palette classes for named colors without inline tint', () => {
+    const wrapper = mountCard('red');
+    expect(wrapper.classes()).toContain('border-l-[6px]');
+    expect(wrapper.classes()).toContain('bg-rose-500/20');
+    expect(wrapper.attributes('style') || '').not.toContain('--card-tint');
+  });
+
+  it('applies inline tint and left border for custom hex colors', () => {
+    const wrapper = mountCard('#12ABEF');
+    expect(wrapper.classes()).toContain('border-l-[6px]');
+    expect(wrapper.attributes('style')).toContain('--card-tint: #12ABEF');
+  });
+
+  it('ignores invalid colors', () => {
+    const wrapper = mountCard('#12345');
+    expect(wrapper.classes()).not.toContain('border-l-[6px]');
+    expect(wrapper.classes()).toContain('border-theme-border/60');
+    expect(wrapper.attributes('style') || '').not.toContain('--card-tint');
   });
 });

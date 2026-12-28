@@ -8,6 +8,7 @@ import TagInput from '@/components/ui/TagInput.vue';
 import { TRIAGE_COLORS, PRIORITY_OPTIONS } from '@/utils/constants';
 import { sanitizeTags } from '@/utils/tagUtils';
 import { plannedLabel } from '@/utils/planned';
+import { getTaskCardTintStyle } from '@/utils/taskColors';
 
 const props = defineProps<{
   task: Task;
@@ -30,6 +31,10 @@ const { t, tBucket, locale } = useI18n();
 // Highlight card colors configuration
 const colorsList = TRIAGE_COLORS;
 const priorityList = PRIORITY_OPTIONS;
+
+const namedColor = computed(() => (props.task.color ? colorsList.find((c) => c.id === props.task.color) : undefined));
+const customColorStyle = computed(() => (!namedColor.value ? getTaskCardTintStyle(props.task.color) : {}));
+const hasColor = computed(() => !!namedColor.value || !!customColorStyle.value['--card-tint']);
 
 // Inline editing states
 const isEditingTitle = ref(false);
@@ -131,10 +136,8 @@ defineExpose({
 <template>
   <div
     class="max-w-2xl w-full flex flex-col h-[520px] rounded-2xl border bg-theme-card shadow-2xl transition-all duration-300 relative overflow-hidden animate-scale-in"
-    :class="[
-      colorsList.find((c) => c.id === task.color)?.bg || colorsList[0].bg,
-      colorsList.find((c) => c.id === task.color)?.id ? 'border-l-[6px]' : 'border-theme-border/60',
-    ]"
+    :class="[namedColor ? namedColor.bg : colorsList[0].bg, hasColor ? 'border-l-[6px]' : 'border-theme-border/60']"
+    :style="customColorStyle"
   >
     <!-- Task Header Metadata Bar -->
     <div class="px-6 py-4 flex items-center justify-between border-b border-theme-border/40 bg-theme-column/10 shrink-0">

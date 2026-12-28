@@ -44,8 +44,11 @@ describe('timeGrid', () => {
       expect(tiny.height).toBe(`${(20 / 60) * HOUR_HEIGHT}px`);
     });
 
-    it('falls back to blue for unknown colors', () => {
+    it('supports custom hex colors and falls back to blue for unknown or invalid colors', () => {
+      expect(getTimeblockStyle(block({ color: '#12ABEF' }), 6, 18)['--card-tint']).toBe('#12ABEF');
       expect(getTimeblockStyle(block({ color: 'chartreuse' }), 6, 18)['--card-tint']).toBe('#3b82f6');
+      expect(getTimeblockStyle(block({ color: '#12345' }), 6, 18)['--card-tint']).toBe('#3b82f6');
+      expect(getTimeblockStyle(block({ color: 'constructor' }), 6, 18)['--card-tint']).toBe('#3b82f6');
       expect(getTimeblockStyle(block({ color: 'red' }), 6, 18)['--card-tint']).toBe('#ef4444');
     });
   });
