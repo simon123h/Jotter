@@ -38,6 +38,8 @@ export interface StorageAdapter {
       planned_date?: string;
       priority?: string;
       color?: string | null;
+      repeat?: Task['repeat'];
+      reminders?: string[];
     }
   ): Promise<Task>;
   updateTask(projectId: string, id: string, updates: Partial<Task> & { expected_body_hash?: string }): Promise<Task>;

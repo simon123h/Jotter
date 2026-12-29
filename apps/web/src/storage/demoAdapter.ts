@@ -424,6 +424,8 @@ async function createTask(
     planned_date?: string;
     priority?: string;
     color?: string | null;
+    repeat?: Task['repeat'];
+    reminders?: string[];
   }
 ): Promise<Task> {
   const tasksMap = getDemoTasksMap();
@@ -463,6 +465,8 @@ async function createTask(
     planned_date: task.planned_date,
     priority: task.priority,
     color: task.color || null,
+    repeat: task.repeat,
+    reminders: task.reminders?.length ? [...task.reminders] : undefined,
     created_at: now,
     updated_at: now,
   };

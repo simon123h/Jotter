@@ -166,4 +166,80 @@ describe('TaskCreateModal.vue', () => {
     expect(createSpy).toHaveBeenCalledWith('home', expect.objectContaining({ title: 'Buy milk' }));
     createSpy.mockRestore();
   });
+
+  it('creates a task with a repeat rule selected from the UI', async () => {
+    const createSpy = vi.spyOn(api, 'createTask').mockResolvedValue(createMockTask({ id: 't2' }));
+
+    const wrapper = mount(TaskCreateModal, {
+      props: defaultProps,
+    });
+
+    await wrapper.find('input').setValue('Pay rent');
+    const repeatSelect = wrapper.find('[data-testid="task-repeat"]');
+    expect(repeatSelect.exists()).toBe(true);
+    await repeatSelect.setValue('month');
+    await wrapper.find('[data-testid="task-repeat-from"]').setValue('due');
+    await wrapper.find('form').trigger('submit');
+    await nextTick();
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        title: 'Pay rent',
+        repeat: { every: 1, unit: 'month', from: 'due' },
+      })
+    );
+    createSpy.mockRestore();
+  });
+
+  it('supports custom repeat intervals and weekdays when creating a task', async () => {
+    const createSpy = vi.spyOn(api, 'createTask').mockResolvedValue(createMockTask({ id: 't3' }));
+
+    const wrapper = mount(TaskCreateModal, {
+      props: defaultProps,
+    });
+
+    await wrapper.find('input').setValue('Water plants');
+    await wrapper.find('[data-testid="task-repeat"]').setValue('custom');
+    await nextTick();
+    await wrapper.find('[data-testid="task-repeat-every"]').setValue('2');
+    await wrapper.find('[data-testid="task-repeat-unit"]').setValue('week');
+    await wrapper.find('[data-testid="task-repeat-weekday-mon"]').trigger('click');
+    await wrapper.find('[data-testid="task-repeat-weekday-thu"]').trigger('click');
+    await wrapper.find('form').trigger('submit');
+    await nextTick();
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        title: 'Water plants',
+        repeat: { every: 2, unit: 'week', from: 'completion', weekdays: ['mon', 'thu'] },
+      })
+    );
+    createSpy.mockRestore();
+  });
+
+  it('adds and submits reminders when creating a task', async () => {
+    const createSpy = vi.spyOn(api, 'createTask').mockResolvedValue(createMockTask({ id: 't4' }));
+
+    const wrapper = mount(TaskCreateModal, {
+      props: defaultProps,
+    });
+
+    await wrapper.find('input').setValue('Dentist');
+    await wrapper.find('[data-testid="reminder-add"]').trigger('click');
+    await nextTick();
+    await wrapper.find('[data-testid="reminder-input"]').setValue('2026-12-30T14:30');
+    await wrapper.find('form').trigger('submit');
+    await nextTick();
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        title: 'Dentist',
+        reminders: ['2026-12-30T14:30'],
+      })
+    );
+    createSpy.mockRestore();
+  });
 });

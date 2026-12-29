@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { Plus, X } from '@lucide/vue';
 import type { BucketName } from '@/types';
+import type { Weekday } from '@jotter/vault-format/types';
 import { createTask } from '@/api';
 import { useI18n } from '@/composables/useI18n';
 import { useProjectStore } from '@/stores/project';
@@ -12,6 +13,10 @@ import { duplicateOf } from '@jotter/shared/links';
 import { useTaskAutocomplete } from '@/composables/useTaskAutocomplete';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import TaskFormFields from './TaskFormFields.vue';
+import TaskRepeatDetails from './TaskRepeatDetails.vue';
+import TaskRemindersField from './TaskRemindersField.vue';
+import { repeatOf } from '../composables/useTaskEditor';
+import { REPEAT_UNITS } from '@/utils/repeat';
 import { useAheadNotice } from '@/composables/useAheadNotice';
 import { keywordDates } from '@/utils/keywordDates';
 import { sanitizeTags } from '@/utils/tagUtils';
@@ -47,7 +52,23 @@ const dueDate = ref('');
 const plannedDate = ref(props.initialPlanned || '');
 const priority = ref(props.initialPriority || '');
 const color = ref<string | null>(props.initialColor || null);
+const repeatKind = ref('');
+const repeatUnit = ref('');
+const repeatEvery = ref(1);
+const repeatFrom = ref('completion');
+const repeatWeekdays = ref<Weekday[]>([]);
+const reminders = ref<string[]>([]);
 const loading = ref(false);
+
+const pickRepeat = () => {
+  if (repeatKind.value === 'custom') {
+    repeatUnit.value = repeatUnit.value || 'week';
+    repeatEvery.value = repeatEvery.value > 1 ? repeatEvery.value : 2;
+  } else {
+    repeatUnit.value = repeatKind.value;
+    repeatEvery.value = 1;
+  }
+};
 const error = ref<string | null>(null);
 
 /** A task of this project that already holds the address in the title or the notes. */
@@ -108,6 +129,12 @@ watch(
       plannedDate.value = props.initialPlanned || '';
       priority.value = props.initialPriority || '';
       color.value = props.initialColor || null;
+      repeatKind.value = '';
+      repeatUnit.value = '';
+      repeatEvery.value = 1;
+      repeatFrom.value = 'completion';
+      repeatWeekdays.value = [];
+      reminders.value = [];
       error.value = null;
       lastMatchedKeyword.value = null;
       keywordDate.reset();
@@ -220,9 +247,19 @@ const handleSubmit = async () => {
       body: body.value,
       due_date: dueDate.value || undefined,
       priority: priority.value || undefined,
-      repeat: parseResult.repeat ?? undefined,
+      repeat:
+        (parseResult.repeat
+          ? { ...parseResult.repeat, from: dueDate.value ? 'due' : 'completion' }
+          : repeatOf({
+              repeatKind: repeatKind.value,
+              repeatUnit: repeatUnit.value,
+              repeatEvery: repeatEvery.value,
+              repeatFrom: repeatFrom.value,
+              repeatWeekdays: repeatWeekdays.value,
+            })) ?? undefined,
       color: color.value || undefined,
       planned_date: plannedDate.value || undefined,
+      reminders: [...new Set(reminders.value.filter(Boolean))].sort(),
     });
 
     notifyAhead(plannedDate.value);
@@ -265,6 +302,8 @@ const handleSubmit = async () => {
         :markdown-placeholder="t('form.markdownPlaceholder')"
         :markdown-rows="10"
         :title-required="true"
+        :has-repeat-column="true"
+        :has-reminders-column="true"
         @check-autocomplete="checkAutocomplete"
         @select-autocomplete="selectAutocompleteItem"
         @hover-autocomplete="autocompleteIndex = $event"
@@ -272,6 +311,36 @@ const handleSubmit = async () => {
         @title-keydown="handleTitleKeyDown"
         @add-checklist="addChecklistItem"
       >
+        <template #after-due>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.repeatLabel') }}</label>
+            <select
+              v-model="repeatKind"
+              class="w-full bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
+              data-testid="task-repeat"
+              @change="pickRepeat"
+            >
+              <option value="">{{ t('form.repeatNever') }}</option>
+              <option v-for="u in REPEAT_UNITS" :key="u" :value="u">{{ t('repeat.once.' + u) }}</option>
+              <option value="custom">{{ t('form.repeatCustom') }}</option>
+            </select>
+          </div>
+        </template>
+
+        <template #repeat-details>
+          <TaskRepeatDetails
+            v-model:repeat-every="repeatEvery"
+            v-model:repeat-unit="repeatUnit"
+            v-model:repeat-from="repeatFrom"
+            v-model:repeat-weekdays="repeatWeekdays"
+            :repeat-kind="repeatKind"
+          />
+        </template>
+
+        <template #after-color>
+          <TaskRemindersField v-model="reminders" :due-date="dueDate" />
+        </template>
+
         <template #after-title>
           <p
             v-if="duplicate"

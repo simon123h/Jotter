@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { ClipboardList, Split, Plus, X } from '@lucide/vue';
+import { ClipboardList, Split } from '@lucide/vue';
 import { useI18n } from '@/composables/useI18n';
-import { useToast } from '@/composables/useToast';
-import { ensureNotificationPermission } from '@/composables/useReminderNotifications';
 import type { Task, Bucket } from '@/types';
-import { repeatLabel, REPEAT_UNITS, WEEKDAYS } from '@/utils/repeat';
+import { repeatLabel, REPEAT_UNITS } from '@/utils/repeat';
+import TaskRepeatDetails from './TaskRepeatDetails.vue';
+import TaskRemindersField from './TaskRemindersField.vue';
 import { useTaskEditorContext } from '../composables/useTaskEditor';
 import TaskFormFields from './TaskFormFields.vue';
 import TaskChecklist from './TaskChecklist.vue';
@@ -32,13 +32,6 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n();
 const editor = useTaskEditorContext();
-const toast = useToast();
-
-/** Adds a reminder. The first one asks the browser for permission to notify, and says so when it is refused. */
-const addReminder = async () => {
-  editor.addReminder();
-  if ((await ensureNotificationPermission()) === 'denied') toast.warning(t('form.remindersDenied'));
-};
 const attachmentsRef = ref<InstanceType<typeof TaskAttachments> | null>(null);
 const formFieldsRef = ref<InstanceType<typeof TaskFormFields> | null>(null);
 
@@ -233,92 +226,17 @@ defineExpose({
       </template>
 
       <template #repeat-details>
-        <!-- Repeat details -->
-        <div v-if="editor.form.repeatKind" class="flex flex-wrap items-end gap-3.5">
-          <div v-if="editor.form.repeatKind === 'custom'" class="flex items-center gap-2">
-            <span class="text-sm text-theme-text-muted">{{ t('form.repeatEvery') }}</span>
-            <input
-              v-model.number="editor.form.repeatEvery"
-              type="number"
-              min="1"
-              step="1"
-              class="w-20 bg-theme-base/60 border border-theme-border rounded px-2.5 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-              data-testid="task-repeat-every"
-            />
-            <select
-              v-model="editor.form.repeatUnit"
-              class="w-auto bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-              data-testid="task-repeat-unit"
-            >
-              <option v-for="u in REPEAT_UNITS" :key="u" :value="u">{{ t('repeat.units.' + u) }}</option>
-            </select>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="text-sm text-theme-text-muted">{{ t('form.repeatCounted') }}</label>
-            <select
-              v-model="editor.form.repeatFrom"
-              class="w-auto bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-              data-testid="task-repeat-from"
-            >
-              <option value="completion">{{ t('form.repeatFromCompletion') }}</option>
-              <option value="due">{{ t('form.repeatFromDue') }}</option>
-            </select>
-          </div>
-          <div
-            v-if="editor.form.repeatUnit === 'week'"
-            class="flex flex-wrap items-center gap-1.5 w-full"
-            data-testid="task-repeat-weekdays"
-          >
-            <button
-              v-for="day in WEEKDAYS"
-              :key="day"
-              type="button"
-              :data-testid="`task-repeat-weekday-${day}`"
-              class="px-2 py-1 rounded text-xs font-medium border transition-colors"
-              :class="
-                editor.form.repeatWeekdays.includes(day)
-                  ? 'bg-theme-primary text-white border-theme-primary'
-                  : 'bg-theme-base/60 text-theme-text-muted border-theme-border hover:text-theme-text-main'
-              "
-              @click="editor.toggleRepeatWeekday(day)"
-            >
-              {{ t(`repeat.weekdays.${day}`) }}
-            </button>
-          </div>
-        </div>
+        <TaskRepeatDetails
+          v-model:repeat-every="editor.form.repeatEvery"
+          v-model:repeat-unit="editor.form.repeatUnit"
+          v-model:repeat-from="editor.form.repeatFrom"
+          v-model:repeat-weekdays="editor.form.repeatWeekdays"
+          :repeat-kind="editor.form.repeatKind"
+        />
       </template>
 
       <template #after-color>
-        <div class="min-w-0 flex-1">
-          <label class="block text-xs font-bold uppercase tracking-wider text-theme-text-muted mb-1">{{ t('form.remindersLabel') }}</label>
-          <div class="flex flex-wrap items-center gap-2">
-            <div v-for="(_, i) in editor.form.reminders" :key="i" class="flex items-center gap-1">
-              <input
-                v-model="editor.form.reminders[i]"
-                type="datetime-local"
-                class="w-56 bg-theme-base/60 border border-theme-border rounded px-3 py-1.5 text-sm text-theme-text-input focus:outline-none focus:border-theme-primary focus:ring-1 focus:ring-theme-ring"
-                data-testid="reminder-input"
-              />
-              <button
-                type="button"
-                class="p-1.5 text-theme-text-muted hover:text-theme-text-main"
-                :title="t('form.removeReminder')"
-                data-testid="reminder-remove"
-                @click="editor.removeReminder(i)"
-              >
-                <X class="w-4 h-4" />
-              </button>
-            </div>
-            <button
-              type="button"
-              class="flex items-center gap-1.5 rounded border border-dashed border-theme-border px-3 py-1.5 text-sm text-theme-text-muted hover:text-theme-text-main hover:border-theme-primary transition-colors cursor-pointer"
-              data-testid="reminder-add"
-              @click="addReminder"
-            >
-              <Plus class="w-4 h-4 shrink-0" />{{ t('form.addReminder') }}
-            </button>
-          </div>
-        </div>
+        <TaskRemindersField v-model="editor.form.reminders" :due-date="editor.form.dueDate" />
       </template>
     </TaskFormFields>
   </div>

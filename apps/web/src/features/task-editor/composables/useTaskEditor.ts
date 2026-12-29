@@ -30,7 +30,9 @@ export interface TaskEditorForm {
 }
 
 /** The rule the repeat fields describe, none when no unit is chosen or the number is not a whole number above zero. */
-function repeatOf(form: TaskEditorForm): RepeatRule | null {
+export function repeatOf(
+  form: Pick<TaskEditorForm, 'repeatKind' | 'repeatUnit' | 'repeatEvery' | 'repeatFrom' | 'repeatWeekdays'>
+): RepeatRule | null {
   if (!form.repeatKind || !form.repeatUnit || !Number.isInteger(form.repeatEvery) || form.repeatEvery < 1) return null;
   const weekdays = form.repeatUnit === 'week' && form.repeatWeekdays.length > 0 ? form.repeatWeekdays : undefined;
   return {
