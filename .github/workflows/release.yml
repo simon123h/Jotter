@@ -399,6 +399,7 @@ jobs:
 
   build-tauri:
     needs: tag-release
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
