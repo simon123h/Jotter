@@ -60,9 +60,14 @@ Jotter is a **local-first Kanban task manager stored as plain Markdown files** �
 
 ## Quick Start
 
-### Option 1: Linux Desktop (AppImage)
+### Option 1: Linux Desktop (AppImage or `.deb`)
 
-Download `Jotter-<version>-x86_64.AppImage` from [GitHub Releases](https://github.com/simon123h/Jotter/releases), mark it executable (`chmod +x Jotter-*.AppImage`), and run it — no Python setup needed.
+- **AppImage:** Download `Jotter-<version>-x86_64.AppImage` from [GitHub Releases](https://github.com/simon123h/Jotter/releases), mark it executable (`chmod +x Jotter-*.AppImage`), and run it — no Python setup needed.
+- **`.deb` (Tauri desktop window, Debian/Ubuntu):** Download `jotter-<version>-linux-amd64.deb` from [GitHub Releases](https://github.com/simon123h/Jotter/releases) and install it with:
+
+  ```bash
+  sudo apt install ./jotter-<version>-linux-amd64.deb
+  ```
 
 ### Option 2: Run directly with `pipx` (Desktop/Python users)
 
