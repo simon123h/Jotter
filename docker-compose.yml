@@ -1,0 +1,16 @@
+# Local/LAN/VPN self-hosted deployment for Jotter.
+# NOTE: Jotter has no built-in authentication. Do NOT expose port 58271 directly
+# to the public internet without a reverse proxy providing authentication.
+services:
+  jotter:
+    build: .
+    container_name: jotter
+    restart: unless-stopped
+    ports:
+      - "58271:58271"
+    volumes:
+      - ./data:/data
+      - ./vault:/vault
+    environment:
+      - JOTTER_HOST=0.0.0.0
+      - JOTTER_PORT=58271

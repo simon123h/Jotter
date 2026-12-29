@@ -87,7 +87,17 @@ If you don't have Python installed, download `jotter-server-windows-amd64.zip` f
 
 Download the signed `jotter-*-android.apk` from [GitHub Releases](https://github.com/simon123h/jotter/releases) and install it on your Android phone. No server or internet connection required. Point it to your synced Markdown folder (via Syncthing, Git, etc.) for cross-device synchronization.
 
-### Option 5: Run from Source
+### Option 5: Docker (LAN / VPN / self-hosted)
+
+```bash
+docker compose up -d --build
+```
+
+Open `http://localhost:58271` and add `/vault` as a vault inside the app.
+
+> **Security note:** Jotter has no built-in authentication. Only expose it on localhost, a trusted LAN, or a VPN (e.g. Tailscale) — not directly to the public internet without auth in front.
+
+### Option 6: Run from Source
 
 1. Clone the repository:
    ```bash
