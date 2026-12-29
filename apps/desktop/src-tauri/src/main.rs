@@ -62,13 +62,29 @@ fn main() {
     let app = tauri::Builder::default()
         .manage(SidecarState(Mutex::new(Some(child))))
         .setup(move |app| {
-            if !wait_for_server(port, Duration::from_secs(15)) {
-                return Err("Jotter Python backend did not become ready in time".into());
-            }
-            let url: Url = format!("http://127.0.0.1:{port}").parse()?;
-            if let Some(window) = app.get_webview_window("main") {
-                window.navigate(url)?;
-            }
+            let handle = app.handle().clone();
+            thread::spawn(move || {
+                if !wait_for_server(port, Duration::from_secs(15)) {
+                    eprintln!("Jotter Python backend did not become ready in time");
+                    stop_sidecar(handle.state::<SidecarState>().inner());
+                    handle.exit(1);
+                    return;
+                }
+                match format!("http://127.0.0.1:{port}").parse::<Url>() {
+                    Ok(url) => {
+                        if let Some(window) = handle.get_webview_window("main") {
+                            if let Err(err) = window.navigate(url) {
+                                eprintln!("Failed to navigate main window: {err}");
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        eprintln!("Invalid backend URL: {err}");
+                        stop_sidecar(handle.state::<SidecarState>().inner());
+                        handle.exit(1);
+                    }
+                }
+            });
             Ok(())
         })
         .build(tauri::generate_context!())
