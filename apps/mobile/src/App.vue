@@ -196,8 +196,8 @@ function onToastPointerUp(e: PointerEvent) {
     <Transition name="drawer" :duration="200">
       <NavDrawer v-if="ui.sheet?.type === 'drawer'" />
     </Transition>
-    <!-- A task opens as a full page of its own, sliding subtly from the right like a native screen -->
-    <Transition name="page" :duration="{ enter: 180, leave: 140 }">
+    <!-- A task opens as a full page of its own with a short rise and fade -->
+    <Transition name="page" :duration="{ enter: 160, leave: 120 }">
       <TaskPage v-if="ui.sheet?.type === 'task'" :id="ui.sheet.id" :key="ui.sheet.id" />
     </Transition>
     <!-- A sheet slides out as well as in -->
