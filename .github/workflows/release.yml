@@ -518,7 +518,7 @@ jobs:
           data["version"] = os.environ["VERSION"]
           p.write_text(json.dumps(data, indent=2) + "\n")
           '
-          sed -i -E "s/^version = \".*\"/version = \"${VERSION}\"/" src-tauri/Cargo.toml
+          sed -i -E "0,/^version = \".*\"/s/^version = \".*\"/version = \"${VERSION}\"/" src-tauri/Cargo.toml
           npx --yes @tauri-apps/cli@2 icon ../web/public/pwa-512.png
           npx --yes @tauri-apps/cli@2 build --bundles deb
           mkdir -p ../../release-tauri
