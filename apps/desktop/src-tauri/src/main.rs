@@ -75,6 +75,8 @@ fn main() {
                         if let Some(window) = handle.get_webview_window("main") {
                             if let Err(err) = window.navigate(url) {
                                 eprintln!("Failed to navigate main window: {err}");
+                                stop_sidecar(handle.state::<SidecarState>().inner());
+                                handle.exit(1);
                             }
                         }
                     }
