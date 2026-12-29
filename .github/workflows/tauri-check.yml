@@ -15,14 +15,19 @@ permissions:
   contents: read
 
 jobs:
-  build-linux:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Linux Tauri system dependencies
+        if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -52,20 +57,27 @@ jobs:
           workspaces: apps/desktop/src-tauri -> target
 
       - name: Build web frontend
+        shell: bash
         run: |
           npm --prefix apps/web ci
           npm --prefix apps/web run build
 
       - name: Build Python sidecar with PyInstaller
+        shell: bash
         run: |
           pip install -e . pyinstaller
           pyinstaller jotter.spec
-          TRIPLE=$(rustc -vV | sed -n 's/host: //p')
+          TRIPLE=$(rustc -vV | sed -n 's/host: //p' | tr -d '\r')
           mkdir -p apps/desktop/src-tauri/binaries
-          cp dist/jotter-server "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp dist/jotter-server.exe "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}.exe"
+          else
+            cp dist/jotter-server "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}"
+          fi
 
       - name: Generate Tauri icons and build shell
         working-directory: apps/desktop
+        shell: bash
         run: |
           npx --yes @tauri-apps/cli@2 icon ../web/public/pwa-512.png
           npx --yes @tauri-apps/cli@2 build --no-bundle
