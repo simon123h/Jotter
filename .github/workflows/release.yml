@@ -397,52 +397,6 @@ jobs:
           if-no-files-found: error
 
 
-  build-linux-appimage:
-    needs: tag-release
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          ref: ${{ needs.tag-release.outputs.tag }}
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.nvmrc'
-
-      - name: Install AppImageTool
-        run: |
-          curl -fsSL -o /usr/local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x /usr/local/bin/appimagetool
-
-      - name: Build Linux AppImage
-        env:
-          VERSION: ${{ needs.tag-release.outputs.tag }}
-        run: ./scripts/build-appimage.sh
-
-      - name: Upload Linux AppImage Artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: linux-appimage
-          path: dist/Jotter-${{ needs.tag-release.outputs.tag }}-x86_64.AppImage
-          retention-days: 1
-          if-no-files-found: error
-
   build-tauri:
     needs: tag-release
     strategy:
@@ -450,23 +404,14 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            bundles: deb
-            artifact: tauri-linux-deb
-            out_name: linux-amd64.deb
-            glob: '*.deb'
-            bundle_dir: deb
+            bundles: deb,appimage
+            artifact: tauri-linux
           - os: windows-latest
             bundles: nsis
-            artifact: tauri-windows-nsis
-            out_name: windows-amd64-setup.exe
-            glob: '*.exe'
-            bundle_dir: nsis
+            artifact: tauri-windows
           - os: macos-latest
             bundles: dmg
-            artifact: tauri-macos-dmg
-            out_name: macos-arm64.dmg
-            glob: '*.dmg'
-            bundle_dir: dmg
+            artifact: tauri-macos
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     permissions:
@@ -540,6 +485,7 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs.tag-release.outputs.tag }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           VERSION="${TAG#v}" python3 -c '
           import json, os, pathlib, re
@@ -555,14 +501,28 @@ jobs:
           npx --yes @tauri-apps/cli@2 icon ../web/public/pwa-512.png
           npx --yes @tauri-apps/cli@2 build --bundles "${{ matrix.bundles }}"
           mkdir -p ../../release-tauri
-          BUNDLE_FILE=$(find "src-tauri/target/release/bundle/${{ matrix.bundle_dir }}" -maxdepth 1 -name "${{ matrix.glob }}" | head -n 1)
-          cp "$BUNDLE_FILE" "../../release-tauri/jotter-${TAG}-${{ matrix.out_name }}"
+          case "${{ runner.os }}" in
+            Linux)
+              DEB_FILE=$(find src-tauri/target/release/bundle/deb -maxdepth 1 -name '*.deb' | head -n 1)
+              cp "$DEB_FILE" "../../release-tauri/jotter-${TAG}-linux-amd64.deb"
+              APPIMAGE_FILE=$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' | head -n 1)
+              cp "$APPIMAGE_FILE" "../../release-tauri/Jotter-${TAG}-x86_64.AppImage"
+              ;;
+            Windows)
+              EXE_FILE=$(find src-tauri/target/release/bundle/nsis -maxdepth 1 -name '*.exe' | head -n 1)
+              cp "$EXE_FILE" "../../release-tauri/jotter-${TAG}-windows-amd64-setup.exe"
+              ;;
+            macOS)
+              DMG_FILE=$(find src-tauri/target/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -n 1)
+              cp "$DMG_FILE" "../../release-tauri/jotter-${TAG}-macos-arm64.dmg"
+              ;;
+          esac
 
       - name: Upload Tauri Desktop Artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.artifact }}
-          path: release-tauri/jotter-${{ needs.tag-release.outputs.tag }}-${{ matrix.out_name }}
+          path: release-tauri/*
           retention-days: 1
           if-no-files-found: error
 
@@ -572,7 +532,6 @@ jobs:
       - build-python
       - build-standalone-windows-exe
       - build-android-apk
-      - build-linux-appimage
       - build-tauri
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -602,12 +561,6 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-apk
-          path: release-assets
-
-      - name: Download Linux AppImage
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: linux-appimage
           path: release-assets
 
       - name: Download Tauri Desktop Bundles
