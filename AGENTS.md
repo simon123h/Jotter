@@ -24,4 +24,4 @@ Local-first kanban-inspired task manager. A vault is a folder of Markdown task f
 
 - Conventional Commits (`feat`, `fix`, `perf`, `chore`, ...). Do not add `Co-Authored-By` or "Generated with Claude Code" lines to commits or PRs.
 - A pre-commit hook runs ruff and the frontend formatter on staged files.
-- The version comes from the Git tag (`vX.Y.Z`, via setuptools-scm).
+- The version comes from the Git tag (`vX.Y.Z`, via setuptools-scm); cut releases with `./scripts/release.sh X.Y.Z [--push]` (also updates `apps/mobile/android/app/build.gradle`, see ADR 0026).
