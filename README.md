@@ -41,6 +41,8 @@ Jotter is a **local-first Kanban task manager stored as plain Markdown files** â
       </a>
       <br>
       <sub><b>Android App</b></sub>
+      <br>
+      <a href="https://f-droid.org/packages/io.github.simon123h.jotter/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="48"></a>
     </td>
   </tr>
 </table>
