@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Vue.js-v3.5+-4FC08D?logo=vue.js&logoColor=white" alt="Vue Version">
   <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Ftokei.kojix2.net%2Fbadge%2Fgithub%2Fsimon123h%2Fjotter%2Flines" alt="Lines of Code">
   <a href="https://github.com/simon123h/Jotter/releases/latest"><img src="https://img.shields.io/github/v/release/simon123h/Jotter?color=orange" alt="Latest Release"></a>
+  <a href="https://f-droid.org/packages/io.github.simon123h.jotter/"><img src="https://img.shields.io/f-droid/v/io.github.simon123h.jotter?color=1976D2&logo=fdroid&logoColor=white" alt="F-Droid"></a>
   <a href="https://pypistats.org/packages/jotter-app"><img src="https://img.shields.io/pypi/dm/jotter-app" alt="PyPI Downloads"></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License">
 </p>
@@ -83,9 +84,11 @@ jotter
 
 If you don't have Python installed, download `jotter-server-windows-amd64.zip` from [GitHub Releases](https://github.com/simon123h/jotter/releases), extract it, and double-click `jotter-server.exe`. No Python or build tools required.
 
-### Option 4: Android Mobile App (.apk)
+### Option 4: Android Mobile App (F-Droid / APK)
 
-Download the signed `jotter-*-android.apk` from [GitHub Releases](https://github.com/simon123h/jotter/releases) and install it on your Android phone. No server or internet connection required. Point it to your synced Markdown folder (via Syncthing, Git, etc.) for cross-device synchronization.
+Install Jotter from [F-Droid](https://f-droid.org/packages/io.github.simon123h.jotter/), or download the signed `jotter-*-android.apk` from [GitHub Releases](https://github.com/simon123h/jotter/releases) and install it directly. No server or internet connection required. Point it to your synced Markdown folder (via Syncthing, Git, etc.) for cross-device synchronization.
+
+<a href="https://f-droid.org/packages/io.github.simon123h.jotter/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="60"></a>
 
 ### Option 5: Docker (LAN / VPN / self-hosted)
 
