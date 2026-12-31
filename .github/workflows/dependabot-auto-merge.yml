@@ -62,10 +62,11 @@ jobs:
               re.search(r"\bin the (?:npm|pip|actions|gradle|cargo)-minor-patch group\b", title)
           )
 
-          # Otherwise verify every "from X.Y.Z to A.B.C" in the title/body is a minor or patch bump
+          # Otherwise verify every "from X.Y.Z to A.B.C" in the title/body (excluding embedded release notes) is minor/patch
           semver_ok = False
           if not minor_patch_group:
-              text = f"{title}\n{pr.get('body') or ''}"
+              body = re.sub(r"<details\b.*?</details>", "", pr.get("body") or "", flags=re.S | re.I)
+              text = f"{title}\n{body}"
               bumps = re.findall(r"\bfrom v?(\d+)\.(\d+)(?:\.\d+)? to v?(\d+)\.(\d+)(?:\.\d+)?\b", text)
               if bumps and all(int(old_maj) == int(new_maj) for old_maj, _, new_maj, _ in bumps):
                   semver_ok = True
