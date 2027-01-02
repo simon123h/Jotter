@@ -22,11 +22,20 @@ Jotter is a **local-first Kanban task manager stored as plain Markdown files** â
 
 **Documentation**: [simon123h.github.io/Jotter](https://simon123h.github.io/Jotter/)
 
-<p align="center">
-  <a href="docs/assets/screenshot-kanban-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-kanban-dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-kanban-light.png"><img alt="Jotter Kanban board" src="docs/assets/screenshot-kanban-light.png" width="540"></picture></a>
-  &nbsp;
-  <a href="docs/assets/screenshot-mobile-light.png"><img alt="Jotter Android board view" src="docs/assets/screenshot-mobile-light.png" width="148"></a>
-</p>
+<table align="center">
+  <tr>
+    <td align="center">
+      <a href="docs/assets/screenshot-kanban-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-kanban-dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-kanban-light.png"><img alt="Jotter Kanban board" src="docs/assets/screenshot-kanban-light.png" width="540"></picture></a>
+      <br>
+      <sub><b>Desktop App</b></sub>
+    </td>
+    <td align="center">
+      <a href="docs/assets/screenshot-mobile-light.png"><img alt="Jotter Android board view" src="docs/assets/screenshot-mobile-light.png" width="148"></a>
+      <br>
+      <sub><b>Android App</b></sub>
+    </td>
+  </tr>
+</table>
 <p align="center">
   <a href="https://f-droid.org/packages/io.github.simon123h.jotter/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="48"></a>
 </p>
