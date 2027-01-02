@@ -61,6 +61,7 @@ export const en = {
   'nav.menu': 'Open menu',
   'views.title': 'Views',
   'views.scopeProject': 'Filter by currently open project (instead of all projects)',
+  'views.all': 'All tasks',
   'views.upcoming': 'Upcoming',
   'views.recent': 'Recently added',
   'views.save': 'Save search as a view',
