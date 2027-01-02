@@ -16,8 +16,9 @@ export interface SavedView {
 export function exampleViews(names: {
   upcoming: string;
   recent: string;
+  review?: string;
 }): SavedView[] {
-  return [
+  const views: SavedView[] = [
     {
       id: "upcoming",
       name: names.upcoming,
@@ -29,6 +30,14 @@ export function exampleViews(names: {
       query: "created:after:-7d sort:-created",
     },
   ];
+  if (names.review) {
+    views.push({
+      id: "review",
+      name: names.review,
+      query: "bucket:done updated:after:-7d sort:-updated",
+    });
+  }
+  return views;
 }
 
 /** An id for a new view: the name as a slug, with a number when another view has it. */
