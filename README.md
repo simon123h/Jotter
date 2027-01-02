@@ -23,22 +23,27 @@ Jotter is a **local-first Kanban task manager stored as plain Markdown files** â
 **Documentation**: [simon123h.github.io/Jotter](https://simon123h.github.io/Jotter/)
 
 <p align="center">
-  <a href="docs/assets/screenshot-kanban-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-kanban-dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-kanban-light.png"><img alt="Jotter Kanban board" src="docs/assets/screenshot-kanban-light.png" width="760"></picture></a>
+  <a href="docs/assets/screenshot-kanban-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-kanban-dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-kanban-light.png"><img alt="Jotter Kanban board" src="docs/assets/screenshot-kanban-light.png" width="640"></picture></a>
   <br>
   <sub><b>Desktop App</b></sub>
 </p>
 
 <p align="center">
-  <a href="docs/assets/screenshot-mobile-light.png"><img alt="Jotter Android board view" src="docs/assets/screenshot-mobile-light.png" width="210"></a>
-  &nbsp;
-  <a href="docs/assets/screenshot-mobile-planning.png"><img alt="Jotter Android planning view" src="docs/assets/screenshot-mobile-planning.png" width="210"></a>
-  &nbsp;
-  <a href="docs/assets/screenshot-mobile-dark.png"><img alt="Jotter Android task detail (dark theme)" src="docs/assets/screenshot-mobile-dark.png" width="210"></a>
+  <a href="docs/assets/screenshot-mobile-light.png"><img alt="Jotter Android board view" src="docs/assets/screenshot-mobile-light.png" width="200"></a>
   <br>
   <sub><b>Android App</b></sub>
   <br>
   <a href="https://f-droid.org/packages/io.github.simon123h.jotter/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="48"></a>
 </p>
+
+<details>
+  <summary>More Android screenshots</summary>
+  <p align="center">
+    <a href="docs/assets/screenshot-mobile-planning.png"><img alt="Jotter Android planning view" src="docs/assets/screenshot-mobile-planning.png" width="200"></a>
+    &nbsp;
+    <a href="docs/assets/screenshot-mobile-dark.png"><img alt="Jotter Android task detail (dark theme)" src="docs/assets/screenshot-mobile-dark.png" width="200"></a>
+  </p>
+</details>
 
 ---
 
