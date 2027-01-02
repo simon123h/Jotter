@@ -1,4 +1,8 @@
-# Jotter
+<p align="center">
+  <img src="assets/icon/icon.svg" alt="Jotter logo" width="80" height="80">
+</p>
+
+<h1 align="center">Jotter</h1>
 
 <p align="center">
   <img src="https://github.com/simon123h/jotter/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build Status">
