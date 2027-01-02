@@ -1,0 +1,83 @@
+name: Tauri Desktop Check
+
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'jotter.spec'
+      - '.github/workflows/tauri-check.yml'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Linux Tauri system dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            patchelf
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - name: Build web frontend
+        shell: bash
+        run: |
+          npm --prefix apps/web ci
+          npm --prefix apps/web run build
+
+      - name: Build Python sidecar with PyInstaller
+        shell: bash
+        run: |
+          pip install -e . pyinstaller
+          pyinstaller jotter.spec
+          TRIPLE=$(rustc -vV | sed -n 's/host: //p' | tr -d '\r')
+          mkdir -p apps/desktop/src-tauri/binaries
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp dist/jotter-server.exe "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}.exe"
+          else
+            cp dist/jotter-server "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}"
+          fi
+
+      - name: Generate Tauri icons and build shell
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          npx --yes @tauri-apps/cli@2 icon ../web/public/pwa-512.png
+          npx --yes @tauri-apps/cli@2 build --no-bundle

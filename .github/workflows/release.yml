@@ -397,10 +397,21 @@ jobs:
           if-no-files-found: error
 
 
-  build-linux-appimage:
+  build-tauri:
     needs: tag-release
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bundles: deb,appimage
+            artifact: tauri-linux
+          - os: windows-latest
+            bundles: nsis
+            artifact: tauri-windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -410,36 +421,102 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.tag-release.outputs.tag }}
 
+      - name: Fetch All Tags
+        shell: bash
+        run: |
+          git fetch --tags --force
+
+      - name: Install Linux Tauri system dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            patchelf
+
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
+          cache: 'pip'
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
 
-      - name: Install AppImageTool
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - name: Build web frontend
+        shell: bash
         run: |
-          curl -fsSL -o /usr/local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x /usr/local/bin/appimagetool
+          npm --prefix apps/web ci
+          npm --prefix apps/web run build
 
-      - name: Build Linux AppImage
+      - name: Build Python sidecar with PyInstaller
+        shell: bash
         env:
-          VERSION: ${{ needs.tag-release.outputs.tag }}
-        run: ./scripts/build-appimage.sh
+          TAG: ${{ needs.tag-release.outputs.tag }}
+        run: |
+          export SETUPTOOLS_SCM_PRETEND_VERSION="${TAG#v}"
+          pip install -e . pyinstaller
+          pyinstaller jotter.spec --clean
+          TRIPLE=$(rustc -vV | sed -n 's/host: //p' | tr -d '\r')
+          mkdir -p apps/desktop/src-tauri/binaries
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp dist/jotter-server.exe "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}.exe"
+          else
+            cp dist/jotter-server "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}"
+          fi
 
-      - name: Upload Linux AppImage Artifact
+      - name: Sync Tauri version and build desktop bundle
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          TAG: ${{ needs.tag-release.outputs.tag }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          VERSION="${TAG#v}" python3 -c '
+          import json, os, pathlib, re
+          ver = os.environ["VERSION"]
+          cfg = pathlib.Path("src-tauri/tauri.conf.json")
+          data = json.loads(cfg.read_text(encoding="utf-8"))
+          data["version"] = ver
+          cfg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          cargo = pathlib.Path("src-tauri/Cargo.toml")
+          text = cargo.read_text(encoding="utf-8")
+          cargo.write_text(re.sub(r"^version = \"[^\"]*\"", f"version = \"{ver}\"", text, count=1, flags=re.M), encoding="utf-8")
+          '
+          npx --yes @tauri-apps/cli@2 icon ../web/public/pwa-512.png
+          npx --yes @tauri-apps/cli@2 build --bundles "${{ matrix.bundles }}"
+          mkdir -p ../../release-tauri
+          case "${{ runner.os }}" in
+            Linux)
+              DEB_FILE=$(find src-tauri/target/release/bundle/deb -maxdepth 1 -name '*.deb' | head -n 1)
+              cp "$DEB_FILE" "../../release-tauri/jotter-${TAG}-linux-amd64.deb"
+              APPIMAGE_FILE=$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' | head -n 1)
+              cp "$APPIMAGE_FILE" "../../release-tauri/Jotter-${TAG}-x86_64.AppImage"
+              ;;
+            Windows)
+              EXE_FILE=$(find src-tauri/target/release/bundle/nsis -maxdepth 1 -name '*.exe' | head -n 1)
+              cp "$EXE_FILE" "../../release-tauri/jotter-${TAG}-windows-amd64-setup.exe"
+              ;;
+          esac
+
+      - name: Upload Tauri Desktop Artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux-appimage
-          path: dist/Jotter-${{ needs.tag-release.outputs.tag }}-x86_64.AppImage
+          name: ${{ matrix.artifact }}
+          path: release-tauri/*
           retention-days: 1
           if-no-files-found: error
 
@@ -449,7 +526,7 @@ jobs:
       - build-python
       - build-standalone-windows-exe
       - build-android-apk
-      - build-linux-appimage
+      - build-tauri
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -480,10 +557,11 @@ jobs:
           name: android-apk
           path: release-assets
 
-      - name: Download Linux AppImage
+      - name: Download Tauri Desktop Bundles
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: linux-appimage
+          pattern: tauri-*
+          merge-multiple: true
           path: release-assets
 
       - name: Create Draft GitHub Release and Publish Atomically
@@ -512,3 +590,93 @@ jobs:
           packages-dir: python-dist/
           skip-existing: true
           print-hash: true
+
+  # Built after publish-release so queued macOS runners never delay publishing the release.
+  build-tauri-macos:
+    needs:
+      - tag-release
+      - publish-release
+    continue-on-error: true
+    runs-on: macos-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.tag-release.outputs.tag }}
+
+      - name: Fetch All Tags
+        shell: bash
+        run: |
+          git fetch --tags --force
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - name: Build web frontend
+        shell: bash
+        run: |
+          npm --prefix apps/web ci
+          npm --prefix apps/web run build
+
+      - name: Build Python sidecar with PyInstaller
+        shell: bash
+        env:
+          TAG: ${{ needs.tag-release.outputs.tag }}
+        run: |
+          export SETUPTOOLS_SCM_PRETEND_VERSION="${TAG#v}"
+          pip install -e . pyinstaller
+          pyinstaller jotter.spec --clean
+          TRIPLE=$(rustc -vV | sed -n 's/host: //p')
+          mkdir -p apps/desktop/src-tauri/binaries
+          cp dist/jotter-server "apps/desktop/src-tauri/binaries/jotter-server-${TRIPLE}"
+
+      - name: Sync Tauri version and build macOS DMG
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          TAG: ${{ needs.tag-release.outputs.tag }}
+        run: |
+          VERSION="${TAG#v}" python3 -c '
+          import json, os, pathlib, re
+          ver = os.environ["VERSION"]
+          cfg = pathlib.Path("src-tauri/tauri.conf.json")
+          data = json.loads(cfg.read_text(encoding="utf-8"))
+          data["version"] = ver
+          cfg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          cargo = pathlib.Path("src-tauri/Cargo.toml")
+          text = cargo.read_text(encoding="utf-8")
+          cargo.write_text(re.sub(r"^version = \"[^\"]*\"", f"version = \"{ver}\"", text, count=1, flags=re.M), encoding="utf-8")
+          '
+          npx --yes @tauri-apps/cli@2 icon ../web/public/pwa-512.png
+          npx --yes @tauri-apps/cli@2 build --bundles dmg
+          mkdir -p ../../release-tauri
+          DMG_FILE=$(find src-tauri/target/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -n 1)
+          cp "$DMG_FILE" "../../release-tauri/jotter-${TAG}-macos-arm64.dmg"
+
+      - name: Upload macOS DMG to GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.tag-release.outputs.tag }}
+        run: |
+          gh release upload "$TAG" "release-tauri/jotter-${TAG}-macos-arm64.dmg" --clobber
